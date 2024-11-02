@@ -4,7 +4,7 @@
     <ul>
       <li v-for="player in players" :key="player.id">
         <NuxtLink :to="`/player/${player.documentId}`">
-          {{ player.Name || 'Name not available' }}
+          {{ player.firstname || '' }} {{ player.Name || 'Name not available' }}
         </NuxtLink>
       </li>
     </ul>
