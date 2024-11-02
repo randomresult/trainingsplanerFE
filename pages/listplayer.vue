@@ -3,8 +3,8 @@
     <h1>List Player</h1>
     <ul>
       <li v-for="player in players" :key="player.id">
-        <NuxtLink :to="`/player/${player.id}`">
-          {{ player.attributes?.Name || 'Name not available' }}
+        <NuxtLink :to="`/player/${player.documentId}`">
+          {{ player.Name || 'Name not available' }}
         </NuxtLink>
       </li>
     </ul>
