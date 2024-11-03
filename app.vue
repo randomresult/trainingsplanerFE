@@ -1,5 +1,6 @@
 <template>
   <div>
+    <Toast />
     <mainmenu />
     <NuxtPage />
   </div>
@@ -10,6 +11,7 @@ import Mainmenu from "~/components/mainmenu.vue";
 import 'primevue/resources/themes/lara-light-blue/theme.css'
 import 'primevue/resources/primevue.css'
 import 'primeicons/primeicons.css'
+import Toast from 'primevue/toast';
 console.log('root')
 </script>
 

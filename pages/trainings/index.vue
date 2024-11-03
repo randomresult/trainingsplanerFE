@@ -36,15 +36,26 @@
                   </li>
                 </ul>
               </div>
+              <div v-if="training.training_status" class="status-badge">
+                Status: {{ training.training_status }}
+              </div>
             </template>
 
             <template #footer>
               <div class="p-d-flex p-jc-between">
                 <Button
+                    v-if="!training.training_status || training.training_status === 'draft'"
                     label="Training starten"
                     icon="pi pi-play"
-                    @click="startTraining(training.id)"
+                    @click="openPlayerSelection(training)"
                     class="p-button-success"
+                />
+                <Button
+                    v-else
+                    label="Training Details"
+                    icon="pi pi-list"
+                    @click="navigateToDetails(training.id)"
+                    class="p-button-primary"
                 />
                 <Button
                     label="Als Vorlage verwenden"
@@ -76,17 +87,33 @@
         </template>
       </Card>
     </div>
+
+    <!-- Player Selection Dialog -->
+    <PlayerSelectionDialog
+        v-model="showPlayerSelection"
+        :training-id="selectedTrainingId"
+        @confirm="onTrainingStarted"
+        @cancel="showPlayerSelection = false"
+    />
   </div>
 </template>
 
 <script setup>
-// Daten laden mit Error und Loading Status
+import { ref, computed } from 'vue'
+import PlayerSelectionDialog from './components/PlayerSelectionDialog.vue'
+
+// Debug Log für API-Antwort
 const { data: trainingsData, pending, error } = await useFetch('https://trainingsplaner-strapi.onrender.com/api/trainings?populate=*')
+console.log('Trainings Data:', trainingsData.value)
 
 // Computed property für die Trainings
 const trainings = computed(() => {
   return trainingsData.value?.data || []
 })
+
+// Dialog State
+const showPlayerSelection = ref(false)
+const selectedTrainingId = ref(null)
 
 // Datum formatieren mit Null-Check
 const formatDate = (dateString) => {
@@ -103,9 +130,21 @@ const navigateToCreate = () => {
   navigateTo('/trainings/create')
 }
 
-// Training starten
-const startTraining = (id) => {
+// Navigation zur Detail-Seite
+const navigateToDetails = (id) => {
   navigateTo(`/trainings/${id}`)
+}
+
+// Training starten Dialog öffnen
+const openPlayerSelection = (training) => {
+  selectedTrainingId.value = training.id
+  showPlayerSelection.value = true
+}
+
+// Nach erfolgreichem Start
+const onTrainingStarted = (selectedPlayers) => {
+  // Zur Trainingsdetailansicht navigieren
+  navigateToDetails(selectedTrainingId.value)
 }
 
 // Training als Vorlage verwenden
@@ -126,6 +165,16 @@ ul {
 
 li {
   margin-bottom: 0.5rem;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  background-color: #f8f9fa;
+  color: #495057;
+  font-size: 0.875rem;
+  margin-top: 0.5rem;
 }
 
 /* PrimeVue Grid-System-Klassen */
