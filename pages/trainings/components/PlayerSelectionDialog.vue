@@ -65,6 +65,9 @@ import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Checkbox from 'primevue/checkbox'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
 
 const props = defineProps({
   modelValue: {
@@ -122,20 +125,19 @@ const onConfirm = async () => {
       }
     })
 
-    console.log('Response:', data.value)
+    if (data.value) {
+      toast.add({
+        severity: 'success',
+        summary: 'Training gestartet',
+        detail: 'Das Training wurde erfolgreich gestartet',
+        life: 3000
+      })
 
-    // Erfolgreich aktualisiert
-    toast.add({
-      severity: 'success',
-      summary: 'Training gestartet',
-      detail: 'Das Training wurde erfolgreich gestartet',
-      life: 3000
-    })
+      emit('update:modelValue', false)
 
-    emit('confirm', selectedPlayers.value)
-    emit('update:modelValue', false)
-    window.location.reload()
-
+      // Direkt zur Detailseite navigieren
+      router.push(`/trainings/details/${props.documentId}`)
+    }
   } catch (error) {
     console.error('Error starting training:', error)
     toast.add({
