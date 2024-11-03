@@ -49,27 +49,67 @@
         </template>
 
         <template #footer>
-          <div class="p-d-flex p-jc-end">
+          <div class="p-d-flex p-jc-between">
             <Button
                 label="Zurück zur Übersicht"
                 icon="pi pi-arrow-left"
                 @click="navigateToIndex"
                 class="p-button-secondary"
             />
+            <Button
+                v-if="training?.training_status === 'in_progress'"
+                label="Training abschließen"
+                icon="pi pi-check"
+                @click="completeTraining"
+                class="p-button-success"
+            />
           </div>
         </template>
       </Card>
     </div>
+
+    <!-- Confirmation Dialog -->
+    <Dialog
+        v-model:visible="showConfirmDialog"
+        modal
+        header="Training abschließen"
+        :style="{ width: '350px' }"
+    >
+      <div class="confirmation-content">
+        <i class="pi pi-exclamation-triangle p-mr-3" style="font-size: 2rem" />
+        <span>Möchten Sie das Training wirklich abschließen?</span>
+      </div>
+      <template #footer>
+        <Button
+            label="Nein"
+            icon="pi pi-times"
+            @click="showConfirmDialog = false"
+            class="p-button-text"
+        />
+        <Button
+            label="Ja"
+            icon="pi pi-check"
+            @click="confirmComplete"
+            class="p-button-text"
+            autofocus
+        />
+      </template>
+    </Dialog>
   </div>
 </template>
 
 <script setup>
+import { ref } from 'vue'
+import { useToast } from 'primevue/usetoast'
+
 const route = useRoute()
-const id = route.params.id
+const documentId = route.params.id
+const toast = useToast()
+const showConfirmDialog = ref(false)
 
 // Training laden
 const { data: trainingData, pending, error } = await useFetch(
-    `https://trainingsplaner-strapi.onrender.com/api/trainings/${id}?populate=*`
+    `https://trainingsplaner-strapi.onrender.com/api/trainings/${documentId}?populate=*`
 )
 
 const training = computed(() => trainingData.value?.data)
@@ -89,6 +129,49 @@ const formatDate = (dateString) => {
 // Navigation zurück zur Übersicht
 const navigateToIndex = () => {
   navigateTo('/trainings')
+}
+
+// Dialog öffnen für Trainingsabschluss
+const completeTraining = () => {
+  showConfirmDialog.value = true
+}
+
+// Training abschließen bestätigen
+const confirmComplete = async () => {
+  try {
+    const response = await useFetch(`https://trainingsplaner-strapi.onrender.com/api/trainings/${documentId}`, {
+      method: 'PUT',
+      body: {
+        data: {
+          training_status: 'completed'
+        }
+      },
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    })
+
+    if (response) {
+      toast.add({
+        severity: 'success',
+        summary: 'Training abgeschlossen',
+        detail: 'Das Training wurde erfolgreich abgeschlossen',
+        life: 3000
+      })
+      showConfirmDialog.value = false
+
+      // Seite neu laden um aktualisierten Status zu zeigen
+      window.location.reload()
+    }
+  } catch (error) {
+    console.error('Error completing training:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Beim Abschließen des Trainings ist ein Fehler aufgetreten',
+      life: 3000
+    })
+  }
 }
 </script>
 
@@ -119,6 +202,14 @@ const navigateToIndex = () => {
   font-size: 0.875rem;
 }
 
+.confirmation-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem;
+}
+
 .p-mb-4 {
   margin-bottom: 1.5rem !important;
 }
@@ -137,5 +228,9 @@ const navigateToIndex = () => {
 
 .p-ai-center {
   align-items: center !important;
+}
+
+.p-mr-3 {
+  margin-right: 1rem !important;
 }
 </style>
