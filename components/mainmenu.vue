@@ -6,11 +6,6 @@
                 :class="{ 'p-button-primary': $route.path === '/',
                          'p-button-outlined p-button-primary': $route.path !== '/' }" />
       </NuxtLink>
-      <NuxtLink to="/listtraining">
-        <Button label="List Trainings"
-                :class="{ 'p-button-primary': $route.path === '/listtraining',
-                         'p-button-outlined p-button-primary': $route.path !== '/listtraining' }" />
-      </NuxtLink>
       <NuxtLink to="/listplayer">
         <Button label="List Player"
                 :class="{ 'p-button-primary': $route.path === '/listplayer',
