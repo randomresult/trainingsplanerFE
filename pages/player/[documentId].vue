@@ -17,64 +17,70 @@
         </div>
       </div>
 
-      <!-- Accordion Sections -->
-      <Accordion :multiple="true" class="mt-6">
-        <!-- Playerlog Section -->
-        <AccordionTab v-for="(log, index) in sortedPlayerlog"
-                      :key="`log-${index}`"
-                      :header="formatLogHeader(log)">
-          <div class="p-2">
-            <div class="text-sm text-gray-600 mb-2">{{ formatDate(log.Date) }}</div>
+      <!-- Playerlog Section -->
+      <div class="mt-8">
+        <h2 class="text-xl font-bold mb-4">Spielerhistorie</h2>
+        <Accordion :multiple="true">
+          <AccordionTab v-for="(log, index) in sortedPlayerlog"
+                        :key="`log-${index}`"
+                        :header="formatLogHeader(log)">
+            <div class="p-2">
+              <div class="text-sm text-gray-600 mb-2">{{ formatDate(log.Date) }}</div>
 
-            <!-- Trainingslager spezifische Infos -->
-            <div v-if="log.__component === 'playerlog.trainingscamp'" class="mt-2">
-              <div><strong>Dauer:</strong> {{ log.Days }} Tage</div>
+              <!-- Trainingslager spezifische Infos -->
+              <div v-if="log.__component === 'playerlog.trainingscamp'" class="mt-2">
+                <div><strong>Dauer:</strong> {{ log.Days }} Tage</div>
+              </div>
+
+              <!-- Wettkampf spezifische Infos -->
+              <div v-if="log.__component === 'playerlog.competition' && log.Note"
+                   class="mt-2 prose prose-sm"
+                   v-html="log.Note">
+              </div>
             </div>
+          </AccordionTab>
+        </Accordion>
+      </div>
 
-            <!-- Wettkampf spezifische Infos -->
-            <div v-if="log.__component === 'playerlog.competition' && log.Note"
-                 class="mt-2 prose prose-sm"
-                 v-html="log.Note">
-            </div>
-          </div>
-        </AccordionTab>
-
-        <!-- Material Section -->
-        <AccordionTab v-if="player.Material?.length"
-                      header="Spielmaterial">
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Card v-for="(material, index) in player.Material"
-                  :key="`material-${index}`"
-                  class="shadow-sm">
-              <template #title>
-                Schläger {{ index + 1 }}
-              </template>
-              <template #content>
-                <!-- Holz -->
-                <div class="mb-3">
-                  <div class="font-medium text-gray-700">Holz</div>
-                  <div class="ml-4 text-sm">
-                    {{ material.Racket }}
-                  </div>
-                </div>
-
-                <!-- Beläge -->
-                <div class="mb-3">
-                  <div class="font-medium text-gray-700">Beläge</div>
-                  <div class="ml-4 space-y-2 text-sm">
-                    <div>
-                      <strong>VH:</strong> {{ material.Rubberfront }}
-                    </div>
-                    <div>
-                      <strong>RH:</strong> {{ material.Rubberback }}
+      <!-- Material Section -->
+      <div class="mt-8">
+        <h2 class="text-xl font-bold mb-4">Material & Ausrüstung</h2>
+        <Accordion v-if="player.Material?.length" :multiple="true">
+          <AccordionTab header="Aktuelle Schläger">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <Card v-for="(material, index) in player.Material"
+                    :key="`material-${index}`"
+                    class="material-card">
+                <template #title>
+                  <div class="font-semibold">Schläger {{ index + 1 }}</div>
+                </template>
+                <template #content>
+                  <!-- Holz -->
+                  <div class="mb-3">
+                    <div class="font-medium text-gray-700">Holz</div>
+                    <div class="ml-4 text-sm">
+                      {{ material.Racket }}
                     </div>
                   </div>
-                </div>
-              </template>
-            </Card>
-          </div>
-        </AccordionTab>
-      </Accordion>
+
+                  <!-- Beläge -->
+                  <div class="mb-3">
+                    <div class="font-medium text-gray-700">Beläge</div>
+                    <div class="ml-4 space-y-2 text-sm">
+                      <div>
+                        <strong>VH:</strong> {{ material.Rubberfront }}
+                      </div>
+                      <div>
+                        <strong>RH:</strong> {{ material.Rubberback }}
+                      </div>
+                    </div>
+                  </div>
+                </template>
+              </Card>
+            </div>
+          </AccordionTab>
+        </Accordion>
+      </div>
 
       <NuxtLink to="/listplayer"
                 class="mt-6 inline-block bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition-colors">
@@ -160,16 +166,28 @@ fetchPlayer();
 }
 
 /* Card Anpassungen */
+.material-card {
+  height: 100%;
+}
+
 :deep(.p-card) {
   height: 100%;
 }
 
+:deep(.p-card-body) {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
 :deep(.p-card-content) {
-  padding-top: 0;
+  flex-grow: 1;
+  padding: 1rem;
 }
 
 :deep(.p-card-title) {
   font-size: 1.25rem !important;
-  font-weight: 600 !important;
+  padding: 1rem 1rem 0 1rem;
+  margin-bottom: 0 !important;
 }
 </style>
