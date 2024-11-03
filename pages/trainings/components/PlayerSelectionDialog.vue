@@ -23,7 +23,7 @@
         <div v-for="player in filteredPlayers" :key="player.id" class="player-item p-mb-2">
           <Checkbox
               v-model="selectedPlayers"
-              :value="player.id"
+              :value="player.documentId"
               :binary="false"
               class="p-mr-2"
           />
@@ -31,6 +31,11 @@
             <span v-if="player.QTTR" class="text-sm text-gray-500">(TTR: {{ player.QTTR }})</span>
           </label>
         </div>
+      </div>
+
+      <!-- Debug Info -->
+      <div class="debug-info p-mb-3">
+        <small>Ausgewählte Spieler IDs: {{ selectedPlayers }}</small>
       </div>
     </div>
 
@@ -70,6 +75,10 @@ const props = defineProps({
     type: Number,
     required: true,
     default: 0
+  },
+  documentId: {
+    type: String,
+    required: true
   }
 })
 
@@ -95,36 +104,38 @@ const filteredPlayers = computed(() => {
 // Training starten
 const onConfirm = async () => {
   try {
-    console.log('Sending update for training:', props.trainingId, 'with players:', selectedPlayers.value)
+    const requestData = {
+      data: {
+        training_status: 'in_progress',
+        startedAt: new Date().toISOString(),
+        players: selectedPlayers.value
+      }
+    }
 
-    const response = await useFetch(`https://trainingsplaner-strapi.onrender.com/api/trainings/${props.trainingId}`, {
+    console.log('Sending request data:', JSON.stringify(requestData, null, 2))
+
+    const { data } = await useFetch(`https://trainingsplaner-strapi.onrender.com/api/trainings/${props.documentId}`, {
       method: 'PUT',
-      body: {
-        data: {
-          training_status: 'in_progress',
-          startedAt: new Date().toISOString(),
-          players: {
-            connect: selectedPlayers.value
-          }
-        }
-      },
+      body: requestData,
       headers: {
         'Content-Type': 'application/json'
       }
     })
 
-    console.log('Update response:', response)
+    console.log('Response:', data.value)
 
-    if (response) {
-      toast.add({
-        severity: 'success',
-        summary: 'Training gestartet',
-        detail: 'Das Training wurde erfolgreich gestartet',
-        life: 3000
-      })
-      emit('confirm', selectedPlayers.value)
-      emit('update:modelValue', false)
-    }
+    // Erfolgreich aktualisiert
+    toast.add({
+      severity: 'success',
+      summary: 'Training gestartet',
+      detail: 'Das Training wurde erfolgreich gestartet',
+      life: 3000
+    })
+
+    emit('confirm', selectedPlayers.value)
+    emit('update:modelValue', false)
+    window.location.reload()
+
   } catch (error) {
     console.error('Error starting training:', error)
     toast.add({
@@ -179,6 +190,13 @@ const onCancel = () => {
 
 .w-full {
   width: 100%;
+}
+
+.debug-info {
+  padding: 0.5rem;
+  background-color: #f8f9fa;
+  border-radius: 4px;
+  font-family: monospace;
 }
 
 .p-mb-2 {

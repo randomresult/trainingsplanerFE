@@ -1,3 +1,4 @@
+// pages/trainings/index.vue
 <template>
   <div class="p-grid">
     <!-- Linke Spalte für Trainings (2/3 der Breite) -->
@@ -36,15 +37,12 @@
                   </li>
                 </ul>
               </div>
-              <div v-if="training.training_status" class="status-badge">
-                Status: {{ training.training_status }}
-              </div>
             </template>
 
             <template #footer>
               <div class="p-d-flex p-jc-between">
                 <Button
-                    v-if="!training.training_status || training.training_status === 'draft'"
+                    v-if="!training.startedAt"
                     label="Training starten"
                     icon="pi pi-play"
                     @click="openPlayerSelection(training)"
@@ -54,13 +52,13 @@
                     v-else
                     label="Training Details"
                     icon="pi pi-list"
-                    @click="navigateToDetails(training.id)"
+                    @click="navigateToDetails(training.documentId)"
                     class="p-button-primary"
                 />
                 <Button
                     label="Als Vorlage verwenden"
                     icon="pi pi-copy"
-                    @click="useAsTemplate(training.id)"
+                    @click="useAsTemplate(training.documentId)"
                     class="p-button-secondary"
                 />
               </div>
@@ -92,6 +90,7 @@
     <PlayerSelectionDialog
         v-model="showPlayerSelection"
         :training-id="selectedTrainingId"
+        :document-id="selectedDocumentId"
         @confirm="onTrainingStarted"
         @cancel="showPlayerSelection = false"
     />
@@ -102,9 +101,8 @@
 import { ref, computed } from 'vue'
 import PlayerSelectionDialog from './components/PlayerSelectionDialog.vue'
 
-// Debug Log für API-Antwort
+// Daten laden mit Error und Loading Status
 const { data: trainingsData, pending, error } = await useFetch('https://trainingsplaner-strapi.onrender.com/api/trainings?populate=*')
-console.log('Trainings Data:', trainingsData.value)
 
 // Computed property für die Trainings
 const trainings = computed(() => {
@@ -114,6 +112,7 @@ const trainings = computed(() => {
 // Dialog State
 const showPlayerSelection = ref(false)
 const selectedTrainingId = ref(null)
+const selectedDocumentId = ref(null)
 
 // Datum formatieren mit Null-Check
 const formatDate = (dateString) => {
@@ -131,25 +130,28 @@ const navigateToCreate = () => {
 }
 
 // Navigation zur Detail-Seite
-const navigateToDetails = (id) => {
-  navigateTo(`/trainings/${id}`)
+const navigateToDetails = (documentId) => {
+  navigateTo(`/trainings/details/${documentId}`)
 }
 
 // Training starten Dialog öffnen
 const openPlayerSelection = (training) => {
+  console.log('Opening player selection for training:', training)
   selectedTrainingId.value = training.id
+  selectedDocumentId.value = training.documentId
   showPlayerSelection.value = true
 }
 
 // Nach erfolgreichem Start
 const onTrainingStarted = (selectedPlayers) => {
-  // Zur Trainingsdetailansicht navigieren
-  navigateToDetails(selectedTrainingId.value)
+  const documentId = selectedDocumentId.value
+  console.log('Navigating to training details:', documentId)
+  navigateTo(`/trainings/details/${documentId}`)
 }
 
 // Training als Vorlage verwenden
-const useAsTemplate = (id) => {
-  navigateTo(`/trainings/create?template=${id}`)
+const useAsTemplate = (documentId) => {
+  navigateTo(`/trainings/create?template=${documentId}`)
 }
 </script>
 
@@ -165,16 +167,6 @@ ul {
 
 li {
   margin-bottom: 0.5rem;
-}
-
-.status-badge {
-  display: inline-block;
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  background-color: #f8f9fa;
-  color: #495057;
-  font-size: 0.875rem;
-  margin-top: 0.5rem;
 }
 
 /* PrimeVue Grid-System-Klassen */
