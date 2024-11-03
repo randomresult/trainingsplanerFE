@@ -11,7 +11,7 @@
         </template>
 
         <template #content>
-          <div v-if="pending">Lädt Training...</div>
+          <div v-if="pending || sequencesLoading">Lädt Training...</div>
           <div v-else-if="error">Fehler beim Laden: {{ error }}</div>
           <div v-else>
             <!-- Training Status -->
@@ -35,12 +35,40 @@
               <div v-else>Keine Teilnehmer zugewiesen</div>
             </div>
 
-            <!-- Sequenzen -->
+            <!-- Sequenzen mit Übungen -->
             <div class="sequences-section">
               <h3>Sequenzen</h3>
-              <div v-if="training?.sequences?.length" class="sequence-list">
-                <div v-for="sequence in training.sequences" :key="sequence.id" class="sequence-item">
-                  {{ sequence.Name }}
+              <div v-if="sequencesWithExercises.length" class="sequence-list">
+                <div v-for="sequence in sequencesWithExercises" :key="sequence.id" class="sequence-card">
+                  <div class="sequence-header">
+                    <h4>{{ sequence.Name }}</h4>
+                  </div>
+
+                  <!-- Aufwärmübungen -->
+                  <div v-if="sequence.warmupexercises?.length" class="exercise-section">
+                    <h5 class="exercise-type-header">Aufwärmübungen</h5>
+                    <div v-for="exercise in sequence.warmupexercises" :key="exercise.id" class="exercise-item">
+                      <div class="exercise-title">{{ exercise.Name }}</div>
+                      <div v-if="exercise.Description" v-html="exercise.Description" class="exercise-description"></div>
+                      <div v-if="exercise.Hint" class="exercise-hint">
+                        <i class="pi pi-info-circle"></i>
+                        <span v-html="exercise.Hint"></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Technikübungen -->
+                  <div v-if="sequence.techniqueexercises?.length" class="exercise-section">
+                    <h5 class="exercise-type-header">Technikübungen</h5>
+                    <div v-for="exercise in sequence.techniqueexercises" :key="exercise.id" class="exercise-item">
+                      <div class="exercise-title">{{ exercise.Name }}</div>
+                      <div v-if="exercise.Description" v-html="exercise.Description" class="exercise-description"></div>
+                      <div v-if="exercise.Hint" class="exercise-hint">
+                        <i class="pi pi-info-circle"></i>
+                        <span v-html="exercise.Hint"></span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
               <div v-else>Keine Sequenzen vorhanden</div>
@@ -99,13 +127,15 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useToast } from 'primevue/usetoast'
 
 const route = useRoute()
 const documentId = route.params.id
 const toast = useToast()
 const showConfirmDialog = ref(false)
+const sequencesLoading = ref(false)
+const sequencesWithExercises = ref([])
 
 // Training laden
 const { data: trainingData, pending, error } = await useFetch(
@@ -113,6 +143,35 @@ const { data: trainingData, pending, error } = await useFetch(
 )
 
 const training = computed(() => trainingData.value?.data)
+
+// Sequenzen mit Details laden
+const loadSequenceDetails = async () => {
+  if (!training.value?.sequences) return
+
+  sequencesLoading.value = true
+  try {
+    const loadedSequences = await Promise.all(
+        training.value.sequences.map(async (sequence) => {
+          const response = await useFetch(
+              `https://trainingsplaner-strapi.onrender.com/api/sequences/${sequence.documentId}?populate=*`
+          )
+          return response.data.value?.data
+        })
+    )
+    sequencesWithExercises.value = loadedSequences.filter(Boolean)
+  } catch (error) {
+    console.error('Error loading sequence details:', error)
+  } finally {
+    sequencesLoading.value = false
+  }
+}
+
+// Wenn Training geladen ist, lade Sequenzdetails
+watch(() => training.value, async (newVal) => {
+  if (newVal) {
+    await loadSequenceDetails()
+  }
+}, { immediate: true })
 
 // Datum formatieren
 const formatDate = (dateString) => {
@@ -131,7 +190,7 @@ const navigateToIndex = () => {
   navigateTo('/trainings')
 }
 
-// Dialog öffnen für Trainingsabschluss
+// Training abschließen Dialog
 const completeTraining = () => {
   showConfirmDialog.value = true
 }
@@ -159,8 +218,6 @@ const confirmComplete = async () => {
         life: 3000
       })
       showConfirmDialog.value = false
-
-      // Seite neu laden um aktualisierten Status zu zeigen
       window.location.reload()
     }
   } catch (error) {
@@ -184,16 +241,87 @@ const confirmComplete = async () => {
   margin: 0.5rem 0;
 }
 
-.player-list, .sequence-list {
+.player-list {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
 
-.player-item, .sequence-item {
+.player-item {
   padding: 0.5rem;
   background-color: #f8f9fa;
   border-radius: 4px;
+}
+
+.sequence-card {
+  background-color: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.sequence-header {
+  border-bottom: 2px solid #e9ecef;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+}
+
+.sequence-header h4 {
+  margin: 0;
+  color: #2c3e50;
+  font-size: 1.25rem;
+}
+
+.exercise-type-header {
+  color: #666;
+  font-size: 1.1rem;
+  margin: 1rem 0;
+  padding-left: 0.5rem;
+  border-left: 3px solid #2196f3;
+}
+
+.exercise-section {
+  margin: 1.5rem 0;
+}
+
+.exercise-item {
+  background-color: #f8f9fa;
+  border-radius: 6px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.exercise-title {
+  font-weight: 600;
+  color: #1a1a1a;
+  margin-bottom: 0.75rem;
+  font-size: 1.1rem;
+}
+
+.exercise-description {
+  margin-bottom: 1rem;
+}
+
+.exercise-description :deep(ul) {
+  padding-left: 1.5rem;
+  margin: 0.5rem 0;
+}
+
+.exercise-hint {
+  background-color: #fff3e0;
+  padding: 0.75rem;
+  border-radius: 4px;
+  display: flex;
+  align-items: start;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+  color: #996600;
+}
+
+.exercise-hint i {
+  color: #f59e0b;
 }
 
 .qttr {
