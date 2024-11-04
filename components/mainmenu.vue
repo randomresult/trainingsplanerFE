@@ -4,7 +4,9 @@
       <div class="nav-wrapper">
         <!-- Logo/Brand area -->
         <div class="brand-section">
-          <h1 class="text-xl font-bold m-0">Your Brand</h1>
+          <NuxtLink to="/" class="brand-link">
+            <img src="/Logo.svg" alt="Brand Logo" class="brand-logo" />
+          </NuxtLink>
         </div>
 
         <!-- Mobile Menu Button -->
@@ -97,6 +99,20 @@ nav {
 
 .brand-section {
   color: var(--primary-color);
+  display: flex;
+  align-items: center;
+}
+
+.brand-link {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.brand-logo {
+  height: 40px;
+  width: auto;
+  display: block;
 }
 
 .nav-links {
@@ -133,26 +149,30 @@ nav {
 /* Mobile Styles */
 @media (max-width: 768px) {
   .container {
-    padding: 0 1.5rem;  /* Erhöhtes Padding für mobile Ansicht */
+    padding: 0 1.5rem;
   }
 
   .nav-wrapper {
     flex-wrap: wrap;
-    padding: 1rem 0;    /* Vertikales Padding für mehr Höhe */
+    padding: 1rem 0;
+  }
+
+  .brand-logo {
+    height: 32px;
   }
 
   :deep(.menu-toggle) {
     display: flex;
     align-items: center;
-    padding: 0.75rem;   /* Mehr Padding für bessere Touch-Target-Size */
-    margin-right: -0.75rem; /* Kompensiert das zusätzliche Padding */
+    padding: 0.75rem;
+    margin-right: -0.75rem;
   }
 
   .nav-links {
     display: none;
     width: 100%;
     flex-direction: column;
-    padding: 1.5rem 0 0.5rem; /* Mehr Padding oben und unten */
+    padding: 1.5rem 0 0.5rem;
     gap: 0.75rem;
   }
 
@@ -163,12 +183,12 @@ nav {
   :deep(.nav-button) {
     width: 100%;
     justify-content: flex-start;
-    padding: 0.75rem 1rem;  /* Größeres Padding für bessere Touch-Targets */
+    padding: 0.75rem 1rem;
   }
 
   .brand-section {
     flex: 1;
-    padding: 0.5rem 0;  /* Vertikales Padding für die Brand-Section */
+    padding: 0.5rem 0;
   }
 }
 
