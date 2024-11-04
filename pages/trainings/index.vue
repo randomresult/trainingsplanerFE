@@ -1,124 +1,121 @@
-// pages/trainings/index.vue
 <template>
-  <div class="p-grid">
-    <!-- Linke Spalte für Trainings (2/3 der Breite) -->
-    <div class="p-col-8">
-      <h2>Meine Trainings ({{ trainings.length }})</h2>
-
-      <!-- Loading State -->
-      <div v-if="pending">
-        Lädt Trainings...
-      </div>
-
-      <!-- Error State -->
-      <div v-else-if="error">
-        Fehler beim Laden der Trainings: {{ error }}
-      </div>
-
-      <!-- Trainings Grid -->
-      <div v-else class="p-grid">
-        <div v-for="training in trainings" :key="training.id" class="p-col-12 p-mb-3">
-          <Card>
-            <template #header>
-              <div class="p-d-flex p-jc-between p-ai-center">
-                <h3>{{ training.Name || 'Kein Name' }}</h3>
-                <span>{{ formatDate(training.Date) }}</span>
-              </div>
-            </template>
-
-            <template #content>
-              <!-- Sequenzen -->
-              <div v-if="training?.sequences?.length" class="p-mb-3">
-                <h4>Sequenzen:</h4>
-                <ul>
-                  <li v-for="sequence in training.sequences"
-                      :key="sequence.id">
-                    {{ sequence.Name }}
-                  </li>
-                </ul>
-              </div>
-            </template>
-
-            <template #footer>
-              <div class="p-d-flex p-jc-between">
-                <!-- Training im Status "draft" -->
-                <template v-if="training.training_status === 'draft'">
-                  <Button
-                      label="Training starten"
-                      icon="pi pi-play"
-                      @click="openPlayerSelection(training)"
-                      class="p-button-success"
-                  />
-                  <Button
-                      label="Training Details"
-                      icon="pi pi-list"
-                      @click="navigateToDetails(training.documentId)"
-                      class="p-button-primary"
-                  />
-                </template>
-
-                <!-- Training im Status "in_progress" -->
-                <template v-else-if="training.training_status === 'in_progress'">
-                  <Button
-                      label="Training läuft"
-                      icon="pi pi-spin pi-spinner"
-                      class="p-button-info"
-                      disabled
-                  />
-                  <Button
-                      label="Training Details"
-                      icon="pi pi-list"
-                      @click="navigateToDetails(training.documentId)"
-                      class="p-button-primary"
-                  />
-                </template>
-
-                <!-- Training im Status "completed" -->
-                <template v-else-if="training.training_status === 'completed'">
-                  <Button
-                      label="Training beendet"
-                      icon="pi pi-check-circle"
-                      class="p-button-secondary"
-                      disabled
-                  />
-                  <Button
-                      label="Training Details"
-                      icon="pi pi-list"
-                      @click="navigateToDetails(training.documentId)"
-                      class="p-button-primary"
-                  />
-                </template>
-
-                <!-- "Als Vorlage verwenden" Button - immer sichtbar -->
-                <Button
-                    label="Als Vorlage verwenden"
-                    icon="pi pi-copy"
-                    @click="useAsTemplate(training.documentId)"
-                    class="p-button-secondary"
-                />
-              </div>
-            </template>
-          </Card>
-        </div>
-      </div>
+  <div class="trainings-container">
+    <!-- Header mit Titel und Plus-Button -->
+    <div class="page-header">
+      <h1 class="header-title">
+        Meine Trainings {{ trainings?.length ? `(${trainings.length})` : '' }}
+      </h1>
+      <Button
+          icon="pi pi-plus"
+          class="p-button-rounded p-button-primary create-button"
+          @click="navigateToCreate"
+          aria-label="Training erstellen"
+      />
     </div>
 
-    <!-- Rechte Spalte für "Neues Training" (1/3 der Breite) -->
-    <div class="p-col-4">
-      <Card>
+    <!-- Loading State -->
+    <div v-if="pending" class="loading-state">
+      <ProgressSpinner />
+      <span>Lädt Trainings...</span>
+    </div>
+
+    <!-- Error State -->
+    <div v-else-if="error" class="error-state">
+      <i class="pi pi-exclamation-triangle"></i>
+      <span>Fehler beim Laden der Trainings: {{ error }}</span>
+    </div>
+
+    <!-- Trainings Grid -->
+    <div v-else-if="trainings?.length" class="trainings-grid">
+      <Card v-for="training in trainings"
+            :key="training.id"
+            class="training-card">
+        <template #header>
+          <div class="card-header">
+            <h3 class="card-title">{{ training.Name || 'Kein Name' }}</h3>
+            <span class="date-badge">{{ formatDate(training.Date) }}</span>
+          </div>
+        </template>
+
         <template #content>
-          <div class="p-d-flex p-flex-column p-ai-center">
-            <i class="pi pi-plus-circle" style="font-size: 3rem; margin-bottom: 1rem;"></i>
-            <h3>Neues Training erstellen</h3>
+          <div v-if="training?.sequences?.length" class="sequences-section">
+            <h4 class="section-title">Sequenzen:</h4>
+            <ul class="sequence-list">
+              <li v-for="sequence in training.sequences"
+                  :key="sequence.id"
+                  class="sequence-item">
+                {{ sequence.Name }}
+              </li>
+            </ul>
+          </div>
+        </template>
+
+        <template #footer>
+          <div class="card-actions">
+            <!-- Training im Status "draft" -->
+            <template v-if="training.training_status === 'draft'">
+              <Button
+                  icon="pi pi-play"
+                  class="p-button-success"
+                  aria-label="Training starten"
+                  @click="openPlayerSelection(training)"
+              />
+              <Button
+                  icon="pi pi-list"
+                  class="p-button-primary"
+                  aria-label="Training Details"
+                  @click="navigateToDetails(training.documentId)"
+              />
+            </template>
+
+            <!-- Training im Status "in_progress" -->
+            <template v-else-if="training.training_status === 'in_progress'">
+              <Button
+                  icon="pi pi-spin pi-spinner"
+                  class="p-button-info"
+                  aria-label="Training läuft"
+                  disabled
+              />
+              <Button
+                  icon="pi pi-list"
+                  class="p-button-primary"
+                  aria-label="Training Details"
+                  @click="navigateToDetails(training.documentId)"
+              />
+            </template>
+
+            <!-- Training im Status "completed" -->
+            <template v-else-if="training.training_status === 'completed'">
+              <Button
+                  icon="pi pi-check-circle"
+                  class="p-button-secondary"
+                  aria-label="Training beendet"
+                  disabled
+              />
+              <Button
+                  icon="pi pi-list"
+                  class="p-button-primary"
+                  aria-label="Training Details"
+                  @click="navigateToDetails(training.documentId)"
+              />
+            </template>
+
+            <!-- "Als Vorlage verwenden" Button -->
             <Button
-                label="Training erstellen"
-                icon="pi pi-plus"
-                @click="navigateToCreate"
-                class="p-button-primary p-mt-3"
+                icon="pi pi-copy"
+                class="p-button-secondary"
+                aria-label="Als Vorlage verwenden"
+                @click="useAsTemplate(training.documentId)"
             />
           </div>
         </template>
       </Card>
+    </div>
+
+    <!-- No Data State -->
+    <div v-else class="no-data-state">
+      <i class="pi pi-info-circle"></i>
+      <span>Keine Trainings verfügbar</span>
     </div>
 
     <!-- Player Selection Dialog -->
@@ -133,27 +130,28 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import PlayerSelectionDialog from './components/PlayerSelectionDialog.vue'
+import Card from 'primevue/card'
+import Button from 'primevue/button'
+import ProgressSpinner from 'primevue/progressspinner'
+
+const showPlayerSelection = ref(false)
+const selectedTrainingId = ref(null)
+const selectedDocumentId = ref(null)
 
 // Daten laden mit Error und Loading Status
 const { data: trainingsData, pending, error } = await useFetch('https://trainingsplaner-strapi.onrender.com/api/trainings?populate=*')
 
-// Computed property für die Trainings
+// Computed property für die Trainings mit Null-Check
 const trainings = computed(() => {
-  const trainingsList = trainingsData.value?.data || []
-  return [...trainingsList].sort((a, b) => {
-    // Verwende das date Feld, falls verfügbar, sonst createdAt
+  if (!trainingsData.value?.data) return []
+  return [...trainingsData.value.data].sort((a, b) => {
     const dateA = a.date || a.Date || a.createdAt || new Date(0)
     const dateB = b.date || b.Date || b.createdAt || new Date(0)
     return new Date(dateB) - new Date(dateA)
   })
 })
-
-// Dialog State
-const showPlayerSelection = ref(false)
-const selectedTrainingId = ref(null)
-const selectedDocumentId = ref(null)
 
 // Datum formatieren mit Null-Check
 const formatDate = (dateString) => {
@@ -177,7 +175,6 @@ const navigateToDetails = (documentId) => {
 
 // Training starten Dialog öffnen
 const openPlayerSelection = (training) => {
-  console.log('Opening player selection for training:', training)
   selectedTrainingId.value = training.id
   selectedDocumentId.value = training.documentId
   showPlayerSelection.value = true
@@ -186,7 +183,6 @@ const openPlayerSelection = (training) => {
 // Nach erfolgreichem Start
 const onTrainingStarted = (selectedPlayers) => {
   const documentId = selectedDocumentId.value
-  console.log('Navigating to training details:', documentId)
   navigateTo(`/trainings/details/${documentId}`)
 }
 
@@ -194,70 +190,221 @@ const onTrainingStarted = (selectedPlayers) => {
 const useAsTemplate = (documentId) => {
   navigateTo(`/trainings/create?template=${documentId}`)
 }
+
+// Client-seitige Initialisierung der Tooltips
+onMounted(() => {
+  if (process.client) {
+    // Tooltips können hier initialisiert werden, falls nötig
+  }
+})
 </script>
 
 <style scoped>
-.p-card {
-  margin-bottom: 1rem;
+.trainings-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem;
 }
 
-ul {
-  list-style-type: none;
-  padding-left: 0;
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
 }
 
-li {
+.header-title {
+  color: var(--surface-0);
+  font-size: 1.75rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.create-button {
+  width: 3rem;
+  height: 3rem;
+  transition: transform 0.2s;
+}
+
+.create-button:hover {
+  transform: scale(1.1);
+}
+
+.trainings-grid {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+
+.training-card {
+  transition: transform 0.2s;
+}
+
+.training-card:hover {
+  transform: translateY(-2px);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  background: var(--surface-800);
+}
+
+.card-title {
+  color: var(--surface-0);
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+.date-badge {
+  background: var(--surface-700);
+  color: var(--surface-0);
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+  font-size: 0.875rem;
+}
+
+.sequences-section {
+  padding: 1rem;
+}
+
+.section-title {
+  color: var(--surface-0);
+  font-size: 1rem;
+  margin: 0 0 0.75rem 0;
+}
+
+.sequence-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.sequence-item {
+  color: var(--surface-200);
+  padding: 0.5rem;
+  border-radius: 4px;
+  background: var(--surface-800);
   margin-bottom: 0.5rem;
 }
 
-/* PrimeVue Grid-System-Klassen */
-.p-grid {
+.sequence-item:last-child {
+  margin-bottom: 0;
+}
+
+.card-actions {
   display: flex;
-  flex-wrap: wrap;
-  margin-right: -0.5rem;
-  margin-left: -0.5rem;
-  margin-top: -0.5rem;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  padding: 1rem;
+  background: var(--surface-800);
+  border-top: 1px solid var(--surface-700);
 }
 
-.p-col-4 {
-  flex: 0 0 auto;
-  padding: 0.5rem;
-  width: 33.3333%;
+.loading-state,
+.error-state,
+.no-data-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2rem;
+  color: var(--surface-200);
+  text-align: center;
 }
 
-.p-col-8 {
-  flex: 0 0 auto;
-  padding: 0.5rem;
-  width: 66.6667%;
+.loading-state :deep(.p-progress-spinner) {
+  width: 50px;
+  height: 50px;
 }
 
-.p-col-12 {
-  flex: 0 0 auto;
-  padding: 0.5rem;
-  width: 100%;
+.error-state i,
+.no-data-state i {
+  font-size: 2rem;
 }
 
-.p-d-flex {
-  display: flex !important;
+.error-state i {
+  color: var(--red-500);
 }
 
-.p-jc-between {
-  justify-content: space-between !important;
+.no-data-state i {
+  color: var(--surface-400);
 }
 
-.p-ai-center {
-  align-items: center !important;
+/* PrimeVue Component Overrides */
+:deep(.p-card) {
+  background: var(--surface-900);
+  border: 1px solid var(--surface-700);
 }
 
-.p-flex-column {
-  flex-direction: column !important;
+:deep(.p-card-content) {
+  padding: 0 !important;
+  background: var(--surface-900);
 }
 
-.p-mb-3 {
-  margin-bottom: 1rem !important;
+:deep(.p-button) {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
 }
 
-.p-mt-3 {
-  margin-top: 1rem !important;
+:deep(.p-button .p-button-icon) {
+  font-size: 1rem;
+}
+
+:deep(.p-button:disabled) {
+  opacity: 0.6;
+}
+
+/* Hover Effekte für Buttons mit aria-label */
+:deep(.p-button[aria-label]:hover)::after {
+  content: attr(aria-label);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--surface-800);
+  color: var(--surface-0);
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  pointer-events: none;
+  margin-bottom: 0.5rem;
+  z-index: 1000;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 640px) {
+  .trainings-container {
+    padding: 1rem;
+  }
+
+  .trainings-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card-actions {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  :deep(.p-button) {
+    flex: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  .card-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .date-badge {
+    align-self: flex-start;
+  }
 }
 </style>
