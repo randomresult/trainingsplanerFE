@@ -1,4 +1,3 @@
-// pages/trainings/details/[id].vue
 <template>
   <div class="p-grid">
     <div class="p-col-12">
@@ -23,20 +22,8 @@
               <div>Gestartet am: {{ formatDate(training?.startedAt) }}</div>
             </div>
 
-            <!-- Teilnehmer -->
-            <div class="players-section p-mb-4">
-              <h3>Teilnehmer</h3>
-              <div v-if="training?.players?.length" class="player-list">
-                <div v-for="player in training.players" :key="player.id" class="player-item">
-                  {{ player.firstname }} {{ player.Name }}
-                  <span v-if="player.QTTR" class="qttr">(TTR: {{ player.QTTR }})</span>
-                </div>
-              </div>
-              <div v-else>Keine Teilnehmer zugewiesen</div>
-            </div>
-
             <!-- Sequenzen mit Übungen -->
-            <div class="sequences-section">
+            <div class="sequences-section p-mb-4">
               <h3>Sequenzen</h3>
               <div v-if="sequencesWithExercises.length" class="sequence-list">
                 <div v-for="sequence in sequencesWithExercises" :key="sequence.id" class="sequence-card">
@@ -73,6 +60,19 @@
               </div>
               <div v-else>Keine Sequenzen vorhanden</div>
             </div>
+
+            <!-- Teilnehmer am Ende in einem Accordion -->
+            <Accordion :activeIndex="0" class="players-accordion">
+              <AccordionTab header="Teilnehmer">
+                <div v-if="training?.players?.length" class="player-list">
+                  <div v-for="player in training.players" :key="player.id" class="player-item">
+                    {{ player.firstname }} {{ player.Name }}
+                    <span v-if="player.QTTR" class="qttr">(TTR: {{ player.QTTR }})</span>
+                  </div>
+                </div>
+                <div v-else>Keine Teilnehmer zugewiesen</div>
+              </AccordionTab>
+            </Accordion>
           </div>
         </template>
 
@@ -127,8 +127,10 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useToast } from 'primevue/usetoast'
+import Accordion from 'primevue/accordion'
+import AccordionTab from 'primevue/accordiontab'
 
 const route = useRoute()
 const documentId = route.params.id
@@ -241,18 +243,6 @@ const confirmComplete = async () => {
   margin: 0.5rem 0;
 }
 
-.player-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.player-item {
-  padding: 0.5rem;
-  background-color: #f8f9fa;
-  border-radius: 4px;
-}
-
 .sequence-card {
   background-color: #fff;
   border: 1px solid #dee2e6;
@@ -324,12 +314,6 @@ const confirmComplete = async () => {
   color: #f59e0b;
 }
 
-.qttr {
-  color: #6c757d;
-  margin-left: 0.5rem;
-  font-size: 0.875rem;
-}
-
 .confirmation-content {
   display: flex;
   align-items: center;
@@ -360,5 +344,39 @@ const confirmComplete = async () => {
 
 .p-mr-3 {
   margin-right: 1rem !important;
+}
+
+/* Neue Styles für das Accordion */
+.players-accordion {
+  margin-top: 2rem;
+}
+
+.players-accordion :deep(.p-accordion-header) {
+  background-color: #f8f9fa;
+}
+
+.players-accordion :deep(.p-accordion-content) {
+  background-color: white;
+  padding: 1.5rem;
+}
+
+.player-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.player-item {
+  padding: 0.75rem 1rem;
+  background-color: #f8f9fa;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+}
+
+.qttr {
+  margin-left: auto;
+  color: #6c757d;
+  font-size: 0.875rem;
 }
 </style>
