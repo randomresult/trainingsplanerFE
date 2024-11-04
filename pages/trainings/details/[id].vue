@@ -229,7 +229,7 @@ const loadSequenceDetails = async () => {
     const loadedSequences = await Promise.all(
         training.value.sequences.map(async (sequence) => {
           const response = await useFetch(
-              `https://trainingsplaner-strapi.onrender.com/api/sequences/${sequence.documentId}?populate=*`
+              `https://trainingsplaner-strapi.onrender.com/api/sequences/${sequence.documentId}?populate[warmupexercises][populate]=Steps&populate[techniqueexercises][populate]=Steps`
           )
           return response.data.value?.data
         })
