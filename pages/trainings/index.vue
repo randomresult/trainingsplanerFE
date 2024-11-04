@@ -141,7 +141,13 @@ const { data: trainingsData, pending, error } = await useFetch('https://training
 
 // Computed property für die Trainings
 const trainings = computed(() => {
-  return trainingsData.value?.data || []
+  const trainingsList = trainingsData.value?.data || []
+  return [...trainingsList].sort((a, b) => {
+    // Verwende das date Feld, falls verfügbar, sonst createdAt
+    const dateA = a.date || a.Date || a.createdAt || new Date(0)
+    const dateB = b.date || b.Date || b.createdAt || new Date(0)
+    return new Date(dateB) - new Date(dateA)
+  })
 })
 
 // Dialog State
