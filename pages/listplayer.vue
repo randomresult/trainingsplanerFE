@@ -1,8 +1,8 @@
 <template>
-  <div class="container mx-auto p-4">
-    <h1 class="text-4xl font-bold mb-6">Tischtennisspieler</h1>
+  <div class="page-container">
+    <h1 class="page-title">Tischtennisspieler</h1>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div class="player-grid">
       <Card v-for="player in players"
             :key="player.documentId"
             class="player-card">
@@ -40,7 +40,7 @@
             <Button
                 icon="pi pi-arrow-right"
                 label="Details"
-                link
+                class="p-button-primary"
                 @click="navigateToPlayer(player.documentId)"
             />
           </div>
@@ -75,47 +75,164 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.page-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+
+.page-title {
+  color: var(--surface-0);
+  font-size: 2.25rem;
+  font-weight: 700;
+  margin-bottom: 2rem;
+}
+
+.player-grid {
+  display: grid;
+  grid-template-columns: repeat(1, 1fr);
+  gap: 2rem; /* Erhöhter Abstand zwischen den Karten */
+}
+
+@media (min-width: 640px) {
+  .player-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .player-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 .player-card {
-  @apply h-full;
+  height: auto; /* Geändert von 100% zu auto */
+  background: var(--surface-800);
+  border: 1px solid var(--surface-700);
+  border-radius: 8px;
+  transition: transform 0.2s, box-shadow 0.2s;
+  margin-bottom: 1rem; /* Zusätzlicher Abstand nach unten */
+}
+
+.player-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .player-image-container {
-  @apply h-48 flex items-center justify-center bg-gray-100;
+  height: 12rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-900);
+  border-radius: 8px 8px 0 0;
+  padding: 1.5rem;
+  overflow: hidden; /* Verhindert Überläufe */
 }
 
 .player-image {
-  @apply w-32 h-32 object-cover rounded-full;
+  width: 8rem;
+  height: 8rem;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 3px solid var(--primary-400);
 }
 
 .player-name {
-  @apply text-xl font-semibold mb-2;
+  color: var(--surface-0);
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 1rem 0; /* Konsistenter vertikaler Abstand */
 }
 
 .player-details {
-  @apply space-y-2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  color: var(--surface-200);
+  margin-bottom: 1rem; /* Konsistenter Abstand zum Footer */
 }
 
 .detail-item {
-  @apply flex items-center gap-2;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.detail-item i {
+  color: var(--primary-400);
 }
 
 .card-footer {
-  @apply flex justify-end mt-4;
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 1rem;
+  border-top: 1px solid var(--surface-700);
+  margin-top: auto; /* Schiebt den Footer nach unten */
 }
 
 /* PrimeVue Card Overrides */
 :deep(.p-card) {
+  background: var(--surface-800);
+  color: var(--surface-200);
+  display: flex;
+  flex-direction: column;
   height: 100%;
+  overflow: hidden; /* Verhindert Überläufe */
 }
 
 :deep(.p-card-body) {
-  height: 100%;
+  padding: 1.25rem !important;
   display: flex;
   flex-direction: column;
+  flex: 1;
 }
 
 :deep(.p-card-content) {
-  flex-grow: 1;
+  padding: 0 !important;
+  margin: 0 !important;
+  flex: 1;
+}
+
+:deep(.p-card-header) {
   padding: 0;
+  background: var(--surface-900);
+}
+
+:deep(.p-card-title) {
+  color: var(--surface-0) !important;
+}
+
+:deep(.p-button.p-button-primary) {
+  background: var(--primary-600);
+  border-color: var(--primary-700);
+  color: var(--surface-0);
+  margin: 0; /* Entfernt unerwünschte Margins */
+}
+
+:deep(.p-button.p-button-primary:hover) {
+  background: var(--primary-500);
+  border-color: var(--primary-600);
+}
+
+/* Responsive padding adjustments */
+@media (max-width: 640px) {
+  .page-container {
+    padding: 1.5rem 1rem;
+  }
+
+  .player-image-container {
+    height: 10rem;
+  }
+
+  .player-image {
+    width: 7rem;
+    height: 7rem;
+  }
+
+  .player-grid {
+    gap: 1.5rem; /* Kleinerer Abstand auf mobilen Geräten */
+  }
 }
 </style>
