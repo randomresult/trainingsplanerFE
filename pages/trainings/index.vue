@@ -41,20 +41,55 @@
 
             <template #footer>
               <div class="p-d-flex p-jc-between">
-                <Button
-                    v-if="!training.startedAt"
-                    label="Training starten"
-                    icon="pi pi-play"
-                    @click="openPlayerSelection(training)"
-                    class="p-button-success"
-                />
-                <Button
-                    v-else
-                    label="Training Details"
-                    icon="pi pi-list"
-                    @click="navigateToDetails(training.documentId)"
-                    class="p-button-primary"
-                />
+                <!-- Training im Status "draft" -->
+                <template v-if="training.training_status === 'draft'">
+                  <Button
+                      label="Training starten"
+                      icon="pi pi-play"
+                      @click="openPlayerSelection(training)"
+                      class="p-button-success"
+                  />
+                  <Button
+                      label="Training Details"
+                      icon="pi pi-list"
+                      @click="navigateToDetails(training.documentId)"
+                      class="p-button-primary"
+                  />
+                </template>
+
+                <!-- Training im Status "in_progress" -->
+                <template v-else-if="training.training_status === 'in_progress'">
+                  <Button
+                      label="Training läuft"
+                      icon="pi pi-spin pi-spinner"
+                      class="p-button-info"
+                      disabled
+                  />
+                  <Button
+                      label="Training Details"
+                      icon="pi pi-list"
+                      @click="navigateToDetails(training.documentId)"
+                      class="p-button-primary"
+                  />
+                </template>
+
+                <!-- Training im Status "completed" -->
+                <template v-else-if="training.training_status === 'completed'">
+                  <Button
+                      label="Training beendet"
+                      icon="pi pi-check-circle"
+                      class="p-button-secondary"
+                      disabled
+                  />
+                  <Button
+                      label="Training Details"
+                      icon="pi pi-list"
+                      @click="navigateToDetails(training.documentId)"
+                      class="p-button-primary"
+                  />
+                </template>
+
+                <!-- "Als Vorlage verwenden" Button - immer sichtbar -->
                 <Button
                     label="Als Vorlage verwenden"
                     icon="pi pi-copy"
