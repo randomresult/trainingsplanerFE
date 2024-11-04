@@ -123,6 +123,12 @@
                              class="step-item">
                           <span class="step-number">{{ index + 1 }}</span>
                           <div v-html="step.description" class="step-description"></div>
+                          <div v-if="step.Image?.data" class="step-image-container">
+                            <img :src="step.Image.data.attributes.url"
+                                 :alt="step.Image.data.attributes.alternativeText || ''"
+                                 class="step-image"
+                                 @click="openImagePreview(step.Image.data.attributes.url)" />
+                          </div>
                         </div>
                       </div>
 
@@ -253,7 +259,7 @@ const loadSequenceDetails = async () => {
     const loadedSequences = await Promise.all(
         training.value.sequences.map(async (sequence) => {
           const response = await useFetch(
-              `https://trainingsplaner-strapi.onrender.com/api/sequences/${sequence.documentId}?populate[warmupexercises][populate]=Steps&populate[techniqueexercises][populate]=Steps`
+              `https://trainingsplaner-strapi.onrender.com/api/sequences/${sequence.documentId}?populate[warmupexercises][populate][0]=Steps&populate[warmupexercises][populate][1]=Steps.image&populate[techniqueexercises][populate][0]=Steps&populate[techniqueexercises][populate][1]=Steps.Image`
           )
           return response.data.value?.data
         })
@@ -574,7 +580,35 @@ const confirmComplete = async () => {
 .step-description :deep(p) {
   margin: 0;
 }
+.step-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
 
+.step-image-container {
+  margin-top: 0.5rem;
+}
+
+.step-image {
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  border-radius: var(--border-radius);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.step-image:hover {
+  transform: scale(1.05);
+}
+
+@media (max-width: 640px) {
+  .step-image {
+    max-width: 100%;
+  }
+}
 .exercise-hint {
   display: flex;
   align-items: flex-start;
