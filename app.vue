@@ -8,7 +8,7 @@
 
 <script setup lang="ts">
 import Mainmenu from "~/components/mainmenu.vue";
-import 'primevue/resources/themes/lara-light-blue/theme.css'
+import 'primevue/resources/themes/bootstrap4-dark-blue/theme.css'
 import 'primevue/resources/primevue.css'
 import 'primeicons/primeicons.css'
 import Toast from 'primevue/toast';
