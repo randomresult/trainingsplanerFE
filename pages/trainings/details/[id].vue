@@ -1,6 +1,7 @@
 <template>
   <div class="training-container">
     <Card class="training-card">
+      <!-- Header template remains the same -->
       <template #header>
         <div class="training-header">
           <h2 class="training-title">{{ training?.Name || 'Training Details' }}</h2>
@@ -9,6 +10,7 @@
       </template>
 
       <template #content>
+        <!-- Loading and error states remain the same -->
         <div v-if="pending || sequencesLoading" class="loading-state">
           <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
           <span>Lädt Training...</span>
@@ -20,7 +22,7 @@
         </div>
 
         <div v-else class="training-content">
-          <!-- Training Status -->
+          <!-- Status section remains the same -->
           <section class="status-section">
             <h3 class="section-title">Status</h3>
             <div class="status-badge" :class="getStatusClass(training?.training_status)">
@@ -29,7 +31,7 @@
             <div class="status-date">Gestartet am: {{ formatDate(training?.startedAt) }}</div>
           </section>
 
-          <!-- Sequenzen mit Übungen -->
+          <!-- Sequences section with added Steps -->
           <section class="sequences-section">
             <h3 class="section-title">Sequenzen</h3>
             <div v-if="sequencesWithExercises.length" class="sequence-grid">
@@ -40,7 +42,7 @@
                   <h4>{{ sequence.Name }}</h4>
                 </div>
 
-                <!-- Aufwärmübungen -->
+                <!-- Warmup exercises with Steps -->
                 <div v-if="sequence.warmupexercises?.length"
                      class="exercise-section">
                   <h5 class="exercise-type-header">
@@ -67,6 +69,17 @@
                            v-html="exercise.Description"
                            class="exercise-description"></div>
 
+                      <!-- Added Steps Section -->
+                      <div v-if="exercise.Steps?.length" class="exercise-steps">
+                        <h6 class="steps-title">Durchführung</h6>
+                        <div v-for="(step, index) in exercise.Steps"
+                             :key="index"
+                             class="step-item">
+                          <span class="step-number">{{ index + 1 }}</span>
+                          <div v-html="step.Description" class="step-description"></div>
+                        </div>
+                      </div>
+
                       <div v-if="exercise.Hint" class="exercise-hint">
                         <i class="pi pi-info-circle"></i>
                         <div v-html="exercise.Hint"></div>
@@ -75,7 +88,7 @@
                   </div>
                 </div>
 
-                <!-- Technikübungen -->
+                <!-- Technique exercises with Steps -->
                 <div v-if="sequence.techniqueexercises?.length"
                      class="exercise-section">
                   <h5 class="exercise-type-header">
@@ -102,6 +115,17 @@
                            v-html="exercise.Description"
                            class="exercise-description"></div>
 
+                      <!-- Added Steps Section -->
+                      <div v-if="exercise.Steps?.length" class="exercise-steps">
+                        <h6 class="steps-title">Durchführung</h6>
+                        <div v-for="(step, index) in exercise.Steps"
+                             :key="index"
+                             class="step-item">
+                          <span class="step-number">{{ index + 1 }}</span>
+                          <div v-html="step.description" class="step-description"></div>
+                        </div>
+                      </div>
+
                       <div v-if="exercise.Hint" class="exercise-hint">
                         <i class="pi pi-info-circle"></i>
                         <div v-html="exercise.Hint"></div>
@@ -114,7 +138,7 @@
             <div v-else class="no-data">Keine Sequenzen vorhanden</div>
           </section>
 
-          <!-- Teilnehmer -->
+          <!-- Players accordion remains the same -->
           <Accordion :activeIndex="0" class="players-accordion">
             <AccordionTab header="Teilnehmer">
               <div v-if="training?.players?.length" class="player-grid">
@@ -136,6 +160,7 @@
         </div>
       </template>
 
+      <!-- Footer template remains the same -->
       <template #footer>
         <div class="footer-actions">
           <Button
@@ -155,7 +180,7 @@
       </template>
     </Card>
 
-    <!-- Image Preview Dialog -->
+    <!-- Dialogs remain the same -->
     <Dialog
         v-model:visible="showImagePreview"
         modal
@@ -167,7 +192,6 @@
            class="preview-image" />
     </Dialog>
 
-    <!-- Confirmation Dialog -->
     <Dialog
         v-model:visible="showConfirmDialog"
         modal
@@ -502,6 +526,55 @@ const confirmComplete = async () => {
   margin: 0.5rem 0;
 }
 
+/* New Styles for Steps */
+.exercise-steps {
+  margin: 1.5rem 0;
+  padding: 1rem;
+  background: var(--surface-ground);
+  border-radius: var(--border-radius);
+}
+
+.steps-title {
+  color: var(--text-color);
+  font-size: 1rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.step-item {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.step-item:last-child {
+  margin-bottom: 0;
+}
+
+.step-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  background: var(--primary-color);
+  color: var(--primary-color-text);
+  border-radius: 50%;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.step-description {
+  flex: 1;
+  color: var(--text-color);
+  line-height: 1.5;
+}
+
+.step-description :deep(p) {
+  margin: 0;
+}
+
 .exercise-hint {
   display: flex;
   align-items: flex-start;
@@ -600,5 +673,15 @@ const confirmComplete = async () => {
   .footer-actions .p-button {
     width: 100%;
   }
+
+  /* Responsive styles for steps */
+  .step-item {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .step-number {
+    margin-bottom: 0.25rem;
+  }
 }
-</style>}
+</style>
