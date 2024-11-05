@@ -38,15 +38,22 @@
         </template>
 
         <template #content>
-          <div v-if="training?.sequences?.length" class="sequences-section">
-            <h4 class="section-title">Sequenzen:</h4>
-            <ul class="sequence-list">
-              <li v-for="sequence in training.sequences"
-                  :key="sequence.id"
-                  class="sequence-item">
-                {{ sequence.Name }}
-              </li>
-            </ul>
+          <div class="training-content">
+            <!-- Training Description -->
+            <div v-if="training.Description" class="training-description">
+              <p v-html="training.Description"></p>
+            </div>
+
+            <!-- Übungen Counter -->
+            <div v-if="training?.exercises?.length" class="exercises-counter">
+              <i class="pi pi-list"></i>
+              <span>{{ training.exercises.length }} Übungen</span>
+            </div>
+
+            <!-- Status Badge -->
+            <div class="status-badge" :class="`status-${training.training_status || 'draft'}`">
+              {{ getStatusText(training.training_status) }}
+            </div>
           </div>
         </template>
 
@@ -163,6 +170,20 @@ const formatDate = (dateString) => {
   })
 }
 
+// Status Text formatieren
+const getStatusText = (status) => {
+  switch (status) {
+    case 'completed':
+      return 'Abgeschlossen';
+    case 'in_progress':
+      return 'In Bearbeitung';
+    case 'draft':
+      return 'Entwurf';
+    default:
+      return 'Nicht gesetzt';
+  }
+};
+
 // Navigation zur Create-Seite
 const navigateToCreate = () => {
   navigateTo('/trainings/create')
@@ -266,32 +287,52 @@ onMounted(() => {
   font-size: 0.875rem;
 }
 
-.sequences-section {
+.training-content {
   padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 
-.section-title {
-  color: var(--surface-0);
-  font-size: 1rem;
-  margin: 0 0 0.75rem 0;
+.training-description {
+  color: var(--surface-200);
+  font-size: 0.9rem;
+  line-height: 1.5;
 }
 
-.sequence-list {
-  list-style: none;
-  padding: 0;
+.training-description :deep(p) {
   margin: 0;
 }
 
-.sequence-item {
+.exercises-counter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   color: var(--surface-200);
-  padding: 0.5rem;
-  border-radius: 4px;
-  background: var(--surface-800);
-  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
 }
 
-.sequence-item:last-child {
-  margin-bottom: 0;
+.status-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+  font-size: 0.875rem;
+}
+
+.status-completed {
+  background: var(--green-900);
+  color: var(--green-100);
+}
+
+.status-in_progress {
+  background: var(--blue-900);
+  color: var(--blue-100);
+}
+
+.status-draft {
+  background: var(--surface-700);
+  color: var(--surface-0);
 }
 
 .card-actions {

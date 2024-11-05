@@ -1,235 +1,119 @@
-<template>
-  <div class="training-container">
-    <Card class="training-card">
-      <!-- Header template remains the same -->
-      <template #header>
-        <div class="training-header">
-          <h2 class="training-title">{{ training?.Name || 'Training Details' }}</h2>
-          <span class="training-date">{{ formatDate(training?.Date) }}</span>
-        </div>
-      </template>
+<template #content>
+  <div v-if="pending || loading" class="loading-state">
+    <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+    <span>Lädt Training...</span>
+  </div>
 
-      <template #content>
-        <!-- Loading and error states remain the same -->
-        <div v-if="pending || sequencesLoading" class="loading-state">
-          <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
-          <span>Lädt Training...</span>
-        </div>
+  <div v-else-if="error" class="error-state">
+    <i class="pi pi-times-circle"></i>
+    <span>Fehler beim Laden: {{ error }}</span>
+  </div>
 
-        <div v-else-if="error" class="error-state">
-          <i class="pi pi-times-circle"></i>
-          <span>Fehler beim Laden: {{ error }}</span>
-        </div>
-
-        <div v-else class="training-content">
-          <!-- Status section remains the same -->
-          <section class="status-section">
-            <h3 class="section-title">Status</h3>
-            <div class="status-badge" :class="getStatusClass(training?.training_status)">
-              {{ training?.training_status || 'Nicht gesetzt' }}
-            </div>
-            <div class="status-date">Gestartet am: {{ formatDate(training?.startedAt) }}</div>
-          </section>
-
-          <!-- Sequences section with added Steps -->
-          <section class="sequences-section">
-            <h3 class="section-title">Sequenzen</h3>
-            <div v-if="sequencesWithExercises.length" class="sequence-grid">
-              <div v-for="sequence in sequencesWithExercises"
-                   :key="sequence.id"
-                   class="sequence-card">
-                <div class="sequence-header">
-                  <h4>{{ sequence.Name }}</h4>
-                </div>
-
-                <!-- Warmup exercises with Steps -->
-                <div v-if="sequence.warmupexercises?.length"
-                     class="exercise-section">
-                  <h5 class="exercise-type-header">
-                    <i class="pi pi-fire"></i>
-                    Aufwärmübungen
-                  </h5>
-                  <div class="exercise-grid">
-                    <div v-for="exercise in sequence.warmupexercises"
-                         :key="exercise.id"
-                         class="exercise-card">
-                      <h6 class="exercise-title">{{ exercise.Name }}</h6>
-
-                      <!-- Exercise Images -->
-                      <div v-if="exercise.images?.length" class="exercise-images">
-                        <img v-for="image in exercise.images"
-                             :key="image.id"
-                             :src="image.url"
-                             :alt="exercise.Name"
-                             class="exercise-image"
-                             @click="openImagePreview(image.url)" />
-                      </div>
-
-                      <div v-if="exercise.Description"
-                           v-html="exercise.Description"
-                           class="exercise-description"></div>
-
-                      <!-- Added Steps Section -->
-                      <div v-if="exercise.Steps?.length" class="exercise-steps">
-                        <h6 class="steps-title">Durchführung</h6>
-                        <div v-for="(step, index) in exercise.Steps"
-                             :key="index"
-                             class="step-item">
-                          <span class="step-number">{{ index + 1 }}</span>
-                          <div v-html="step.Description" class="step-description"></div>
-                        </div>
-                      </div>
-
-                      <div v-if="exercise.Hint" class="exercise-hint">
-                        <i class="pi pi-info-circle"></i>
-                        <div v-html="exercise.Hint"></div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Technique exercises with Steps -->
-                <div v-if="sequence.techniqueexercises?.length"
-                     class="exercise-section">
-                  <h5 class="exercise-type-header">
-                    <i class="pi pi-cog"></i>
-                    Technikübungen
-                  </h5>
-                  <div class="exercise-grid">
-                    <div v-for="exercise in sequence.techniqueexercises"
-                         :key="exercise.id"
-                         class="exercise-card">
-                      <h6 class="exercise-title">{{ exercise.Name }}</h6>
-
-                      <!-- Exercise Images -->
-                      <div v-if="exercise.images?.length" class="exercise-images">
-                        <img v-for="image in exercise.images"
-                             :key="image.id"
-                             :src="image.url"
-                             :alt="exercise.Name"
-                             class="exercise-image"
-                             @click="openImagePreview(image.url)" />
-                      </div>
-
-                      <div v-if="exercise.Description"
-                           v-html="exercise.Description"
-                           class="exercise-description"></div>
-
-                      <!-- Added Steps Section -->
-                      <div v-if="exercise.Steps?.length" class="exercise-steps">
-                        <h6 class="steps-title">Durchführung</h6>
-                        <div v-for="(step, index) in exercise.Steps"
-                             :key="index"
-                             class="step-item">
-                          <span class="step-number">{{ index + 1 }}</span>
-                          <div v-html="step.description" class="step-description"></div>
-                          <div v-if="step.Image?.data" class="step-image-container">
-                            <img :src="step.Image.data.attributes.url"
-                                 :alt="step.Image.data.attributes.alternativeText || ''"
-                                 class="step-image"
-                                 @click="openImagePreview(step.Image.data.attributes.url)" />
-                          </div>
-                        </div>
-                      </div>
-
-                      <div v-if="exercise.Hint" class="exercise-hint">
-                        <i class="pi pi-info-circle"></i>
-                        <div v-html="exercise.Hint"></div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div v-else class="no-data">Keine Sequenzen vorhanden</div>
-          </section>
-
-          <!-- Players accordion remains the same -->
-          <Accordion :activeIndex="0" class="players-accordion">
-            <AccordionTab header="Teilnehmer">
-              <div v-if="training?.players?.length" class="player-grid">
-                <div v-for="player in training.players"
-                     :key="player.id"
-                     class="player-card">
-                  <i class="pi pi-user"></i>
-                  <span class="player-name">
-                    {{ player.firstname }} {{ player.Name }}
-                  </span>
-                  <span v-if="player.QTTR" class="player-qttr">
-                    TTR: {{ player.QTTR }}
-                  </span>
-                </div>
-              </div>
-              <div v-else class="no-data">Keine Teilnehmer zugewiesen</div>
-            </AccordionTab>
-          </Accordion>
-        </div>
-      </template>
-
-      <!-- Footer template remains the same -->
-      <template #footer>
-        <div class="footer-actions">
-          <Button
-              label="Zurück zur Übersicht"
-              icon="pi pi-arrow-left"
-              @click="navigateToIndex"
-              class="p-button-secondary"
-          />
-          <Button
-              v-if="training?.training_status === 'in_progress'"
-              label="Training abschließen"
-              icon="pi pi-check"
-              @click="completeTraining"
-              class="p-button-success"
-          />
-        </div>
-      </template>
-    </Card>
-
-    <!-- Dialogs remain the same -->
-    <Dialog
-        v-model:visible="showImagePreview"
-        modal
-        :style="{ width: '90vw', maxWidth: '1200px' }"
-        class="image-preview-dialog"
-    >
-      <img :src="selectedImage"
-           alt="Preview"
-           class="preview-image" />
-    </Dialog>
-
-    <Dialog
-        v-model:visible="showConfirmDialog"
-        modal
-        header="Training abschließen"
-        :style="{ width: '90vw', maxWidth: '350px' }"
-        class="confirm-dialog"
-    >
-      <div class="confirmation-content">
-        <i class="pi pi-exclamation-triangle"></i>
-        <span>Möchten Sie das Training wirklich abschließen?</span>
+  <div v-else class="training-content">
+    <!-- Training Status -->
+    <section class="status-section">
+      <h3 class="section-title">Status</h3>
+      <div class="status-badge" :class="getStatusClass(training?.training_status)">
+        {{ getStatusText(training?.training_status) }}
       </div>
-      <template #footer>
-        <Button
-            label="Nein"
-            icon="pi pi-times"
-            @click="showConfirmDialog = false"
-            class="p-button-text"
-        />
-        <Button
-            label="Ja"
-            icon="pi pi-check"
-            @click="confirmComplete"
-            class="p-button-text"
-            autofocus
-        />
-      </template>
-    </Dialog>
+      <div class="status-date">Gestartet am: {{ formatDate(training?.startedAt) }}</div>
+    </section>
+
+    <!-- Training Description -->
+    <section v-if="training?.Description" class="description-section">
+      <h3 class="section-title">Beschreibung</h3>
+      <div class="training-description" v-html="training.Description"></div>
+    </section>
+
+    <!-- Exercises -->
+    <section class="exercises-section">
+      <h3 class="section-title">Übungen</h3>
+      <div v-if="training?.exercises?.length" class="exercises-grid">
+        <div v-for="exercise in training.exercises"
+             :key="exercise.id"
+             class="exercise-card">
+          <!-- Exercise Header -->
+          <div class="exercise-header">
+            <h4 class="exercise-title">{{ exercise.Name }}</h4>
+            <div class="exercise-meta">
+              <span v-if="exercise.Minutes" class="duration-badge">
+                <i class="pi pi-clock"></i>
+                {{ exercise.Minutes }} Min
+              </span>
+              <div class="categories-list">
+                <span v-for="category in exercise.categories"
+                      :key="category.id"
+                      class="category-badge">
+                  {{ category.Name }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Exercise Description -->
+          <div v-if="exercise.Description"
+               class="exercise-description"
+               v-html="exercise.Description">
+          </div>
+
+          <!-- Exercise Steps -->
+          <div v-if="exercise.Steps?.length" class="exercise-steps">
+            <h5 class="steps-title">Durchführung</h5>
+            <div v-for="(step, index) in exercise.Steps"
+                 :key="step.id"
+                 class="step-item">
+              <div class="step-header">
+                <span class="step-number">{{ index + 1 }}</span>
+                <span v-if="step.Name" class="step-name">{{ step.Name }}</span>
+              </div>
+              <div class="step-content">
+                <div v-if="step.Description"
+                     class="step-description"
+                     v-html="step.Description">
+                </div>
+                <div v-if="step.Image" class="step-image-container">
+                  <img :src="step.Image.data.attributes.url"
+                       :alt="step.Image.data.alternativeText || ''"
+                       class="step-image"
+                       @click="openImagePreview(step.Image.data.attributes.url)" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Exercise Hint -->
+          <div v-if="exercise.Hint" class="exercise-hint">
+            <i class="pi pi-info-circle"></i>
+            <div v-html="exercise.Hint"></div>
+          </div>
+
+          <!-- Focus Areas -->
+          <div v-if="exercise.focusareas?.length" class="focus-areas">
+            <h5 class="focus-title">Schwerpunkte</h5>
+            <div class="focus-badges">
+              <span v-for="focus in exercise.focusareas"
+                    :key="focus.id"
+                    class="focus-badge">
+                {{ focus.Name }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div v-else class="no-data">Keine Übungen vorhanden</div>
+    </section>
+
+    <!-- Players Section -->
+    <Accordion :activeIndex="0" class="players-accordion">
+      <AccordionTab header="Teilnehmer">
+        <!-- ... rest of players section ... -->
+      </AccordionTab>
+    </Accordion>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import Accordion from 'primevue/accordion'
 import AccordionTab from 'primevue/accordiontab'
@@ -240,55 +124,27 @@ const toast = useToast()
 const showConfirmDialog = ref(false)
 const showImagePreview = ref(false)
 const selectedImage = ref('')
-const sequencesLoading = ref(false)
-const sequencesWithExercises = ref([])
+const loading = ref(false)
 
-// Training laden
+// Training mit allen Übungen laden
 const { data: trainingData, pending, error } = await useFetch(
-    `https://trainingsplaner-strapi.onrender.com/api/trainings/${documentId}?populate=*`
+    `https://trainingsplaner-strapi.onrender.com/api/trainings/${documentId}?populate[exercises][populate][0]=Steps&populate[exercises][populate][1]=Steps.Image&populate[exercises][populate][2]=categories&populate[exercises][populate][3]=focusareas&populate[players][populate]=*`
 )
 
 const training = computed(() => trainingData.value?.data)
 
-// Sequenzen mit Details laden
-const loadSequenceDetails = async () => {
-  if (!training.value?.sequences) return
-
-  sequencesLoading.value = true
-  try {
-    const loadedSequences = await Promise.all(
-        training.value.sequences.map(async (sequence) => {
-          const response = await useFetch(
-              `https://trainingsplaner-strapi.onrender.com/api/sequences/${sequence.documentId}?populate[warmupexercises][populate][0]=Steps&populate[warmupexercises][populate][1]=Steps.image&populate[techniqueexercises][populate][0]=Steps&populate[techniqueexercises][populate][1]=Steps.Image`
-          )
-          return response.data.value?.data
-        })
-    )
-    sequencesWithExercises.value = loadedSequences.filter(Boolean)
-  } catch (error) {
-    console.error('Error loading sequence details:', error)
-  } finally {
-    sequencesLoading.value = false
+// Status Text formatieren
+const getStatusText = (status) => {
+  switch (status) {
+    case 'completed':
+      return 'Abgeschlossen'
+    case 'in_progress':
+      return 'In Bearbeitung'
+    case 'draft':
+      return 'Entwurf'
+    default:
+      return 'Nicht gesetzt'
   }
-}
-
-// Wenn Training geladen ist, lade Sequenzdetails
-watch(() => training.value, async (newVal) => {
-  if (newVal) {
-    await loadSequenceDetails()
-  }
-}, { immediate: true })
-
-// Datum formatieren
-const formatDate = (dateString) => {
-  if (!dateString) return '-'
-  return new Date(dateString).toLocaleDateString('de-DE', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
 }
 
 // Status-Badge Klasse bestimmen
@@ -301,6 +157,18 @@ const getStatusClass = (status) => {
     default:
       return 'status-default'
   }
+}
+
+// Datum formatieren
+const formatDate = (dateString) => {
+  if (!dateString) return '-'
+  return new Date(dateString).toLocaleDateString('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
 }
 
 // Bild-Preview öffnen
@@ -322,17 +190,20 @@ const completeTraining = () => {
 // Training abschließen bestätigen
 const confirmComplete = async () => {
   try {
-    const response = await useFetch(`https://trainingsplaner-strapi.onrender.com/api/trainings/${documentId}`, {
-      method: 'PUT',
-      body: {
-        data: {
-          training_status: 'completed'
+    const response = await useFetch(
+        `https://trainingsplaner-strapi.onrender.com/api/trainings/${documentId}`,
+        {
+          method: 'PUT',
+          body: {
+            data: {
+              training_status: 'completed'
+            }
+          },
+          headers: {
+            'Content-Type': 'application/json'
+          }
         }
-      },
-      headers: {
-        'Content-Type': 'application/json'
-      }
-    })
+    )
 
     if (response) {
       toast.add({
@@ -353,6 +224,26 @@ const confirmComplete = async () => {
       life: 3000
     })
   }
+}
+
+// Optional: Gesamtdauer des Trainings berechnen
+const totalDuration = computed(() => {
+  if (!training.value?.exercises?.length) return 0
+  return training.value.exercises.reduce((total, exercise) => {
+    return total + (exercise.Minutes || 0)
+  }, 0)
+})
+
+// Optional: Kategorien einer Übung formatieren
+const getExerciseCategories = (exercise) => {
+  if (!exercise.categories?.length) return []
+  return exercise.categories.map(cat => cat.Name)
+}
+
+// Optional: Fokusbereich einer Übung formatieren
+const getExerciseFocusAreas = (exercise) => {
+  if (!exercise.focusareas?.length) return []
+  return exercise.focusareas.map(focus => focus.Name)
 }
 </script>
 
@@ -415,6 +306,7 @@ const confirmComplete = async () => {
 .section-title {
   color: var(--text-color);
   margin-bottom: 1rem;
+  font-size: 1.25rem;
 }
 
 .status-badge {
@@ -444,156 +336,163 @@ const confirmComplete = async () => {
   color: var(--text-color-secondary);
 }
 
-/* Sequence Grid */
-.sequence-grid {
+/* Description Section */
+.description-section {
+  margin-bottom: 2rem;
+  padding: 1rem;
+  background: var(--surface-ground);
+  border-radius: var(--border-radius);
+}
+
+.training-description {
+  color: var(--text-color);
+  line-height: 1.6;
+}
+
+/* Exercises Grid */
+.exercises-grid {
   display: grid;
   gap: 1.5rem;
   grid-template-columns: 1fr;
 }
 
-@media (min-width: 1024px) {
-  .sequence-grid {
-    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
-  }
-}
-
-.sequence-card {
+/* Exercise Card */
+.exercise-card {
   background: var(--surface-ground);
   border-radius: var(--border-radius);
   padding: 1.5rem;
-  height: 100%;
+  border: 1px solid var(--surface-border);
 }
 
-.sequence-header {
-  margin-bottom: 1.5rem;
-  padding-bottom: 1rem;
-  border-bottom: 2px solid var(--surface-border);
-}
-
-/* Exercise Styles */
-.exercise-type-header {
+.exercise-header {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--text-color);
-  margin: 1.5rem 0 1rem;
-  padding-left: 0.5rem;
-  border-left: 3px solid var(--primary-color);
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
 }
 
-.exercise-grid {
-  display: grid;
-  gap: 1rem;
-}
-
-.exercise-card {
-  background: var(--surface-card);
-  border-radius: var(--border-radius);
-  padding: 1rem;
-  box-shadow: var(--card-shadow);
+@media (min-width: 640px) {
+  .exercise-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
 }
 
 .exercise-title {
-  font-size: 1.1rem;
-  font-weight: 600;
+  font-size: 1.25rem;
   color: var(--text-color);
-  margin-bottom: 1rem;
+  margin: 0;
 }
 
-/* Exercise Images */
-.exercise-images {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  margin: 1rem 0;
+.exercise-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
 }
 
-.exercise-image {
-  width: 100%;
-  height: 150px;
-  object-fit: cover;
-  border-radius: var(--border-radius);
-  cursor: pointer;
-  transition: transform 0.2s ease;
+.duration-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  background: var(--primary-color);
+  color: var(--primary-color-text);
+  border-radius: 1rem;
+  font-size: 0.875rem;
 }
 
-.exercise-image:hover {
-  transform: scale(1.05);
+.categories-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
+.category-badge {
+  padding: 0.25rem 0.75rem;
+  background: var(--surface-200);
+  color: var(--text-color);
+  border-radius: 1rem;
+  font-size: 0.875rem;
+}
+
+/* Exercise Description */
 .exercise-description {
+  margin-bottom: 1.5rem;
   color: var(--text-color);
-  line-height: 1.5;
-  margin-bottom: 1rem;
+  line-height: 1.6;
 }
 
-.exercise-description :deep(ul) {
-  padding-left: 1.5rem;
-  margin: 0.5rem 0;
-}
-
-/* New Styles for Steps */
+/* Exercise Steps */
 .exercise-steps {
   margin: 1.5rem 0;
-  padding: 1rem;
-  background: var(--surface-ground);
+  background: var(--surface-card);
   border-radius: var(--border-radius);
+  padding: 1rem;
 }
 
 .steps-title {
+  font-size: 1.1rem;
   color: var(--text-color);
-  font-size: 1rem;
   margin-bottom: 1rem;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--surface-border);
 }
 
 .step-item {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--surface-border);
 }
 
 .step-item:last-child {
   margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.step-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
 }
 
 .step-number {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 24px;
+  width: 24px;
   height: 24px;
   background: var(--primary-color);
   color: var(--primary-color-text);
   border-radius: 50%;
+  font-weight: 600;
   font-size: 0.875rem;
+}
+
+.step-name {
+  color: var(--text-color);
   font-weight: 600;
 }
 
-.step-description {
-  flex: 1;
-  color: var(--text-color);
-  line-height: 1.5;
+.step-content {
+  padding-left: calc(24px + 1rem);
 }
 
-.step-description :deep(p) {
-  margin: 0;
-}
-.step-content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+.step-description {
+  color: var(--text-color);
+  line-height: 1.6;
+  margin-bottom: 1rem;
 }
 
 .step-image-container {
-  margin-top: 0.5rem;
+  margin-top: 1rem;
 }
 
 .step-image {
-  width: 100%;
-  max-width: 300px;
+  max-width: 100%;
   height: auto;
   border-radius: var(--border-radius);
   cursor: pointer;
@@ -601,93 +500,76 @@ const confirmComplete = async () => {
 }
 
 .step-image:hover {
-  transform: scale(1.05);
+  transform: scale(1.02);
 }
 
-@media (max-width: 640px) {
-  .step-image {
-    max-width: 100%;
-  }
-}
+/* Exercise Hint */
 .exercise-hint {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  background-color: var(--yellow-100);
+  margin-top: 1.5rem;
+  padding: 1rem;
+  background: var(--yellow-100);
   border-radius: var(--border-radius);
+  display: flex;
+  gap: 0.75rem;
   color: var(--yellow-700);
-  font-size: 0.9rem;
 }
 
 .exercise-hint i {
   color: var(--yellow-500);
+  font-size: 1.25rem;
 }
 
-/* Player Styles */
-.players-accordion {
-  margin-top: 2rem;
+/* Focus Areas */
+.focus-areas {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--surface-border);
 }
 
-.player-grid {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-}
-
-.player-card {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem;
-  background: var(--surface-ground);
-  border-radius: var(--border-radius);
-}
-
-.player-name {
-  flex: 1;
+.focus-title {
+  font-size: 1rem;
   color: var(--text-color);
+  margin-bottom: 0.75rem;
 }
 
-.player-qttr {
-  color: var(--text-color-secondary);
-  font-size: 0.9rem;
+.focus-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
-/* Dialog Styles */
+.focus-badge {
+  padding: 0.25rem 0.75rem;
+  background: var(--blue-100);
+  color: var(--blue-700);
+  border-radius: 1rem;
+  font-size: 0.875rem;
+}
+
+/* Image Preview Dialog */
+.image-preview-dialog {
+  max-height: 90vh;
+}
+
 .image-preview-dialog :deep(.p-dialog-content) {
   padding: 0;
   overflow: hidden;
+  background: var(--surface-ground);
 }
 
 .preview-image {
   width: 100%;
   height: auto;
   display: block;
+  max-height: calc(90vh - 6rem);
+  object-fit: contain;
 }
 
-.confirmation-content {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem;
-}
-
-/* Footer Styles */
+/* Footer Actions */
 .footer-actions {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  flex-wrap: wrap;
-}
-
-/* No Data State */
-.no-data {
-  text-align: center;
-  padding: 2rem;
-  color: var(--text-color-secondary);
-  background: var(--surface-ground);
-  border-radius: var(--border-radius);
 }
 
 /* Responsive Adjustments */
@@ -696,8 +578,13 @@ const confirmComplete = async () => {
     padding: 0.5rem;
   }
 
-  .exercise-images {
-    grid-template-columns: 1fr;
+  .exercise-meta {
+    margin-top: 0.5rem;
+  }
+
+  .step-content {
+    padding-left: 0;
+    margin-top: 0.5rem;
   }
 
   .footer-actions {
@@ -707,15 +594,14 @@ const confirmComplete = async () => {
   .footer-actions .p-button {
     width: 100%;
   }
+}
 
-  /* Responsive styles for steps */
-  .step-item {
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .step-number {
-    margin-bottom: 0.25rem;
-  }
+/* No Data State */
+.no-data {
+  text-align: center;
+  padding: 2rem;
+  color: var(--text-color-secondary);
+  background: var(--surface-ground);
+  border-radius: var(--border-radius);
 }
 </style>
