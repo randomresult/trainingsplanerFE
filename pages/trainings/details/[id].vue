@@ -1,3 +1,13 @@
+<template>
+<div class="training-container">
+<Card class="training-card">
+  <!-- Header template remains the same -->
+  <template #header>
+    <div class="training-header">
+      <h2 class="training-title">{{ training?.Name || 'Training Details' }}</h2>
+      <span class="training-date">{{ formatDate(training?.Date) }}</span>
+    </div>
+  </template>
 <template #content>
   <div v-if="pending || loading" class="loading-state">
     <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
@@ -103,13 +113,88 @@
       <div v-else class="no-data">Keine Übungen vorhanden</div>
     </section>
 
-    <!-- Players Section -->
+    <!-- Players accordion remains the same -->
     <Accordion :activeIndex="0" class="players-accordion">
       <AccordionTab header="Teilnehmer">
-        <!-- ... rest of players section ... -->
+        <div v-if="training?.players?.length" class="player-grid">
+          <div v-for="player in training.players"
+               :key="player.id"
+               class="player-card">
+            <i class="pi pi-user"></i>
+            <span class="player-name">
+                    {{ player.firstname }} {{ player.Name }}
+                  </span>
+            <span v-if="player.QTTR" class="player-qttr">
+                    TTR: {{ player.QTTR }}
+                  </span>
+          </div>
+        </div>
+        <div v-else class="no-data">Keine Teilnehmer zugewiesen</div>
       </AccordionTab>
     </Accordion>
   </div>
+</template>
+
+  <!-- Footer template remains the same -->
+  <template #footer>
+    <div class="footer-actions">
+      <Button
+          label="Zurück zur Übersicht"
+          icon="pi pi-arrow-left"
+          @click="navigateToIndex"
+          class="p-button-secondary"
+      />
+      <Button
+          v-if="training?.training_status === 'in_progress'"
+          label="Training abschließen"
+          icon="pi pi-check"
+          @click="completeTraining"
+          class="p-button-success"
+      />
+    </div>
+  </template>
+</Card>
+
+<!-- Dialogs remain the same -->
+<Dialog
+    v-model:visible="showImagePreview"
+    modal
+    :style="{ width: '90vw', maxWidth: '1200px' }"
+    class="image-preview-dialog"
+>
+  <img :src="selectedImage"
+       alt="Preview"
+       class="preview-image" />
+</Dialog>
+
+<Dialog
+    v-model:visible="showConfirmDialog"
+    modal
+    header="Training abschließen"
+    :style="{ width: '90vw', maxWidth: '350px' }"
+    class="confirm-dialog"
+>
+  <div class="confirmation-content">
+    <i class="pi pi-exclamation-triangle"></i>
+    <span>Möchten Sie das Training wirklich abschließen?</span>
+  </div>
+  <template #footer>
+    <Button
+        label="Nein"
+        icon="pi pi-times"
+        @click="showConfirmDialog = false"
+        class="p-button-text"
+    />
+    <Button
+        label="Ja"
+        icon="pi pi-check"
+        @click="confirmComplete"
+        class="p-button-text"
+        autofocus
+    />
+  </template>
+</Dialog>
+</div>
 </template>
 
 <script setup>
@@ -128,7 +213,7 @@ const loading = ref(false)
 
 // Training mit allen Übungen laden
 const { data: trainingData, pending, error } = await useFetch(
-    `https://trainingsplaner-strapi.onrender.com/api/trainings/${documentId}?populate[exercises][populate][0]=Steps&populate[exercises][populate][1]=Steps.Image&populate[exercises][populate][2]=categories&populate[exercises][populate][3]=focusareas&populate[players][populate]=*`
+    `https://trainingsplaner-strapi.onrender.com/api/trainings/${documentId}?populate=*`
 )
 
 const training = computed(() => trainingData.value?.data)
