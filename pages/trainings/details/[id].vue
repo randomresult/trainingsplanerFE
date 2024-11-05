@@ -202,7 +202,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import Accordion from 'primevue/accordion'
 import AccordionTab from 'primevue/accordiontab'
@@ -217,7 +217,7 @@ const loading = ref(false)
 
 // Training mit allen Übungen laden
 const { data: trainingData, pending, error } = await useFetch(
-    `https://trainingsplaner-strapi.onrender.com/api/trainings/${documentId}?populate=*`,
+    `https://trainingsplaner-strapi.onrender.com/api/trainings/${documentId}?populate[exercises][populate][0]=Steps&populate[exercises][populate][1]=categories&populate[exercises][populate][2]=focusareas&populate[players]=*`,
     {
       onResponse: (response) => {
         console.log('API Response:', response._data)
@@ -228,21 +228,52 @@ const { data: trainingData, pending, error } = await useFetch(
     }
 )
 
-// Computed Property für das Training
-const training = computed(() => {
-  if (!trainingData.value?.data) {
-    console.log('No training data found')
-    return null
-  }
-
-  try {
-    // Die Daten kommen direkt in der richtigen Struktur
-    return trainingData.value.data
-  } catch (err) {
-    console.error('Error processing data:', err)
-    return null
-  }
+// Training ref
+const training = ref({
+  id: null,
+  Name: '',
+  Date: null,
+  Description: '',
+  training_status: 'draft',
+  startedAt: null,
+  exercises: [],
+  players: []
 })
+
+// Watch auf trainingData und verarbeite die Daten
+watch(trainingData, async (newData) => {
+  console.log('Received new training data:', newData)
+
+  if (newData?.data) {
+    const data = newData.data
+    console.log('Raw exercises:', data.exercises)
+
+    // Setze Basis-Training-Daten
+    training.value = {
+      id: data.id || null,
+      documentId: data.documentId || null,
+      Name: data.Name || '',
+      Date: data.Date || null,
+      Description: data.Description || '',
+      training_status: data.training_status || 'draft',
+      startedAt: data.startedAt || null,
+      exercises: data.exercises ? data.exercises.map(exercise => ({
+        id: exercise.id,
+        documentId: exercise.documentId,
+        Name: exercise.Name,
+        Description: exercise.Description,
+        Hint: exercise.Hint,
+        Minutes: exercise.Minutes,
+        Steps: exercise.Steps || [],
+        categories: exercise.categories || [],
+        focusareas: exercise.focusareas || []
+      })) : [],
+      players: data.players || []
+    }
+
+    console.log('Processed training value:', training.value)
+  }
+}, { immediate: true })
 
 // Status Text formatieren
 const getStatusText = (status) => {
