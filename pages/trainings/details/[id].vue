@@ -1,200 +1,204 @@
 <template>
-<div class="training-container">
-<Card class="training-card">
-  <!-- Header template remains the same -->
-  <template #header>
-    <div class="training-header">
-      <h2 class="training-title">{{ training?.Name || 'Training Details' }}</h2>
-      <span class="training-date">{{ formatDate(training?.Date) }}</span>
-    </div>
-  </template>
-<template #content>
-  <div v-if="pending || loading" class="loading-state">
-    <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
-    <span>Lädt Training...</span>
-  </div>
-
-  <div v-else-if="error" class="error-state">
-    <i class="pi pi-times-circle"></i>
-    <span>Fehler beim Laden: {{ error }}</span>
-  </div>
-
-  <div v-else class="training-content">
-    <!-- Training Status -->
-    <section class="status-section">
-      <h3 class="section-title">Status</h3>
-      <div class="status-badge" :class="getStatusClass(training?.training_status)">
-        {{ getStatusText(training?.training_status) }}
-      </div>
-      <div class="status-date">Gestartet am: {{ formatDate(training?.startedAt) }}</div>
-    </section>
-
-    <!-- Training Description -->
-    <section v-if="training?.Description" class="description-section">
-      <h3 class="section-title">Beschreibung</h3>
-      <div class="training-description" v-html="training.Description"></div>
-    </section>
-
-    <!-- Exercises -->
-    <section class="exercises-section">
-      <h3 class="section-title">Übungen</h3>
-      <div v-if="training?.exercises?.length" class="exercises-grid">
-        <div v-for="exercise in training.exercises"
-             :key="exercise.id"
-             class="exercise-card">
-          <!-- Exercise Header -->
-          <div class="exercise-header">
-            <h4 class="exercise-title">{{ exercise.Name }}</h4>
-            <div class="exercise-meta">
-              <span v-if="exercise.Minutes" class="duration-badge">
-                <i class="pi pi-clock"></i>
-                {{ exercise.Minutes }} Min
-              </span>
-              <div class="categories-list">
-                <span v-for="category in exercise.categories"
-                      :key="category.id"
-                      class="category-badge">
-                  {{ category.Name }}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Exercise Description -->
-          <div v-if="exercise.Description"
-               class="exercise-description"
-               v-html="exercise.Description">
-          </div>
-
-          <!-- Exercise Steps -->
-          <div v-if="exercise.Steps?.length" class="exercise-steps">
-            <h5 class="steps-title">Durchführung</h5>
-            <div v-for="(step, index) in exercise.Steps"
-                 :key="step.id"
-                 class="step-item">
-              <div class="step-header">
-                <span class="step-number">{{ index + 1 }}</span>
-                <span v-if="step.Name" class="step-name">{{ step.Name }}</span>
-              </div>
-              <div class="step-content">
-                <div v-if="step.Description"
-                     class="step-description"
-                     v-html="step.Description">
-                </div>
-                <div v-if="step.Image" class="step-image-container">
-                  <img :src="step.Image.data.attributes.url"
-                       :alt="step.Image.data.alternativeText || ''"
-                       class="step-image"
-                       @click="openImagePreview(step.Image.data.attributes.url)" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Exercise Hint -->
-          <div v-if="exercise.Hint" class="exercise-hint">
-            <i class="pi pi-info-circle"></i>
-            <div v-html="exercise.Hint"></div>
-          </div>
-
-          <!-- Focus Areas -->
-          <div v-if="exercise.focusareas?.length" class="focus-areas">
-            <h5 class="focus-title">Schwerpunkte</h5>
-            <div class="focus-badges">
-              <span v-for="focus in exercise.focusareas"
-                    :key="focus.id"
-                    class="focus-badge">
-                {{ focus.Name }}
-              </span>
-            </div>
-          </div>
+  <div class="training-container">
+    <Card class="training-card">
+      <template #header>
+        <div class="training-header">
+          <h2 class="training-title">{{ training?.Name || 'Training Details' }}</h2>
+          <span class="training-date">{{ formatDate(training?.Date) }}</span>
         </div>
-      </div>
-      <div v-else class="no-data">Keine Übungen vorhanden</div>
-    </section>
+      </template>
 
-    <!-- Players accordion remains the same -->
-    <Accordion :activeIndex="0" class="players-accordion">
-      <AccordionTab header="Teilnehmer">
-        <div v-if="training?.players?.length" class="player-grid">
-          <div v-for="player in training.players"
-               :key="player.id"
-               class="player-card">
-            <i class="pi pi-user"></i>
-            <span class="player-name">
+      <template #content>
+        <div v-if="pending || loading" class="loading-state">
+          <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+          <span>Lädt Training...</span>
+        </div>
+
+        <div v-else-if="error" class="error-state">
+          <i class="pi pi-times-circle"></i>
+          <span>Fehler beim Laden: {{ error }}</span>
+        </div>
+
+        <div v-else-if="!training" class="error-state">
+          <i class="pi pi-times-circle"></i>
+          <span>Kein Training gefunden</span>
+        </div>
+
+        <div v-else class="training-content">
+          <!-- Training Status -->
+          <section class="status-section">
+            <h3 class="section-title">Status</h3>
+            <div class="status-badge" :class="getStatusClass(training.training_status)">
+              {{ getStatusText(training.training_status) }}
+            </div>
+            <div class="status-date">Gestartet am: {{ formatDate(training.startedAt) }}</div>
+          </section>
+
+          <!-- Training Description -->
+          <section v-if="training.Description" class="description-section">
+            <h3 class="section-title">Beschreibung</h3>
+            <div class="training-description" v-html="training.Description"></div>
+          </section>
+
+          <!-- Exercises -->
+          <section class="exercises-section">
+            <h3 class="section-title">Übungen</h3>
+            <div v-if="training.exercises?.length" class="exercises-grid">
+              <div v-for="exercise in training.exercises"
+                   :key="exercise.id"
+                   class="exercise-card">
+                <!-- Exercise Header -->
+                <div class="exercise-header">
+                  <h4 class="exercise-title">{{ exercise.Name }}</h4>
+                  <div class="exercise-meta">
+                    <span v-if="exercise.Minutes" class="duration-badge">
+                      <i class="pi pi-clock"></i>
+                      {{ exercise.Minutes }} Min
+                    </span>
+                    <div class="categories-list">
+                      <span v-for="category in exercise.categories"
+                            :key="category.id"
+                            class="category-badge">
+                        {{ category.Name }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Exercise Description -->
+                <div v-if="exercise.Description"
+                     class="exercise-description"
+                     v-html="exercise.Description">
+                </div>
+
+                <!-- Exercise Steps -->
+                <div v-if="exercise.Steps?.length" class="exercise-steps">
+                  <h5 class="steps-title">Durchführung</h5>
+                  <div v-for="(step, index) in exercise.Steps"
+                       :key="step.id"
+                       class="step-item">
+                    <div class="step-header">
+                      <span class="step-number">{{ index + 1 }}</span>
+                      <span v-if="step.Name" class="step-name">{{ step.Name }}</span>
+                    </div>
+                    <div class="step-content">
+                      <div v-if="step.Description"
+                           class="step-description"
+                           v-html="step.Description">
+                      </div>
+                      <div v-if="step.Image" class="step-image-container">
+                        <img :src="step.Image.data.attributes.url"
+                             :alt="step.Image.data.alternativeText || ''"
+                             class="step-image"
+                             @click="openImagePreview(step.Image.data.attributes.url)" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Exercise Hint -->
+                <div v-if="exercise.Hint" class="exercise-hint">
+                  <i class="pi pi-info-circle"></i>
+                  <div v-html="exercise.Hint"></div>
+                </div>
+
+                <!-- Focus Areas -->
+                <div v-if="exercise.focusareas?.length" class="focus-areas">
+                  <h5 class="focus-title">Schwerpunkte</h5>
+                  <div class="focus-badges">
+                    <span v-for="focus in exercise.focusareas"
+                          :key="focus.id"
+                          class="focus-badge">
+                      {{ focus.Name }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div v-else class="no-data">Keine Übungen vorhanden</div>
+          </section>
+
+          <!-- Players -->
+          <Accordion :activeIndex="0" class="players-accordion">
+            <AccordionTab header="Teilnehmer">
+              <div v-if="training.players?.length" class="player-grid">
+                <div v-for="player in training.players"
+                     :key="player.id"
+                     class="player-card">
+                  <i class="pi pi-user"></i>
+                  <span class="player-name">
                     {{ player.firstname }} {{ player.Name }}
                   </span>
-            <span v-if="player.QTTR" class="player-qttr">
+                  <span v-if="player.QTTR" class="player-qttr">
                     TTR: {{ player.QTTR }}
                   </span>
-          </div>
+                </div>
+              </div>
+              <div v-else class="no-data">Keine Teilnehmer zugewiesen</div>
+            </AccordionTab>
+          </Accordion>
         </div>
-        <div v-else class="no-data">Keine Teilnehmer zugewiesen</div>
-      </AccordionTab>
-    </Accordion>
+      </template>
+
+      <template #footer>
+        <div class="footer-actions">
+          <Button
+              label="Zurück zur Übersicht"
+              icon="pi pi-arrow-left"
+              @click="navigateToIndex"
+              class="p-button-secondary"
+          />
+          <Button
+              v-if="training?.training_status === 'in_progress'"
+              label="Training abschließen"
+              icon="pi pi-check"
+              @click="completeTraining"
+              class="p-button-success"
+          />
+        </div>
+      </template>
+    </Card>
+
+    <!-- Dialogs -->
+    <Dialog
+        v-model:visible="showImagePreview"
+        modal
+        :style="{ width: '90vw', maxWidth: '1200px' }"
+        class="image-preview-dialog"
+    >
+      <img :src="selectedImage"
+           alt="Preview"
+           class="preview-image" />
+    </Dialog>
+
+    <Dialog
+        v-model:visible="showConfirmDialog"
+        modal
+        header="Training abschließen"
+        :style="{ width: '90vw', maxWidth: '350px' }"
+        class="confirm-dialog"
+    >
+      <div class="confirmation-content">
+        <i class="pi pi-exclamation-triangle"></i>
+        <span>Möchten Sie das Training wirklich abschließen?</span>
+      </div>
+      <template #footer>
+        <Button
+            label="Nein"
+            icon="pi pi-times"
+            @click="showConfirmDialog = false"
+            class="p-button-text"
+        />
+        <Button
+            label="Ja"
+            icon="pi pi-check"
+            @click="confirmComplete"
+            class="p-button-text"
+            autofocus
+        />
+      </template>
+    </Dialog>
   </div>
-</template>
-
-  <!-- Footer template remains the same -->
-  <template #footer>
-    <div class="footer-actions">
-      <Button
-          label="Zurück zur Übersicht"
-          icon="pi pi-arrow-left"
-          @click="navigateToIndex"
-          class="p-button-secondary"
-      />
-      <Button
-          v-if="training?.training_status === 'in_progress'"
-          label="Training abschließen"
-          icon="pi pi-check"
-          @click="completeTraining"
-          class="p-button-success"
-      />
-    </div>
-  </template>
-</Card>
-
-<!-- Dialogs remain the same -->
-<Dialog
-    v-model:visible="showImagePreview"
-    modal
-    :style="{ width: '90vw', maxWidth: '1200px' }"
-    class="image-preview-dialog"
->
-  <img :src="selectedImage"
-       alt="Preview"
-       class="preview-image" />
-</Dialog>
-
-<Dialog
-    v-model:visible="showConfirmDialog"
-    modal
-    header="Training abschließen"
-    :style="{ width: '90vw', maxWidth: '350px' }"
-    class="confirm-dialog"
->
-  <div class="confirmation-content">
-    <i class="pi pi-exclamation-triangle"></i>
-    <span>Möchten Sie das Training wirklich abschließen?</span>
-  </div>
-  <template #footer>
-    <Button
-        label="Nein"
-        icon="pi pi-times"
-        @click="showConfirmDialog = false"
-        class="p-button-text"
-    />
-    <Button
-        label="Ja"
-        icon="pi pi-check"
-        @click="confirmComplete"
-        class="p-button-text"
-        autofocus
-    />
-  </template>
-</Dialog>
-</div>
 </template>
 
 <script setup>
@@ -213,10 +217,32 @@ const loading = ref(false)
 
 // Training mit allen Übungen laden
 const { data: trainingData, pending, error } = await useFetch(
-    `https://trainingsplaner-strapi.onrender.com/api/trainings/${documentId}?populate=*`
+    `https://trainingsplaner-strapi.onrender.com/api/trainings/${documentId}?populate=*`,
+    {
+      onResponse: (response) => {
+        console.log('API Response:', response._data)
+      },
+      onError: (error) => {
+        console.error('API Error:', error)
+      }
+    }
 )
 
-const training = computed(() => trainingData.value?.data)
+// Computed Property für das Training
+const training = computed(() => {
+  if (!trainingData.value?.data) {
+    console.log('No training data found')
+    return null
+  }
+
+  try {
+    // Die Daten kommen direkt in der richtigen Struktur
+    return trainingData.value.data
+  } catch (err) {
+    console.error('Error processing data:', err)
+    return null
+  }
+})
 
 // Status Text formatieren
 const getStatusText = (status) => {
@@ -318,18 +344,6 @@ const totalDuration = computed(() => {
     return total + (exercise.Minutes || 0)
   }, 0)
 })
-
-// Optional: Kategorien einer Übung formatieren
-const getExerciseCategories = (exercise) => {
-  if (!exercise.categories?.length) return []
-  return exercise.categories.map(cat => cat.Name)
-}
-
-// Optional: Fokusbereich einer Übung formatieren
-const getExerciseFocusAreas = (exercise) => {
-  if (!exercise.focusareas?.length) return []
-  return exercise.focusareas.map(focus => focus.Name)
-}
 </script>
 
 <style scoped>
@@ -688,5 +702,42 @@ const getExerciseFocusAreas = (exercise) => {
   color: var(--text-color-secondary);
   background: var(--surface-ground);
   border-radius: var(--border-radius);
+}
+
+/* Player Grid */
+.player-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+}
+
+.player-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--surface-ground);
+  border-radius: var(--border-radius);
+}
+
+.player-name {
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.player-qttr {
+  margin-left: auto;
+  color: var(--text-color-secondary);
+  font-size: 0.875rem;
+}
+
+/* Debug Style */
+.debug {
+  background: #f5f5f5;
+  padding: 1rem;
+  margin: 1rem 0;
+  border-radius: 4px;
+  overflow: auto;
+  max-height: 300px;
 }
 </style>
