@@ -1,0 +1,381 @@
+<template>
+  <div class="exercise-container">
+    <Card class="exercise-card">
+      <template #header>
+        <div class="exercise-header">
+          <h2 class="exercise-title">{{ exercise?.Name || 'Übungsdetails' }}</h2>
+          <div class="header-actions">
+            <Button
+                icon="pi pi-pencil"
+                class="p-button-secondary"
+                @click="navigateToEdit"
+                aria-label="Übung bearbeiten"
+            />
+            <Button
+                icon="pi pi-copy"
+                class="p-button-secondary"
+                @click="copyExercise"
+                aria-label="Übung kopieren"
+            />
+          </div>
+        </div>
+      </template>
+
+      <template #content>
+        <div v-if="pending || loading" class="loading-state">
+          <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+          <span>Lädt Übung...</span>
+        </div>
+
+        <div v-else-if="error" class="error-state">
+          <i class="pi pi-times-circle"></i>
+          <span>Fehler beim Laden: {{ error }}</span>
+        </div>
+
+        <div v-else-if="!exercise" class="error-state">
+          <i class="pi pi-times-circle"></i>
+          <span>Keine Übung gefunden</span>
+        </div>
+
+        <div v-else class="exercise-content">
+          <!-- Duration -->
+          <section v-if="exercise.Minutes" class="duration-section">
+            <h3 class="section-title">Dauer</h3>
+            <div class="duration-badge">
+              <i class="pi pi-clock"></i>
+              {{ exercise.Minutes }} Minuten
+            </div>
+          </section>
+
+          <!-- Description -->
+          <section v-if="exercise.Description" class="description-section">
+            <h3 class="section-title">Beschreibung</h3>
+            <div class="exercise-description" v-html="exercise.Description"></div>
+          </section>
+
+          <!-- Exercise Steps -->
+          <section v-if="exercise.Steps?.length" class="steps-section">
+            <h3 class="section-title">Durchführung</h3>
+            <div v-for="(step, index) in exercise.Steps"
+                 :key="index"
+                 class="step-item">
+              <div class="step-header">
+                <span class="step-number">{{ index + 1 }}</span>
+                <span v-if="step.Name" class="step-name">{{ step.Name }}</span>
+              </div>
+              <div class="step-content">
+                <div v-if="step.Description"
+                     class="step-description"
+                     v-html="step.Description">
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Exercise Hint -->
+          <section v-if="exercise.Hint" class="hint-section">
+            <h3 class="section-title">Hinweise</h3>
+            <div class="exercise-hint">
+              <i class="pi pi-info-circle"></i>
+              <div v-html="exercise.Hint"></div>
+            </div>
+          </section>
+
+          <!-- Categories -->
+          <section v-if="exercise.categories?.length" class="categories-section">
+            <h3 class="section-title">Kategorien</h3>
+            <div class="categories-list">
+              <span v-for="category in exercise.categories"
+                    :key="category.id"
+                    class="category-badge">
+                {{ category.Name }}
+              </span>
+            </div>
+          </section>
+
+          <!-- Focus Areas -->
+          <section v-if="exercise.focusareas?.length" class="focus-section">
+            <h3 class="section-title">Schwerpunkte</h3>
+            <div class="focus-badges">
+              <span v-for="focus in exercise.focusareas"
+                    :key="focus.id"
+                    class="focus-badge">
+                {{ focus.Name }}
+              </span>
+            </div>
+          </section>
+        </div>
+      </template>
+
+      <template #footer>
+        <div class="footer-actions">
+          <Button
+              label="Zurück zur Übersicht"
+              icon="pi pi-arrow-left"
+              @click="navigateToIndex"
+              class="p-button-secondary"
+          />
+        </div>
+      </template>
+    </Card>
+  </div>
+</template>
+
+<script setup>
+import { ref, watch } from 'vue'
+import Card from 'primevue/card'
+import Button from 'primevue/button'
+
+const route = useRoute()
+const documentId = route.params.id
+const loading = ref(false)
+
+// Exercise laden mit allen Relationen
+const { data: exerciseData, pending, error } = await useFetch(
+    `https://trainingsplaner-strapi.onrender.com/api/exercises/${documentId}?populate[Steps][populate]=*&populate[categories][populate]=*&populate[focusareas][populate]=*`
+)
+
+// Exercise ref
+const exercise = ref({
+  id: null,
+  Name: '',
+  Description: '',
+  Hint: '',
+  Minutes: null,
+  Steps: [],
+  categories: [],
+  focusareas: []
+})
+
+// Watch auf exerciseData und verarbeite die Daten
+watch(exerciseData, (newData) => {
+  if (newData?.data) {
+    const data = newData.data
+
+    exercise.value = {
+      id: data.id,
+      documentId: data.documentId,
+      Name: data.Name,
+      Description: data.Description,
+      Hint: data.Hint,
+      Minutes: data.Minutes,
+      Steps: data.Steps?.map(step => ({
+        id: step.id,
+        Name: step.Name,
+        Description: step.Description
+      })) || [],
+      categories: data.categories || [],
+      focusareas: data.focusareas || []
+    }
+  }
+}, { immediate: true })
+
+// Navigation zurück zur Übersicht
+const navigateToIndex = () => {
+  navigateTo('/exercises')
+}
+
+// Navigation zur Edit-Seite
+const navigateToEdit = () => {
+  navigateTo(`/exercises/edit/${documentId}`)
+}
+
+// Übung kopieren
+const copyExercise = () => {
+  navigateTo(`/exercises/create?template=${documentId}`)
+}
+</script>
+
+<style scoped>
+.exercise-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.exercise-card {
+  background: var(--surface-card);
+  border-radius: var(--border-radius);
+  box-shadow: var(--card-shadow);
+}
+
+.exercise-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  background: var(--surface-800);
+}
+
+.exercise-title {
+  color: var(--surface-0);
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.exercise-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  padding: 1.5rem;
+}
+
+.section-title {
+  color: var(--text-color);
+  font-size: 1.25rem;
+  margin: 0 0 1rem 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.duration-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--primary-color);
+  color: var(--surface-0);
+  border-radius: 2rem;
+  font-size: 1rem;
+}
+
+.exercise-description,
+.step-description {
+  color: var(--text-color);
+  line-height: 1.6;
+}
+
+.steps-section {
+  background: var(--surface-ground);
+  border-radius: var(--border-radius);
+  padding: 1.5rem;
+}
+
+.step-item {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.step-item:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.step-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.step-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: var(--primary-color);
+  color: var(--surface-0);
+  border-radius: 50%;
+  font-weight: 600;
+}
+
+.step-name {
+  color: var(--text-color);
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+.exercise-hint {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--yellow-100);
+  border-radius: var(--border-radius);
+  color: var(--yellow-900);
+}
+
+.exercise-hint i {
+  color: var(--yellow-500);
+  font-size: 1.25rem;
+}
+
+.categories-list,
+.focus-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.category-badge {
+  padding: 0.5rem 1rem;
+  background: var(--surface-200);
+  color: var(--surface-900);
+  border-radius: 2rem;
+  font-size: 0.875rem;
+}
+
+.focus-badge {
+  padding: 0.5rem 1rem;
+  background: var(--blue-100);
+  color: var(--blue-900);
+  border-radius: 2rem;
+  font-size: 0.875rem;
+}
+
+.footer-actions {
+  display: flex;
+  justify-content: space-between;
+  padding: 1rem;
+  background: var(--surface-800);
+  border-top: 1px solid var(--surface-700);
+}
+
+.loading-state,
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2rem;
+  text-align: center;
+  color: var(--text-color-secondary);
+}
+
+/* Responsive Styles */
+@media (max-width: 640px) {
+  .exercise-container {
+    padding: 1rem;
+  }
+
+  .exercise-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .header-actions {
+    width: 100%;
+  }
+
+  .header-actions .p-button {
+    flex: 1;
+  }
+
+  .footer-actions {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .footer-actions .p-button {
+    width: 100%;
+  }
+}
+</style>

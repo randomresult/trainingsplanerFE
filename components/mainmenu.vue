@@ -54,7 +54,8 @@ const menuItems = [
   { label: 'Home', path: '/' },
   { label: 'List Player', path: '/listplayer' },
   { label: 'Training', path: '/trainings/' },
-  { label: 'Opponents', path: '/opponent/' }
+  { label: 'Opponents', path: '/opponent/' },
+  { label: 'Exercises', path: '/exercises/' }
 ];
 
 const isActivePath = (path: string) => {
