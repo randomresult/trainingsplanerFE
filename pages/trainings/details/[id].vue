@@ -86,9 +86,10 @@
                            class="step-description"
                            v-html="step.Description">
                       </div>
-                      <div v-if="step.Image" class="step-image-container">
+                      <!-- Exercise Steps Image Teil ändern -->
+                      <div v-if="step.Image?.data?.attributes?.url" class="step-image-container">
                         <img :src="step.Image.data.attributes.url"
-                             :alt="step.Image.data.alternativeText || ''"
+                             :alt="step.Image.data?.attributes?.alternativeText || ''"
                              class="step-image"
                              @click="openImagePreview(step.Image.data.attributes.url)" />
                       </div>
@@ -217,7 +218,7 @@ const loading = ref(false)
 
 // Training mit allen Übungen laden
 const { data: trainingData, pending, error } = await useFetch(
-    `https://trainingsplaner-strapi.onrender.com/api/trainings/${documentId}?populate[exercises][populate][0]=Steps&populate[exercises][populate][1]=categories&populate[exercises][populate][2]=focusareas&populate[players]=*`,
+    `https://trainingsplaner-strapi.onrender.com/api/trainings/${documentId}?populate[exercises][populate][0]=Steps&populate[exercises][populate][1]=Steps.Image&populate[exercises][populate][2]=categories&populate[exercises][populate][3]=focusareas&populate[players]=*`,
     {
       onResponse: (response) => {
         console.log('API Response:', response._data)
@@ -240,6 +241,7 @@ const training = ref({
   players: []
 })
 
+// Watch auf trainingData und verarbeite die Daten
 // Watch auf trainingData und verarbeite die Daten
 watch(trainingData, async (newData) => {
   console.log('Received new training data:', newData)
@@ -264,7 +266,19 @@ watch(trainingData, async (newData) => {
         Description: exercise.Description,
         Hint: exercise.Hint,
         Minutes: exercise.Minutes,
-        Steps: exercise.Steps || [],
+        Steps: exercise.Steps?.map(step => ({
+          id: step.id,
+          Name: step.Name,
+          Description: step.Description,
+          Image: step.Image ? {
+            data: {
+              attributes: {
+                url: step.Image.data?.attributes?.url || '',
+                alternativeText: step.Image.data?.attributes?.alternativeText || ''
+              }
+            }
+          } : null
+        })) || [],
         categories: exercise.categories || [],
         focusareas: exercise.focusareas || []
       })) : [],
@@ -273,9 +287,7 @@ watch(trainingData, async (newData) => {
 
     console.log('Processed training value:', training.value)
   }
-}, { immediate: true })
-
-// Status Text formatieren
+}, { immediate: true })// Status Text formatieren
 const getStatusText = (status) => {
   switch (status) {
     case 'completed':
