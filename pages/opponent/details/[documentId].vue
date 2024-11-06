@@ -3,7 +3,7 @@
     <!-- Header Section -->
     <div class="player-header">
       <h1 class="page-title">{{ opponent.Name }}</h1>
-      <NuxtLink to="/listplayer">
+      <NuxtLink to="/opponent/">
         <Button
             label="Zurück zur Liste"
             icon="pi pi-arrow-left"
