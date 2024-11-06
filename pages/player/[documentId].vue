@@ -85,7 +85,53 @@
           </Accordion>
         </template>
       </Card>
+      <!-- Battlebook Section -->
+      <Card class="battlebook-card">
+        <template #title>
+          <div class="card-section-title">Battlebook</div>
+        </template>
+        <template #content>
+          <Accordion :multiple="true" class="battlebook-accordion">
+            <AccordionTab v-for="entry in battlebookEntries"
+                          :key="entry.id"
+                          :header="entry.Name">
+              <div class="battlebook-entry">
+                <!-- Opponent Details wenn verfügbar -->
+                <div v-if="entry.opponentDetails" class="opponent-details">
+                  <div class="detail-row">
+                    <strong>Spielstil:</strong> {{ entry.opponentDetails.Playstyle || '-' }}
+                  </div>
+                  <div class="detail-row">
+                    <strong>Beläge:</strong>
+                    VH: {{ entry.opponentDetails.Forehandrubber || '-' }},
+                    RH: {{ entry.opponentDetails.Backhandrubber || '-' }}
+                  </div>
+                  <div v-if="entry.opponentDetails.LinkMyTischtennis" class="detail-row">
+                    <a :href="entry.opponentDetails.LinkMyTischtennis"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="mytt-link">
+                      myTischtennis Profil
+                    </a>
+                  </div>
+                </div>
 
+                <!-- Notizen zum Gegner -->
+                <div v-if="entry.Note" class="battlebook-notes">
+                  <h4>Notizen:</h4>
+                  <div v-html="entry.Note"></div>
+                </div>
+
+                <!-- Opponent Notes wenn verfügbar -->
+                <div v-if="entry.opponentDetails?.Note" class="opponent-notes">
+                  <h4>Allgemeine Notizen zum Gegner:</h4>
+                  <div v-html="entry.opponentDetails.Note"></div>
+                </div>
+              </div>
+            </AccordionTab>
+          </Accordion>
+        </template>
+      </Card>
       <!-- Equipment Section -->
       <Card class="equipment-card" v-if="player.Material?.length">
         <template #title>
@@ -190,6 +236,7 @@
   </div>
 </template>
 
+
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
@@ -205,6 +252,7 @@ const route = useRoute();
 const player = ref(null);
 const playerTrainings = ref([]);
 const allTrainings = ref([]);
+const opponentDetails = ref(new Map()); // Für Battlebook Opponent Details
 const isLoading = ref(true);
 
 // Computed Properties
@@ -219,57 +267,29 @@ const sortedTrainings = computed(() => {
   return [...playerTrainings.value].sort((a, b) => new Date(b.date) - new Date(a.date));
 });
 
-// Trainingsmatrix Computed Property
-const trainingMatrix = computed(() => {
-  if (!allTrainings.value || !playerTrainings.value) return [];
-
-  // Gruppiere Trainings nach Monat
-  const grouped = allTrainings.value.reduce((acc, training) => {
-    if (!training) return acc;
-
-    const date = new Date(training.Date || training.date);
-    if (isNaN(date.getTime())) return acc;
-
-    const monthYear = `${date.getMonth() + 1}-${date.getFullYear()}`;
-
-    if (!acc[monthYear]) {
-      acc[monthYear] = [];
-    }
-
-    // Prüfe ob der Spieler am Training teilgenommen hat
-    const hasParticipated = playerTrainings.value.some(pt => pt.id === training.id);
-
-    acc[monthYear].push({
-      id: training.id,
-      date: date,
-      participated: hasParticipated
-    });
-
-    return acc;
-  }, {});
-
-  return Object.entries(grouped)
-      .sort(([a], [b]) => {
-        const [aMonth, aYear] = a.split('-').map(Number);
-        const [bMonth, bYear] = b.split('-').map(Number);
-        return (bYear - aYear) || (bMonth - aMonth);
-      })
-      .map(([monthYear, trainings]) => ({
-        monthYear,
-        label: new Date(trainings[0].date).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }),
-        trainings: trainings.sort((a, b) => b.date - a.date)
-      }));
-});
-
-const participationRate = computed(() => {
-  if (!allTrainings.value?.length) return 0;
-  return ((playerTrainings.value.length / allTrainings.value.length) * 100).toFixed(1);
+// Gruppierte Battlebook Einträge
+const battlebookEntries = computed(() => {
+  if (!player.value?.Battlebook) return [];
+  return player.value.Battlebook.map(entry => ({
+    ...entry,
+    opponentDetails: opponentDetails.value.get(entry.Name)
+  }));
 });
 
 // Hilfsfunktionen
 const formatLogHeader = (log) => {
-  const type = log.__component === 'playerlog.trainingscamp' ? 'Trainingslager' : 'Wettkampf';
-  return `${type}: ${log.Name}`;
+  switch (log.__component) {
+    case 'playerlog.trainingscamp':
+      return `Trainingslager: ${log.Name}`;
+    case 'playerlog.competition':
+      return `Wettkampf: ${log.Name}`;
+    case 'playerlog.trainertable':
+      return 'Trainertisch';
+    case 'playerlog.manual':
+      return 'Notiz';
+    default:
+      return log.Name || 'Eintrag';
+  }
 };
 
 const formatDate = (date) => {
@@ -287,6 +307,7 @@ const formatTrainingHeader = (training) => {
   return `${date} | ${training.name} | ${exercises}`;
 };
 
+// Datenverarbeitung
 const processTrainingData = (training) => {
   if (!training) return null;
 
@@ -307,6 +328,32 @@ const processTrainingData = (training) => {
 };
 
 // API-Funktionen
+const fetchOpponentDetails = async (name) => {
+  try {
+    // Hier müssen wir erst die documentId des Opponents finden
+    const searchResponse = await fetch(
+        `https://trainingsplaner-strapi.onrender.com/api/opponents?filters[Name][$eq]=${encodeURIComponent(name)}`
+    );
+
+    if (!searchResponse.ok) throw new Error('Opponent nicht gefunden');
+
+    const searchResult = await searchResponse.json();
+    if (searchResult.data?.[0]) {
+      const opponentId = searchResult.data[0].documentId;
+      const response = await fetch(
+          `https://trainingsplaner-strapi.onrender.com/api/opponents/${opponentId}?populate=*`
+      );
+
+      if (response.ok) {
+        const result = await response.json();
+        opponentDetails.value.set(name, result.data);
+      }
+    }
+  } catch (error) {
+    console.error(`Fehler beim Laden der Opponent-Details für ${name}:`, error);
+  }
+};
+
 const fetchAllTrainings = async () => {
   try {
     const response = await fetch(
@@ -314,8 +361,6 @@ const fetchAllTrainings = async () => {
     );
     if (!response.ok) throw new Error('Fehler beim Laden der Trainings');
     const result = await response.json();
-
-    // Extrahiere die Trainingsdaten korrekt
     allTrainings.value = result.data.map(t => ({
       id: t.id,
       ...t.attributes
@@ -330,22 +375,27 @@ const fetchPlayer = async () => {
   isLoading.value = true;
   try {
     const documentId = route.params.documentId;
-    console.log('Loading player with documentId:', documentId);
 
     // Lade alle Trainings für die Matrix
     await fetchAllTrainings();
 
     const response = await fetch(
-        `https://trainingsplaner-strapi.onrender.com/api/players/${documentId}?populate[0]=trainings&populate[1]=trainings.exercises&populate[2]=playerlevel&populate[3]=teams&populate[4]=traininggroups&populate[5]=Material&populate[6]=Playerlog`
+        `https://trainingsplaner-strapi.onrender.com/api/players/${documentId}?populate[0]=trainings&populate[1]=trainings.exercises&populate[2]=playerlevel&populate[3]=teams&populate[4]=traininggroups&populate[5]=Material&populate[6]=Playerlog&populate[7]=Battlebook`
     );
 
     if (!response.ok) throw new Error('Spieler nicht gefunden');
 
     const result = await response.json();
-    console.log('Player data:', result);
-
-    // Setze Player-Daten
     player.value = result.data;
+
+    // Lade Opponent Details für Battlebook Einträge
+    if (player.value?.Battlebook) {
+      await Promise.all(
+          player.value.Battlebook.map(entry =>
+              fetchOpponentDetails(entry.Name)
+          )
+      );
+    }
 
     // Verarbeite Trainings
     if (result.data?.trainings?.length) {
@@ -372,6 +422,11 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.page-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
 .matrix-card {
   margin-bottom: 2rem;
 }
@@ -622,4 +677,118 @@ onMounted(() => {
     grid-template-columns: 1fr;
   }
 }
+
+
+.battlebook-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.opponent-details {
+  background: var(--surface-800);
+  padding: 1rem;
+  border-radius: 4px;
+}
+
+.detail-row {
+  margin-bottom: 0.5rem;
+}
+
+.detail-row strong {
+  color: var(--surface-0);
+  margin-right: 0.5rem;
+}
+
+.mytt-link {
+  color: var(--primary-color);
+  text-decoration: none;
+}
+
+.mytt-link:hover {
+  text-decoration: underline;
+}
+
+.battlebook-notes,
+.opponent-notes {
+  background: var(--surface-800);
+  padding: 1rem;
+  border-radius: 4px;
+}
+
+.battlebook-notes h4,
+.opponent-notes h4 {
+  color: var(--surface-0);
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+}
+
+/* Training Matrix Dots */
+.dots-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 1rem 0;
+}
+
+.training-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  cursor: help;
+  transition: transform 0.2s ease;
+}
+
+.training-dot:hover {
+  transform: scale(1.2);
+}
+
+.training-dot.participated {
+  background-color: var(--green-500);
+  border: 2px solid var(--green-400);
+}
+
+.training-dot.missed {
+  background-color: var(--surface-700);
+  border: 2px solid var(--surface-600);
+}
+
+/* Playerlog Styles Erweiterung */
+.log-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.log-date {
+  color: var(--surface-200);
+  font-size: 0.9rem;
+}
+
+.detail-item {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.detail-note {
+  background: var(--surface-800);
+  padding: 1rem;
+  border-radius: 4px;
+}
+
+@media (max-width: 640px) {
+  .page-container {
+    padding: 1rem;
+  }
+
+  .training-dot {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+
 </style>
+
+
