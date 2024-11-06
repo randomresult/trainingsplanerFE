@@ -2,8 +2,20 @@
   <div class="page-container">
     <h1 class="page-title">Gegner</h1>
 
+    <!-- Suchbereich -->
+    <div class="search-container">
+      <span class="p-input-icon-left search-field">
+        <i class="pi pi-search" />
+        <InputText
+            v-model="searchQuery"
+            placeholder="Nach Name suchen..."
+            class="w-full"
+        />
+      </span>
+    </div>
+
     <div class="player-grid">
-      <Card v-for="opponent in opponents"
+      <Card v-for="opponent in filteredOpponents"
             :key="opponent.documentId"
             class="player-card">
         <template #header>
@@ -46,23 +58,44 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
+import InputText from 'primevue/inputtext'
+import Dropdown from 'primevue/dropdown'
 
 const opponents = ref([])
 const router = useRouter()
 const API_URL = 'https://trainingsplaner-strapi.onrender.com'
 
+// Suchzustand
+const searchQuery = ref('')
+const selectedPlaystyle = ref(null)
+
+// Computed property für unique Playstyles
+const playstyleOptions = computed(() => {
+  const styles = new Set(opponents.value.map(opp => opp.Playstyle))
+  return ['Alle', ...Array.from(styles)].filter(Boolean)
+})
+
+// Filtered opponents based on search and filter
+const filteredOpponents = computed(() => {
+  return opponents.value.filter(opponent => {
+    const matchesSearch = opponent.Name?.toLowerCase().includes(searchQuery.value.toLowerCase())
+    const matchesPlaystyle = !selectedPlaystyle.value ||
+        selectedPlaystyle.value === 'Alle' ||
+        opponent.Playstyle === selectedPlaystyle.value
+    return matchesSearch && matchesPlaystyle
+  })
+})
+
 const getPlayerImage = (opponent) => {
   if (opponent.Image?.url) {
-    // Wenn die URL mit einem Schrägstrich beginnt, fügen Sie die API-Basis-URL hinzu
     return opponent.Image.url.startsWith('/')
         ? `${API_URL}${opponent.Image.url}`
         : opponent.Image.url
   }
-  // Fallback auf Gravatar
   return `https://www.gravatar.com/avatar/${opponent.documentId}?d=mp`
 }
 
@@ -86,19 +119,39 @@ onMounted(async () => {
   max-width: 1200px;
   margin: 0 auto;
   padding: 2rem 1.5rem;
+  color: var(--surface-0);
+}
+
+.header-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  gap: 2rem;
 }
 
 .page-title {
   color: var(--primary-color);
   font-size: 2.25rem;
   font-weight: 700;
-  margin-bottom: 2rem;
+  margin: 0;
+}
+
+.search-container {
+  width: 100%;
+  max-width: 400px;
+  margin: 2rem 0;
+}
+
+.search-field {
+  width: 100%;
+  display: block;
 }
 
 .player-grid {
   display: grid;
   grid-template-columns: repeat(1, 1fr);
-  gap: 2rem; /* Erhöhter Abstand zwischen den Karten */
+  gap: 2rem;
 }
 
 @media (min-width: 640px) {
@@ -114,12 +167,12 @@ onMounted(async () => {
 }
 
 .player-card {
-  height: auto; /* Geändert von 100% zu auto */
+  height: auto;
   background: var(--surface-800);
   border: 1px solid var(--surface-700);
   border-radius: 8px;
   transition: transform 0.2s, box-shadow 0.2s;
-  margin-bottom: 1rem; /* Zusätzlicher Abstand nach unten */
+  margin-bottom: 1rem;
 }
 
 .player-card:hover {
@@ -135,7 +188,7 @@ onMounted(async () => {
   background: var(--surface-900);
   border-radius: 8px 8px 0 0;
   padding: 1.5rem;
-  overflow: hidden; /* Verhindert Überläufe */
+  overflow: hidden;
 }
 
 .player-image {
@@ -150,7 +203,7 @@ onMounted(async () => {
   color: var(--surface-0);
   font-size: 1.25rem;
   font-weight: 600;
-  margin: 1rem 0; /* Konsistenter vertikaler Abstand */
+  margin: 1rem 0;
 }
 
 .player-details {
@@ -158,17 +211,7 @@ onMounted(async () => {
   flex-direction: column;
   gap: 0.75rem;
   color: var(--surface-200);
-  margin-bottom: 1rem; /* Konsistenter Abstand zum Footer */
-}
-
-.detail-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.detail-item i {
-  color: var(--primary-400);
+  margin-bottom: 1rem;
 }
 
 .card-footer {
@@ -176,7 +219,38 @@ onMounted(async () => {
   justify-content: flex-end;
   padding-top: 1rem;
   border-top: 1px solid var(--surface-700);
-  margin-top: auto; /* Schiebt den Footer nach unten */
+  margin-top: auto;
+}
+
+:deep(.search-input) {
+  width: 100%;
+  background: var(--surface-800);
+  border: 2px solid var(--surface-700);
+  border-radius: 8px;
+  color: var(--surface-0);
+  padding: 0.75rem 1rem 0.75rem 3rem;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+}
+
+:deep(.search-input:hover) {
+  border-color: var(--primary-400);
+}
+
+:deep(.search-input:focus) {
+  outline: none;
+  border-color: var(--primary-400);
+  box-shadow: 0 0 0 2px rgba(var(--primary-400-rgb), 0.2);
+}
+
+:deep(.p-input-icon-left > i) {
+  left: 1rem;
+  color: var(--surface-300);
+  font-size: 1.2rem;
+}
+
+:deep(.p-input-icon-left > .search-input:focus ~ i) {
+  color: var(--primary-400);
 }
 
 /* PrimeVue Card Overrides */
@@ -186,7 +260,7 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   height: 100%;
-  overflow: hidden; /* Verhindert Überläufe */
+  overflow: hidden;
 }
 
 :deep(.p-card-body) {
@@ -215,7 +289,7 @@ onMounted(async () => {
   background: var(--primary-600);
   border-color: var(--primary-700);
   color: var(--surface-0);
-  margin: 0; /* Entfernt unerwünschte Margins */
+  margin: 0;
 }
 
 :deep(.p-button.p-button-primary:hover) {
@@ -223,7 +297,18 @@ onMounted(async () => {
   border-color: var(--primary-600);
 }
 
-/* Responsive padding adjustments */
+@media (max-width: 768px) {
+  .header-section {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .search-container {
+    flex: 1;
+  }
+}
+
 @media (max-width: 640px) {
   .page-container {
     padding: 1.5rem 1rem;
@@ -239,7 +324,7 @@ onMounted(async () => {
   }
 
   .player-grid {
-    gap: 1.5rem; /* Kleinerer Abstand auf mobilen Geräten */
+    gap: 1.5rem;
   }
 }
 </style>
