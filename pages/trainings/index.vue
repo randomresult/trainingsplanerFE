@@ -235,7 +235,7 @@ onMounted(() => {
 }
 
 .header-title {
-  color: var(--surface-0);
+  color: var(--primary-color);
   font-size: 1.75rem;
   font-weight: 600;
   margin: 0;

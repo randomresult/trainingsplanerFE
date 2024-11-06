@@ -82,7 +82,7 @@ onMounted(async () => {
 }
 
 .page-title {
-  color: var(--surface-0);
+  color: var(--primary-color);
   font-size: 2.25rem;
   font-weight: 700;
   margin-bottom: 2rem;

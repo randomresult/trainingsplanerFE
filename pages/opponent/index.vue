@@ -24,7 +24,9 @@
 
         <template #content>
           <div class="player-details">
-
+            <span>Spielhand: {{ opponent.Playhand}}</span>
+            <span>Playstyle: {{ opponent.Playstyle}}</span>
+            <span>Aktualisiert am:<br>{{ opponent.updatedAt}}</span>
           </div>
         </template>
 
@@ -75,7 +77,7 @@ onMounted(async () => {
 }
 
 .page-title {
-  color: var(--surface-0);
+  color: var(--primary-color);
   font-size: 2.25rem;
   font-weight: 700;
   margin-bottom: 2rem;
