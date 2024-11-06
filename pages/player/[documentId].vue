@@ -71,9 +71,17 @@
                           :header="formatLogHeader(log)">
               <div class="log-entry">
                 <div class="log-date">{{ formatDate(log.Date) }}</div>
+                <div v-if="log.__component === 'playerlog.trainertable'" class="log-details">
+                  <div class="detail-item"><strong>Notiz:</strong>
+                      <div v-html="log.Note"></div>
+                    </div>
+                </div>
 
                 <div v-if="log.__component === 'playerlog.trainingscamp'" class="log-details">
-                  <div class="detail-item"><strong>Dauer:</strong> {{ log.Days }} Tage</div>
+                  <div class="detail-item">
+                    <span><strong>Dauer:</strong> {{ log.Days }} Tage </span>
+                    <div v-html="log.Note"></div>
+                  </div>
                 </div>
 
                 <div v-if="log.__component === 'playerlog.competition' && log.Note"
