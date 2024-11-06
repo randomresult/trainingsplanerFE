@@ -1,5 +1,5 @@
 <template>
-  <div v-if="player" class="page-container">
+  <div v-if="player && !isLoading" class="page-container">
     <!-- Header Section -->
     <div class="player-header">
       <h1 class="page-title">{{ player.firstname }} {{ player.Name }}</h1>
@@ -31,41 +31,6 @@
               <div class="info-item"><strong>Trainingsgruppen:</strong> {{ player.traininggroups?.map(group => group.Name).join(', ') || '-' }}</div>
             </div>
           </div>
-        </template>
-      </Card>
-
-      <!-- Training History Section -->
-      <Card class="history-card">
-        <template #title>
-          <div class="card-section-title">Trainingsübersicht</div>
-        </template>
-        <template #content>
-          <DataTable :value="playerTrainings"
-                     class="training-table"
-                     :paginator="true"
-                     :rows="5"
-                     sortField="date"
-                     :sortOrder="-1"
-                     responsiveLayout="stack">
-            <Column field="date" header="Datum" :sortable="true">
-              <template #body="slotProps">
-                {{ formatDate(slotProps.data.date) }}
-              </template>
-            </Column>
-            <Column field="type" header="Typ" :sortable="true" />
-            <Column field="duration" header="Dauer" :sortable="true">
-              <template #body="slotProps">
-                {{ slotProps.data.duration }} Min.
-              </template>
-            </Column>
-            <Column field="intensity" header="Intensität" :sortable="true">
-              <template #body="slotProps">
-                <Tag :severity="getIntensityLevel(slotProps.data.intensity)">
-                  {{ slotProps.data.intensity }}
-                </Tag>
-              </template>
-            </Column>
-          </DataTable>
         </template>
       </Card>
 
@@ -129,6 +94,96 @@
           </div>
         </template>
       </Card>
+
+      <!-- Training Matrix Card -->
+      <Card class="matrix-card">
+        <template #title>
+          <div class="card-section-title">Trainingsteilnahme</div>
+        </template>
+        <template #subtitle>
+          <div class="matrix-subtitle">
+            Teilnahmequote: {{ participationRate }}%
+          </div>
+        </template>
+        <template #content>
+          <div class="matrix-container">
+            <div v-for="month in trainingMatrix"
+                 :key="month.monthYear"
+                 class="matrix-month">
+              <div class="month-label">{{ month.label }}</div>
+              <div class="dots-container">
+                <div v-for="training in month.trainings"
+                     :key="training.id"
+                     :class="['training-dot', { 'participated': training.participated }]"
+                     :title="formatDate(training.date)">
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
+      </Card>
+
+      <!-- Training History Section -->
+      <Card class="history-card">
+        <template #title>
+          <div class="card-section-title">Trainingsübersicht</div>
+        </template>
+        <template #content>
+          <div v-if="playerTrainings.length > 0">
+            <Accordion :multiple="true" class="training-accordion">
+              <AccordionTab v-for="training in sortedTrainings"
+                            :key="training.id"
+                            :header="formatTrainingHeader(training)">
+                <div class="training-details">
+                  <div class="training-info-grid">
+                    <div class="training-info-item">
+                      <strong>Datum:</strong> {{ formatDate(training.date) }}
+                    </div>
+                    <div class="training-info-item">
+                      <strong>Status:</strong>
+                      <Tag :severity="training.status === 'completed' ? 'success' : 'warning'">
+                        {{ training.status === 'completed' ? 'Abgeschlossen' : 'Geplant' }}
+                      </Tag>
+                    </div>
+                  </div>
+
+                  <div v-if="training.description"
+                       class="training-description"
+                       v-html="training.description">
+                  </div>
+
+                  <div v-if="training.exercises?.length" class="training-exercises">
+                    <h4>Übungen:</h4>
+                    <ul>
+                      <li v-for="exercise in training.exercises"
+                          :key="exercise.id"
+                          class="exercise-item">
+                        <div class="exercise-header">
+                          <div class="exercise-name">{{ exercise.name }}</div>
+                          <div v-if="exercise.minutes" class="exercise-duration">
+                            {{ exercise.minutes }} Min.
+                          </div>
+                        </div>
+                        <div v-if="exercise.description"
+                             class="exercise-description"
+                             v-html="exercise.description">
+                        </div>
+                        <div v-if="exercise.hint" class="exercise-hint">
+                          <strong>Hinweis:</strong>
+                          <span v-html="exercise.hint"></span>
+                        </div>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </AccordionTab>
+            </Accordion>
+          </div>
+          <div v-else class="no-trainings-message">
+            Keine Trainings verfügbar
+          </div>
+        </template>
+      </Card>
     </div>
   </div>
   <div v-else class="loading-state">
@@ -138,31 +193,82 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import Accordion from 'primevue/accordion';
 import AccordionTab from 'primevue/accordiontab';
 import Card from 'primevue/card';
-import DataTable from 'primevue/datatable';
-import Column from 'primevue/column';
 import Tag from 'primevue/tag';
 import Button from 'primevue/button';
 import ProgressSpinner from 'primevue/progressspinner';
 
+// Route und Basis-Refs
 const route = useRoute();
 const player = ref(null);
-const playerTrainings = ref([
-  // Beispieldaten - ersetzen Sie diese durch echte API-Daten
-  { date: '2024-03-01', type: 'Einzeltraining', duration: 60, intensity: 'Hoch' },
-  { date: '2024-02-28', type: 'Gruppentraining', duration: 90, intensity: 'Mittel' },
-  { date: '2024-02-25', type: 'Techniktraining', duration: 45, intensity: 'Niedrig' }
-]);
+const playerTrainings = ref([]);
+const allTrainings = ref([]);
+const isLoading = ref(true);
 
+// Computed Properties
 const sortedPlayerlog = computed(() => {
   if (!player.value?.Playerlog) return [];
   return [...player.value.Playerlog].sort((a, b) => new Date(b.Date) - new Date(a.Date));
 });
 
+// Sortierte Trainings nach Datum
+const sortedTrainings = computed(() => {
+  if (!playerTrainings.value) return [];
+  return [...playerTrainings.value].sort((a, b) => new Date(b.date) - new Date(a.date));
+});
+
+// Trainingsmatrix Computed Property
+const trainingMatrix = computed(() => {
+  if (!allTrainings.value || !playerTrainings.value) return [];
+
+  // Gruppiere Trainings nach Monat
+  const grouped = allTrainings.value.reduce((acc, training) => {
+    if (!training) return acc;
+
+    const date = new Date(training.Date || training.date);
+    if (isNaN(date.getTime())) return acc;
+
+    const monthYear = `${date.getMonth() + 1}-${date.getFullYear()}`;
+
+    if (!acc[monthYear]) {
+      acc[monthYear] = [];
+    }
+
+    // Prüfe ob der Spieler am Training teilgenommen hat
+    const hasParticipated = playerTrainings.value.some(pt => pt.id === training.id);
+
+    acc[monthYear].push({
+      id: training.id,
+      date: date,
+      participated: hasParticipated
+    });
+
+    return acc;
+  }, {});
+
+  return Object.entries(grouped)
+      .sort(([a], [b]) => {
+        const [aMonth, aYear] = a.split('-').map(Number);
+        const [bMonth, bYear] = b.split('-').map(Number);
+        return (bYear - aYear) || (bMonth - aMonth);
+      })
+      .map(([monthYear, trainings]) => ({
+        monthYear,
+        label: new Date(trainings[0].date).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }),
+        trainings: trainings.sort((a, b) => b.date - a.date)
+      }));
+});
+
+const participationRate = computed(() => {
+  if (!allTrainings.value?.length) return 0;
+  return ((playerTrainings.value.length / allTrainings.value.length) * 100).toFixed(1);
+});
+
+// Hilfsfunktionen
 const formatLogHeader = (log) => {
   const type = log.__component === 'playerlog.trainingscamp' ? 'Trainingslager' : 'Wettkampf';
   return `${type}: ${log.Name}`;
@@ -177,35 +283,130 @@ const formatDate = (date) => {
   });
 };
 
-const getIntensityLevel = (intensity) => {
-  const levels = {
-    'Hoch': 'danger',
-    'Mittel': 'warning',
-    'Niedrig': 'success'
-  };
-  return levels[intensity] || 'info';
+const formatTrainingHeader = (training) => {
+  const date = formatDate(training.date);
+  const exercises = training.exercises?.map(ex => ex.name).join(', ') || 'Keine Übungen';
+  return `${date} | ${training.name} | ${exercises}`;
 };
 
-const fetchPlayer = async () => {
-  try {
-    const documentId = route.params.documentId;
-    const response = await fetch(
-        `https://trainingsplaner-strapi.onrender.com/api/players/${documentId}?populate=*`
-    );
+const processTrainingData = (training) => {
+  if (!training) return null;
 
-    if (!response.ok) throw new Error('Spieler nicht gefunden');
+  return {
+    id: training.id,
+    date: training.Date,
+    name: training.Name,
+    status: training.training_status,
+    description: training.Description,
+    exercises: Array.isArray(training.exercises) ? training.exercises.map(ex => ({
+      id: ex.id,
+      name: ex.Name,
+      description: ex.Description,
+      minutes: ex.Minutes,
+      hint: ex.Hint
+    })) : []
+  };
+};
+
+// API-Funktionen
+const fetchAllTrainings = async () => {
+  try {
+    const response = await fetch(
+        `https://trainingsplaner-strapi.onrender.com/api/trainings?populate=*`
+    );
+    if (!response.ok) throw new Error('Fehler beim Laden der Trainings');
     const result = await response.json();
-    player.value = result.data;
+
+    // Extrahiere die Trainingsdaten korrekt
+    allTrainings.value = result.data.map(t => ({
+      id: t.id,
+      ...t.attributes
+    }));
   } catch (error) {
-    console.error('Fehler beim Laden der Spielerdaten:', error);
+    console.error('Fehler beim Laden aller Trainings:', error);
+    allTrainings.value = [];
   }
 };
 
-// Initial data fetch
-fetchPlayer();
+const fetchPlayer = async () => {
+  isLoading.value = true;
+  try {
+    const documentId = route.params.documentId;
+    console.log('Loading player with documentId:', documentId);
+
+    // Lade alle Trainings für die Matrix
+    await fetchAllTrainings();
+
+    const response = await fetch(
+        `https://trainingsplaner-strapi.onrender.com/api/players/${documentId}?populate[0]=trainings&populate[1]=trainings.exercises&populate[2]=playerlevel&populate[3]=teams&populate[4]=traininggroups&populate[5]=Material&populate[6]=Playerlog`
+    );
+
+    if (!response.ok) throw new Error('Spieler nicht gefunden');
+
+    const result = await response.json();
+    console.log('Player data:', result);
+
+    // Setze Player-Daten
+    player.value = result.data;
+
+    // Verarbeite Trainings
+    if (result.data?.trainings?.length) {
+      playerTrainings.value = result.data.trainings
+          .map(training => processTrainingData(training))
+          .filter(Boolean);
+    } else {
+      playerTrainings.value = [];
+    }
+
+  } catch (error) {
+    console.error('Fehler beim Laden der Spielerdaten:', error);
+    player.value = null;
+    playerTrainings.value = [];
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+// Lifecycle Hooks
+onMounted(() => {
+  fetchPlayer();
+});
 </script>
 
 <style scoped>
+.matrix-card {
+  margin-bottom: 2rem;
+}
+
+.matrix-subtitle {
+  color: var(--surface-200);
+  margin-top: 0.5rem;
+}
+
+.matrix-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.matrix-month {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.month-label {
+  min-width: 150px;
+  color: var(--surface-200);
+}
+
+.dots-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
 .page-container {
   max-width: 1200px;
   margin: 0 auto;
