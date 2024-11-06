@@ -9,9 +9,9 @@
         <template #header>
           <div class="player-image-container">
             <img
-                :src="`https://www.gravatar.com/avatar/${opponent.documentId}?d=mp`"
-                :alt="opponent.firstname"
-                class="opponent"
+                :src="getPlayerImage(opponent)"
+                :alt="opponent.Name"
+                class="player-image"
             />
           </div>
         </template>
@@ -53,6 +53,18 @@ import Button from 'primevue/button'
 
 const opponents = ref([])
 const router = useRouter()
+const API_URL = 'https://trainingsplaner-strapi.onrender.com'
+
+const getPlayerImage = (opponent) => {
+  if (opponent.Image?.url) {
+    // Wenn die URL mit einem Schrägstrich beginnt, fügen Sie die API-Basis-URL hinzu
+    return opponent.Image.url.startsWith('/')
+        ? `${API_URL}${opponent.Image.url}`
+        : opponent.Image.url
+  }
+  // Fallback auf Gravatar
+  return `https://www.gravatar.com/avatar/${opponent.documentId}?d=mp`
+}
 
 const navigateToPlayer = (documentId) => {
   router.push(`/opponent/details/${documentId}`)
@@ -60,7 +72,7 @@ const navigateToPlayer = (documentId) => {
 
 onMounted(async () => {
   try {
-    const response = await fetch('https://trainingsplaner-strapi.onrender.com/api/opponents?populate=*')
+    const response = await fetch(`${API_URL}/api/opponents?populate=*`)
     const result = await response.json()
     opponents.value = result.data
   } catch (error) {

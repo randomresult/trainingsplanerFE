@@ -13,6 +13,25 @@
     </div>
 
     <div class="content-wrapper">
+      <!-- Player Profile Card -->
+      <Card class="profile-card">
+        <template #header>
+          <div class="profile-header">
+            <div class="profile-image-container">
+              <img
+                  :src="getPlayerImage(opponent)"
+                  :alt="opponent.Name"
+                  class="profile-image"
+              />
+            </div>
+            <div class="profile-header-info">
+              <h2 class="profile-name">{{ opponent.Name }}</h2>
+              <span class="last-updated">Zuletzt aktualisiert: {{ formatDate(opponent.updatedAt) }}</span>
+            </div>
+          </div>
+        </template>
+      </Card>
+
       <!-- Basic Info Card -->
       <Card class="info-card">
         <template #title>
@@ -21,24 +40,52 @@
         <template #content>
           <div class="info-grid">
             <div class="info-column">
-              <div class="info-item"><strong>Name:</strong> {{ opponent.Name }}</div>
-              <div class="info-item"><strong>Last edit</strong><span class="date-badge">{{ formatDate(opponent.updatedAt) }}</span></div>
-              <div class="info-item"><strong>Playstyle</strong><span class="date-badge">{{ opponent.Playstyle }}</span></div>
-              <div class="info-item"><strong>Playhand</strong><span class="date-badge">{{ opponent.Playhand }}</span></div>
-              <div class="info-item"><strong>Forehand Rubber</strong><span class="date-badge">{{ opponent.Forehandrubber }}</span></div>
-              <div class="info-item"><strong>Backhand Rubber</strong><span class="date-badge">{{ opponent.Backhandrubber }}</span></div>
-
-            </div>
-            <div class="info-column">
               <div class="info-item">
-                <strong>Note:</strong>
-                <div v-html="opponent.Note"></div>
+                <i class="pi pi-user" />
+                <div>
+                  <strong>Spielhand</strong>
+                  <span class="badge">{{ opponent.Playhand }}</span>
+                </div>
+              </div>
+              <div class="info-item">
+                <i class="pi pi-star" />
+                <div>
+                  <strong>Spielstil</strong>
+                  <span class="badge">{{ opponent.Playstyle }}</span>
+                </div>
+              </div>
+              <div class="info-item">
+                <i class="pi pi-table" />
+                <div>
+                  <strong>Vorhand Belag</strong>
+                  <span class="badge">{{ opponent.Forehandrubber }}</span>
+                </div>
+              </div>
+              <div class="info-item">
+                <i class="pi pi-table" />
+                <div>
+                  <strong>Rückhand Belag</strong>
+                  <span class="badge">{{ opponent.Backhandrubber }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-column notes-column">
+              <h3 class="notes-title">Notizen</h3>
+              <div class="notes-content" v-html="opponent.Note"></div>
+
+              <div v-if="opponent.LinkMyTischtennis" class="mytt-link-container">
+                <a :href="opponent.LinkMyTischtennis"
+                   target="_blank"
+                   class="mytt-link">
+                  <i class="pi pi-external-link"></i>
+                  myTischtennis Profil
+                </a>
               </div>
             </div>
           </div>
         </template>
       </Card>
-      <!-- Training Matrix Card -->
     </div>
   </div>
   <div v-else class="loading-state">
@@ -49,20 +96,18 @@
 
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
-import Accordion from 'primevue/accordion';
-import AccordionTab from 'primevue/accordiontab';
 import Card from 'primevue/card';
-import Tag from 'primevue/tag';
 import Button from 'primevue/button';
 import ProgressSpinner from 'primevue/progressspinner';
 
 // Route und Basis-Refs
 const route = useRoute();
 const opponent = ref(null);
-
 const isLoading = ref(true);
+const API_URL = 'https://trainingsplaner-strapi.onrender.com';
+
 const formatDate = (dateString) => {
   if (!dateString) return '-'
   return new Date(dateString).toLocaleDateString('de-DE', {
@@ -72,25 +117,28 @@ const formatDate = (dateString) => {
   })
 }
 
+const getPlayerImage = (opponent) => {
+  if (opponent.Image?.url) {
+    return opponent.Image.url.startsWith('/')
+        ? `${API_URL}${opponent.Image.url}`
+        : opponent.Image.url
+  }
+  // Fallback auf Gravatar
+  return `https://www.gravatar.com/avatar/${opponent.documentId}?d=mp`
+}
+
 const fetchOpponent = async () => {
   isLoading.value = true;
   try {
     const documentId = route.params.documentId;
-
-
     const response = await fetch(
-        `https://trainingsplaner-strapi.onrender.com/api/opponents/${documentId}?populate=*`
+        `${API_URL}/api/opponents/${documentId}?populate=*`
     );
 
     if (!response.ok) throw new Error('Opponent nicht gefunden');
 
     const result = await response.json();
     opponent.value = result.data;
-
-
-
-
-
   } catch (error) {
     console.error('Fehler beim Laden der Spielerdaten:', error);
     opponent.value = null;
@@ -106,81 +154,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.page-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 2rem 1.5rem;
-}
-.matrix-card {
-  margin-bottom: 2rem;
-}
-
-.matrix-subtitle {
-  color: var(--surface-200);
-  margin-top: 0.5rem;
-}
-
-.dots-container {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 1rem 0;
-}
-
-.training-dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;  /* für Vierecke - für Kreise auf 50% setzen */
-  cursor: help;
-  transition: transform 0.2s ease;
-}
-
-.training-dot:hover {
-  transform: scale(1.2);
-}
-
-.training-dot.participated {
-  background-color: var(--green-500);
-  border: 2px solid var(--green-400);
-}
-
-.training-dot.missed {
-  background-color: var(--surface-700);
-  border: 2px solid var(--surface-600);
-}
-
-/* Optional: Medienabfragen für responsive Anpassungen */
-@media (max-width: 640px) {
-  .training-dot {
-    width: 12px;
-    height: 12px;
-  }
-}
-
-.matrix-container {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.matrix-month {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.month-label {
-  min-width: 150px;
-  color: var(--surface-200);
-}
-
-.dots-container {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-}
-
 .page-container {
   max-width: 1200px;
   margin: 0 auto;
@@ -207,147 +180,190 @@ onMounted(() => {
   gap: 2rem;
 }
 
+/* Profile Card Styles */
+.profile-card {
+  margin-bottom: 2rem;
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding: 2rem;
+  background: var(--surface-800);
+  border-radius: 8px 8px 0 0;
+}
+
+.profile-image-container {
+  flex-shrink: 0;
+}
+
+.profile-image {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  border: 4px solid var(--primary-400);
+  object-fit: cover;
+}
+
+.profile-header-info {
+  flex-grow: 1;
+}
+
+.profile-name {
+  color: var(--surface-0);
+  font-size: 1.75rem;
+  margin: 0 0 0.5rem 0;
+}
+
+.last-updated {
+  color: var(--surface-300);
+  font-size: 0.9rem;
+}
+
+/* Info Card Styles */
+.info-card {
+  background: var(--surface-900);
+}
+
 .card-section-title {
   color: var(--surface-0);
   font-size: 1.25rem;
   font-weight: 600;
+  margin-bottom: 1rem;
 }
 
 .info-grid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.5rem;
-}
-
-@media (min-width: 640px) {
-  .info-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
 }
 
 .info-column {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.5rem;
 }
 
 .info-item {
-  color: var(--surface-200);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--surface-800);
+  border-radius: 8px;
+  transition: transform 0.2s;
+}
+
+.info-item:hover {
+  transform: translateX(5px);
+}
+
+.info-item i {
+  font-size: 1.25rem;
+  color: var(--primary-400);
+}
+
+.info-item > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
 .info-item strong {
   color: var(--surface-0);
-  margin-right: 0.5rem;
+  font-size: 0.9rem;
 }
 
-.equipment-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 1.5rem;
-}
-
-.material-card {
-  background: var(--surface-800);
-}
-
-.material-title {
+.badge {
+  display: inline-block;
+  background: var(--primary-700);
   color: var(--surface-0);
-  font-weight: 600;
-}
-
-.material-details {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-.material-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.section-label {
-  color: var(--surface-0);
-  font-weight: 500;
-}
-
-.section-content {
-  color: var(--surface-200);
-  margin-left: 1rem;
-}
-
-.log-entry {
-  padding: 1rem;
-  background: var(--surface-800);
+  padding: 0.25rem 0.75rem;
   border-radius: 4px;
+  font-size: 0.9rem;
 }
 
-.log-date {
+/* Notes Column Styles */
+.notes-column {
+  background: var(--surface-800);
+  padding: 1.5rem;
+  border-radius: 8px;
+}
+
+.notes-title {
+  color: var(--surface-0);
+  font-size: 1.25rem;
+  margin: 0 0 1rem 0;
+}
+
+.notes-content {
   color: var(--surface-200);
-  margin-bottom: 0.5rem;
+  line-height: 1.6;
 }
 
-.log-details {
-  margin-top: 0.5rem;
+.mytt-link-container {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--surface-700);
 }
 
+.mytt-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--primary-400);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.mytt-link:hover {
+  color: var(--primary-300);
+}
+
+/* Loading State */
 .loading-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1rem;
-  padding: 2rem;
+  padding: 4rem 2rem;
   color: var(--surface-200);
 }
 
 /* PrimeVue Component Overrides */
 :deep(.p-card) {
   background: var(--surface-900);
-  color: var(--surface-200);
+  border: 1px solid var(--surface-700);
+  border-radius: 8px;
 }
 
-:deep(.p-accordion .p-accordion-header:not(.p-disabled).p-highlight .p-accordion-header-link) {
-  background: var(--surface-800);
-  border-color: var(--surface-700);
+:deep(.p-card-content) {
+  padding: 1.5rem !important;
 }
 
-:deep(.p-accordion .p-accordion-header:not(.p-disabled) .p-accordion-header-link) {
-  background: var(--surface-900);
-  color: var(--surface-0);
-  border-color: var(--surface-700);
+:deep(.p-button.p-button-primary) {
+  background: var(--primary-600);
+  border-color: var(--primary-700);
 }
 
-:deep(.p-accordion .p-accordion-content) {
-  background: var(--surface-900);
-  color: var(--surface-200);
-  border-color: var(--surface-700);
+:deep(.p-button.p-button-primary:hover) {
+  background: var(--primary-500);
+  border-color: var(--primary-600);
 }
 
-:deep(.p-datatable) {
-  background: var(--surface-900);
-  color: var(--surface-200);
-}
+/* Responsive Design */
+@media (max-width: 768px) {
+  .profile-header {
+    flex-direction: column;
+    text-align: center;
+    gap: 1rem;
+  }
 
-:deep(.p-datatable .p-datatable-thead > tr > th) {
-  background: var(--surface-800);
-  color: var(--surface-0);
-  border-color: var(--surface-700);
-}
+  .info-grid {
+    grid-template-columns: 1fr;
+  }
 
-:deep(.p-datatable .p-datatable-tbody > tr) {
-  background: var(--surface-900);
-  color: var(--surface-200);
-  border-color: var(--surface-700);
-}
-
-:deep(.p-datatable .p-paginator) {
-  background: var(--surface-900);
-  color: var(--surface-200);
-  border-color: var(--surface-700);
-}
-
-@media (max-width: 640px) {
   .page-container {
     padding: 1rem;
   }
@@ -358,122 +374,11 @@ onMounted(() => {
     align-items: flex-start;
   }
 
-  .equipment-grid {
-    grid-template-columns: 1fr;
+  .profile-image {
+    width: 120px;
+    height: 120px;
   }
 }
-
-
-.battlebook-entry {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.opponent-details {
-  background: var(--surface-800);
-  padding: 1rem;
-  border-radius: 4px;
-}
-
-.detail-row {
-  margin-bottom: 0.5rem;
-}
-
-.detail-row strong {
-  color: var(--surface-0);
-  margin-right: 0.5rem;
-}
-
-.mytt-link {
-  color: var(--primary-color);
-  text-decoration: none;
-}
-
-.mytt-link:hover {
-  text-decoration: underline;
-}
-
-.battlebook-notes,
-.opponent-notes {
-  background: var(--surface-800);
-  padding: 1rem;
-  border-radius: 4px;
-}
-
-.battlebook-notes h4,
-.opponent-notes h4 {
-  color: var(--surface-0);
-  margin-top: 0;
-  margin-bottom: 0.5rem;
-}
-
-/* Training Matrix Dots */
-.dots-container {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 1rem 0;
-}
-
-.training-dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  cursor: help;
-  transition: transform 0.2s ease;
-}
-
-.training-dot:hover {
-  transform: scale(1.2);
-}
-
-.training-dot.participated {
-  background-color: var(--green-500);
-  border: 2px solid var(--green-400);
-}
-
-.training-dot.missed {
-  background-color: var(--surface-700);
-  border: 2px solid var(--surface-600);
-}
-
-/* Playerlog Styles Erweiterung */
-.log-entry {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.log-date {
-  color: var(--surface-200);
-  font-size: 0.9rem;
-}
-
-.detail-item {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.detail-note {
-  background: var(--surface-800);
-  padding: 1rem;
-  border-radius: 4px;
-}
-
-@media (max-width: 640px) {
-  .page-container {
-    padding: 1rem;
-  }
-
-  .training-dot {
-    width: 12px;
-    height: 12px;
-  }
-}
-
-
 </style>
 
 
