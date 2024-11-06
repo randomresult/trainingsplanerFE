@@ -33,6 +33,31 @@
           </div>
         </template>
       </Card>
+      <!-- Training Matrix Card -->
+      <Card class="matrix-card">
+        <template #title>
+          <div class="card-section-title">Trainingsteilnahme</div>
+        </template>
+        <template #subtitle>
+          <div class="matrix-subtitle">
+            Teilnahmequote: {{ participationRate }}%
+          </div>
+        </template>
+        <template #content>
+          <div class="matrix-container">
+            <div class="dots-container">
+              <div v-for="training in allTrainings"
+                   :key="training.id"
+                   :class="['training-dot', {
+               'participated': playerTrainings.some(pt => pt.id === training.id),
+               'missed': !playerTrainings.some(pt => pt.id === training.id)
+             }]"
+                   :title="formatDate(training.Date)">
+              </div>
+            </div>
+          </div>
+        </template>
+      </Card>
 
       <!-- Player History -->
       <Card class="history-card">
@@ -95,33 +120,6 @@
         </template>
       </Card>
 
-      <!-- Training Matrix Card -->
-      <Card class="matrix-card">
-        <template #title>
-          <div class="card-section-title">Trainingsteilnahme</div>
-        </template>
-        <template #subtitle>
-          <div class="matrix-subtitle">
-            Teilnahmequote: {{ participationRate }}%
-          </div>
-        </template>
-        <template #content>
-          <div class="matrix-container">
-            <div v-for="month in trainingMatrix"
-                 :key="month.monthYear"
-                 class="matrix-month">
-              <div class="month-label">{{ month.label }}</div>
-              <div class="dots-container">
-                <div v-for="training in month.trainings"
-                     :key="training.id"
-                     :class="['training-dot', { 'participated': training.participated }]"
-                     :title="formatDate(training.date)">
-                </div>
-              </div>
-            </div>
-          </div>
-        </template>
-      </Card>
 
       <!-- Training History Section -->
       <Card class="history-card">
@@ -381,6 +379,43 @@ onMounted(() => {
 .matrix-subtitle {
   color: var(--surface-200);
   margin-top: 0.5rem;
+}
+
+.dots-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 1rem 0;
+}
+
+.training-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;  /* für Vierecke - für Kreise auf 50% setzen */
+  cursor: help;
+  transition: transform 0.2s ease;
+}
+
+.training-dot:hover {
+  transform: scale(1.2);
+}
+
+.training-dot.participated {
+  background-color: var(--green-500);
+  border: 2px solid var(--green-400);
+}
+
+.training-dot.missed {
+  background-color: var(--surface-700);
+  border: 2px solid var(--surface-600);
+}
+
+/* Optional: Medienabfragen für responsive Anpassungen */
+@media (max-width: 640px) {
+  .training-dot {
+    width: 12px;
+    height: 12px;
+  }
 }
 
 .matrix-container {
