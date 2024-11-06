@@ -24,6 +24,7 @@
               <div class="info-item"><strong>Name:</strong> {{ opponent.Name }}</div>
               <div class="info-item"><strong>Last edit</strong><span class="date-badge">{{ formatDate(opponent.updatedAt) }}</span></div>
               <div class="info-item"><strong>Playstyle</strong><span class="date-badge">{{ opponent.Playstyle }}</span></div>
+              <div class="info-item"><strong>Playhand</strong><span class="date-badge">{{ opponent.Playhand }}</span></div>
               <div class="info-item"><strong>Forehand Rubber</strong><span class="date-badge">{{ opponent.Forehandrubber }}</span></div>
               <div class="info-item"><strong>Backhand Rubber</strong><span class="date-badge">{{ opponent.Backhandrubber }}</span></div>
 
