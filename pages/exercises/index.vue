@@ -3,7 +3,7 @@
     <!-- Header mit Titel und Aktions-Buttons -->
     <div class="page-header">
       <h1 class="header-title">
-        Übungen {{ exercises?.length ? `(${exercises.length})` : '' }}
+        Übungen {{ filteredExercises?.length ? `(${filteredExercises.length})` : '' }}
       </h1>
       <div class="header-actions">
         <Button
@@ -14,6 +14,14 @@
         />
       </div>
     </div>
+
+    <!-- Filter Panel -->
+    <Panel header="Filter" :toggleable="true" :collapsed="true" class="filter-panel">
+      <FilterSection
+          @filter-change="handleFilterChange"
+          class="exercise-filters"
+      />
+    </Panel>
 
     <!-- Loading State -->
     <div v-if="pending" class="loading-state">
@@ -28,17 +36,17 @@
     </div>
 
     <!-- Exercises Grid -->
-    <div v-else-if="exercises?.length" class="exercises-grid">
-      <Card v-for="exercise in exercises"
+    <div v-else-if="filteredExercises?.length" class="exercises-grid">
+      <Card v-for="exercise in filteredExercises"
             :key="exercise.id"
             class="exercise-card">
         <template #header>
           <div class="card-header">
             <h3 class="card-title">{{ exercise.Name || 'Ohne Titel' }}</h3>
             <span v-if="exercise.Minutes" class="duration-badge">
-              <i class="pi pi-clock"></i>
-              {{ exercise.Minutes }} Min
-            </span>
+             <i class="pi pi-clock"></i>
+             {{ exercise.Minutes }} Min
+           </span>
           </div>
         </template>
 
@@ -52,22 +60,22 @@
             <!-- Categories -->
             <div v-if="exercise.categories?.length" class="categories-section">
               <div class="categories-list">
-                <span v-for="category in exercise.categories"
-                      :key="category.id"
-                      class="category-badge">
-                  {{ category.Name }}
-                </span>
+               <span v-for="category in exercise.categories"
+                     :key="category.id"
+                     class="category-badge">
+                 {{ category.Name }}
+               </span>
               </div>
             </div>
 
             <!-- Focus Areas -->
             <div v-if="exercise.focusareas?.length" class="focus-areas">
               <div class="focus-badges">
-                <span v-for="focus in exercise.focusareas"
-                      :key="focus.id"
-                      class="focus-badge">
-                  {{ focus.Name }}
-                </span>
+               <span v-for="focus in exercise.focusareas"
+                     :key="focus.id"
+                     class="focus-badge">
+                 {{ focus.Name }}
+               </span>
               </div>
             </div>
           </div>
@@ -104,26 +112,30 @@
       <span>Keine Übungen verfügbar</span>
     </div>
   </div>
-
-  <template>
-    <ExerciseForm />
-  </template>
-
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
+import Panel from 'primevue/panel'
 import ProgressSpinner from 'primevue/progressspinner'
+import FilterSection from '~/components/filters/FilterSection.vue'
 import ExerciseForm from '~/components/exercises/ExerciseForm.vue'
 
-// Daten laden mit Error und Loading Status
+// Daten laden
 const { data: exercisesData, pending, error } = await useFetch(
     'https://trainingsplaner-strapi.onrender.com/api/exercises?populate[categories][populate]=*&populate[focusareas][populate]=*'
 )
 
-// Computed property für die Übungen mit Null-Check
+// Filter State
+const activeFilters = ref({
+  categories: [],
+  focusAreas: [],
+  levels: []
+})
+
+// Basis Exercises computed
 const exercises = computed(() => {
   if (!exercisesData.value?.data) return []
   return exercisesData.value.data.map(exercise => ({
@@ -133,37 +145,74 @@ const exercises = computed(() => {
   }))
 })
 
-// Beschreibung kürzen und HTML-Tags entfernen
+// Gefilterte Exercises
+const filteredExercises = computed(() => {
+  console.log('Aktive Filter:', activeFilters.value)
+  console.log('Erste Übung:', exercises.value[0])
+
+  let filtered = exercises.value
+
+  const hasActiveFilters =
+      activeFilters.value.categories.length > 0 ||
+      activeFilters.value.focusAreas.length > 0 ||
+      activeFilters.value.levels.length > 0
+
+  if (hasActiveFilters) {
+    filtered = filtered.filter(exercise => {
+      if (activeFilters.value.categories.length && exercise.categories?.length) {
+        const match = exercise.categories.some(cat =>
+            activeFilters.value.categories.includes(cat.id))
+        if (match) return true
+      }
+
+      if (activeFilters.value.focusAreas.length && exercise.focusareas?.length) {
+        const match = exercise.focusareas.some(focus =>
+            activeFilters.value.focusAreas.includes(focus.id))
+        if (match) return true
+      }
+
+      if (activeFilters.value.levels.length && exercise.playerlevels?.length) {
+        const match = exercise.playerlevels.some(level =>
+            activeFilters.value.levels.includes(level.id))
+        if (match) return true
+      }
+
+      return false
+    })
+  }
+
+  return filtered
+})
+
+// Filter Change Handler
+const handleFilterChange = (filters) => {
+  console.log('Filter Changed:', filters)
+  activeFilters.value = {
+    categories: filters.categories.map(id => Number(id)) || [],
+    focusAreas: filters.focusAreas.map(id => Number(id)) || [],
+    levels: filters.levels.map(id => Number(id)) || []
+  }
+}
+
+// Helpers
 const truncateDescription = (description, length) => {
   if (!description) return ''
-  // HTML-Tags entfernen
   const strippedText = description.replace(/<[^>]*>/g, '')
   if (strippedText.length <= length) return strippedText
   return strippedText.slice(0, length) + '...'
 }
 
-// Navigation zur Create-Seite
-const navigateToCreate = () => {
-  navigateTo('/exercises/create')
-}
-
-// Navigation zur Detail-Seite
-const navigateToDetails = (documentId) => {
-  navigateTo(`/exercises/details/${documentId}`)
-}
-
-// Navigation zur Edit-Seite
-const navigateToEdit = (documentId) => {
-  navigateTo(`/exercises/edit/${documentId}`)
-}
-
-// Übung kopieren
-const copyExercise = (documentId) => {
-  navigateTo(`/exercises/create?template=${documentId}`)
-}
+// Navigation
+const navigateToCreate = () => navigateTo('/exercises/create')
+const navigateToDetails = (documentId) => navigateTo(`/exercises/details/${documentId}`)
+const navigateToEdit = (documentId) => navigateTo(`/exercises/edit/${documentId}`)
+const copyExercise = (documentId) => navigateTo(`/exercises/create?template=${documentId}`)
 </script>
 
 <style scoped>
+
+
+
 .exercises-container {
   max-width: 1200px;
   margin: 0 auto;
@@ -192,6 +241,43 @@ const copyExercise = (documentId) => {
 
 .create-button:hover {
   transform: scale(1.1);
+}
+
+/* Filter Panel Styles */
+.filter-panel {
+  margin-bottom: 2rem;
+  background: rgb(255, 255, 255, 0.1);
+  border-radius: var(--border-radius);
+}
+.filter-section {
+  display: flex;
+  gap: 2rem;
+  justify-content: space-between;
+}
+
+.filter-group {
+  flex: 1;
+  min-width: 200px;
+}
+:deep(.p-panel .p-panel-header) {
+  background: transparent;
+  border: none;
+  color: white;
+  padding: 1rem;
+}
+
+:deep(.p-panel .p-panel-content) {
+  background: transparent;
+  border: none;
+  padding: 0 1rem 1rem 1rem;
+}
+
+:deep(.p-panel-icons) {
+  color: white;
+}
+
+.exercise-filters {
+  width: 100%;
 }
 
 .exercises-grid {
