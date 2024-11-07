@@ -104,6 +104,11 @@
       <span>Keine Übungen verfügbar</span>
     </div>
   </div>
+
+  <template>
+    <ExerciseForm />
+  </template>
+
 </template>
 
 <script setup>
@@ -111,6 +116,7 @@ import { ref, computed } from 'vue'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
 import ProgressSpinner from 'primevue/progressspinner'
+import ExerciseForm from '~/components/exercises/ExerciseForm.vue'
 
 // Daten laden mit Error und Loading Status
 const { data: exercisesData, pending, error } = await useFetch(

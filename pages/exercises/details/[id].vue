@@ -119,12 +119,17 @@
       </template>
     </Card>
   </div>
+  <template>
+    <ExerciseForm />
+  </template>
 </template>
 
 <script setup>
 import { ref, watch } from 'vue'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
+import ExerciseForm from '~/components/exercises/ExerciseForm.vue'
+
 
 const route = useRoute()
 const documentId = route.params.id
