@@ -264,7 +264,7 @@ const saveTraining = async () => {
         Name: trainingDetails.value.name,
         Date: trainingDetails.value.date,
         Description: trainingDetails.value.description,
-        exercises: selectedExercises.value.map(ex => ex.id),
+        exercises: selectedExercises.value.map(ex => ex.documentId),
         training_status: 'draft'
       }
     }
