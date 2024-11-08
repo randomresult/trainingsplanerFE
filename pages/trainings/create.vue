@@ -52,26 +52,31 @@
             Klicke auf Übungen um sie hinzuzufügen
           </div>
 
-          <div v-else class="selected-list">
-            <div v-for="(exercise, index) in selectedExercises"
-                 :key="exercise.id"
-                 class="selected-exercise">
-              <div class="exercise-info">
-                <span class="exercise-number">{{ index + 1 }}</span>
-                <div class="exercise-details">
-                  <span class="exercise-name">{{ exercise.Name }}</span>
-                  <span class="exercise-time">{{ exercise.Minutes }} Min</span>
+          <draggable
+              v-model="selectedExercises"
+              class="selected-list"
+              item-key="id"
+              handle=".handle"
+          >
+            <template #item="{ element: exercise, index }">
+              <div class="selected-exercise">
+                <div class="exercise-info">
+                  <i class="pi pi-bars handle"></i>
+                  <span class="exercise-number">{{ index + 1 }}</span>
+                  <div class="exercise-details">
+                    <span class="exercise-name">{{ exercise.Name }}</span>
+                    <span class="exercise-time">{{ exercise.Minutes }} Min</span>
+                  </div>
                 </div>
+                <Button
+                    icon="pi pi-times"
+                    class="p-button-rounded p-button-text p-button-danger"
+                    @click="removeExercise(exercise.id)"
+                    aria-label="Entfernen"
+                />
               </div>
-              <Button
-                  icon="pi pi-times"
-                  class="p-button-rounded p-button-text p-button-danger"
-                  @click="removeExercise(exercise.id)"
-                  aria-label="Entfernen"
-              />
-            </div>
-          </div>
-        </div>
+            </template>
+          </draggable>        </div>
       </div>
     </div>
 
@@ -105,6 +110,7 @@
 </template>
 
 <script setup>
+import draggable from 'vuedraggable'
 import { ref, computed } from 'vue'
 import Steps from 'primevue/steps'
 import Button from 'primevue/button'
@@ -132,11 +138,41 @@ const { data: exercisesData } = await useFetch(
 )
 
 // Gefilterte Übungen
+
 const filteredExercises = computed(() => {
   if (!exercisesData.value?.data) return []
 
   let filtered = exercisesData.value.data
-  // Filter-Logik wie in der Übungsliste
+
+  const hasActiveFilters =
+      activeFilters.value.categories.length > 0 ||
+      activeFilters.value.focusAreas.length > 0 ||
+      activeFilters.value.levels.length > 0
+
+  if (hasActiveFilters) {
+    filtered = filtered.filter(exercise => {
+      if (activeFilters.value.categories.length && exercise.categories?.length) {
+        const match = exercise.categories.some(cat =>
+            activeFilters.value.categories.includes(cat.id))
+        if (match) return true
+      }
+
+      if (activeFilters.value.focusAreas.length && exercise.focusareas?.length) {
+        const match = exercise.focusareas.some(focus =>
+            activeFilters.value.focusAreas.includes(focus.id))
+        if (match) return true
+      }
+
+      if (activeFilters.value.levels.length && exercise.playerlevels?.length) {
+        const match = exercise.playerlevels.some(level =>
+            activeFilters.value.levels.includes(level.id))
+        if (match) return true
+      }
+
+      return false
+    })
+  }
+
   return filtered
 })
 
@@ -184,12 +220,6 @@ const saveTraining = async () => {
 </script>
 
 <style scoped>
-.wizard-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 1.5rem;
-}
-
 .wizard-title {
   color: var(--primary-color);
   font-size: 1.75rem;
@@ -197,10 +227,47 @@ const saveTraining = async () => {
   margin-bottom: 2rem;
 }
 
+
+
+.wizard-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  background: var(--surface-900);
+  color: var(--surface-0);
+}
+
 /* Steps Styling */
 :deep(.p-steps) {
+  background: var(--surface-900);
   margin-bottom: 2rem;
 }
+
+:deep(.p-steps .p-steps-item .p-menuitem-link) {
+  background: var(--surface-900);
+  color: var(--surface-0);
+}
+
+/* Content Background */
+.exercise-select-card {
+  background: var(--surface-800);
+  color: var(--surface-0);
+}
+
+.exercise-select-card:hover {
+  background: var(--surface-700);
+}
+
+/* Rest der bestehenden Styles mit Anpassung der Farben... */
+
+.empty-selection {
+  color: var(--surface-200);
+}
+
+.selected-exercise {
+  background: var(--surface-800);
+}
+
 
 :deep(.p-steps .p-steps-item .p-menuitem-link) {
   background: transparent;
