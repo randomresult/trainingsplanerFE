@@ -3,13 +3,21 @@
     <!-- Header Section -->
     <div class="player-header">
       <h1 class="page-title">{{ opponent.Name }}</h1>
-      <NuxtLink to="/opponent/">
+      <div class="button-group">
         <Button
-            label="Zurück zur Liste"
-            icon="pi pi-arrow-left"
-            class="p-button-primary"
+            icon="pi pi-pencil"
+            label="Bearbeiten"
+            class="p-button-secondary mr-2"
+            @click="navigateToEdit(opponent.documentId)"
         />
-      </NuxtLink>
+        <NuxtLink to="/opponent/">
+          <Button
+              label="Zurück zur Liste"
+              icon="pi pi-arrow-left"
+              class="p-button-primary"
+          />
+        </NuxtLink>
+      </div>
     </div>
 
     <div class="content-wrapper">
@@ -94,19 +102,18 @@
   </div>
 </template>
 
-
 <script setup>
-import { ref, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
-import Card from 'primevue/card';
-import Button from 'primevue/button';
-import ProgressSpinner from 'primevue/progressspinner';
+import { ref, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import Card from 'primevue/card'
+import Button from 'primevue/button'
+import ProgressSpinner from 'primevue/progressspinner'
 
-// Route und Basis-Refs
-const route = useRoute();
-const opponent = ref(null);
-const isLoading = ref(true);
-const API_URL = 'https://trainingsplaner-strapi.onrender.com';
+const router = useRouter()
+const route = useRoute()
+const opponent = ref(null)
+const isLoading = ref(true)
+const API_URL = 'https://trainingsplaner-strapi.onrender.com'
 
 const formatDate = (dateString) => {
   if (!dateString) return '-'
@@ -123,34 +130,35 @@ const getPlayerImage = (opponent) => {
         ? `${API_URL}${opponent.Image.url}`
         : opponent.Image.url
   }
-  // Fallback auf Gravatar
   return `https://www.gravatar.com/avatar/${opponent.documentId}?d=mp`
 }
 
+const navigateToEdit = (documentId) => {
+  router.push(`/opponent/edit/${documentId}`)
+}
+
 const fetchOpponent = async () => {
-  isLoading.value = true;
+  isLoading.value = true
   try {
-    const documentId = route.params.documentId;
     const response = await fetch(
-        `${API_URL}/api/opponents/${documentId}?populate=*`
-    );
+        `${API_URL}/api/opponents/${route.params.documentId}?populate=*`
+    )
 
-    if (!response.ok) throw new Error('Opponent nicht gefunden');
+    if (!response.ok) throw new Error('Opponent nicht gefunden')
 
-    const result = await response.json();
-    opponent.value = result.data;
+    const result = await response.json()
+    opponent.value = result.data
   } catch (error) {
-    console.error('Fehler beim Laden der Spielerdaten:', error);
-    opponent.value = null;
+    console.error('Fehler beim Laden der Spielerdaten:', error)
+    opponent.value = null
   } finally {
-    isLoading.value = false;
+    isLoading.value = false
   }
-};
+}
 
-// Lifecycle Hooks
 onMounted(() => {
-  fetchOpponent();
-});
+  fetchOpponent()
+})
 </script>
 
 <style scoped>
@@ -168,6 +176,12 @@ onMounted(() => {
   margin-bottom: 2rem;
 }
 
+.button-group {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
 .page-title {
   color: var(--primary-color);
   font-size: 2.25rem;
@@ -180,7 +194,6 @@ onMounted(() => {
   gap: 2rem;
 }
 
-/* Profile Card Styles */
 .profile-card {
   margin-bottom: 2rem;
 }
@@ -221,7 +234,6 @@ onMounted(() => {
   font-size: 0.9rem;
 }
 
-/* Info Card Styles */
 .info-card {
   background: var(--surface-900);
 }
@@ -284,7 +296,6 @@ onMounted(() => {
   font-size: 0.9rem;
 }
 
-/* Notes Column Styles */
 .notes-column {
   background: var(--surface-800);
   padding: 1.5rem;
@@ -321,7 +332,6 @@ onMounted(() => {
   color: var(--primary-300);
 }
 
-/* Loading State */
 .loading-state {
   display: flex;
   flex-direction: column;
@@ -331,7 +341,6 @@ onMounted(() => {
   color: var(--surface-200);
 }
 
-/* PrimeVue Component Overrides */
 :deep(.p-card) {
   background: var(--surface-900);
   border: 1px solid var(--surface-700);
@@ -352,7 +361,6 @@ onMounted(() => {
   border-color: var(--primary-600);
 }
 
-/* Responsive Design */
 @media (max-width: 768px) {
   .profile-header {
     flex-direction: column;
@@ -362,10 +370,6 @@ onMounted(() => {
 
   .info-grid {
     grid-template-columns: 1fr;
-  }
-
-  .page-container {
-    padding: 1rem;
   }
 
   .player-header {
@@ -378,7 +382,10 @@ onMounted(() => {
     width: 120px;
     height: 120px;
   }
+
+  .button-group {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 </style>
-
-
