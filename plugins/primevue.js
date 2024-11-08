@@ -8,10 +8,13 @@ import Checkbox from 'primevue/checkbox'
 import Card from 'primevue/card'
 import ToastService from 'primevue/toastservice'
 import Toast from 'primevue/toast'
+import ConfirmDialog from 'primevue/confirmdialog'
+import ConfirmationService from 'primevue/confirmationservice'
 
 export default defineNuxtPlugin((nuxtApp) => {
     nuxtApp.vueApp.use(PrimeVue, { ripple: true })
     nuxtApp.vueApp.use(ToastService)
+    nuxtApp.vueApp.use(ConfirmationService)
 
     // Komponenten registrieren
     nuxtApp.vueApp.component('Dialog', Dialog)
@@ -20,4 +23,5 @@ export default defineNuxtPlugin((nuxtApp) => {
     nuxtApp.vueApp.component('Checkbox', Checkbox)
     nuxtApp.vueApp.component('Card', Card)
     nuxtApp.vueApp.component('Toast', Toast)
+    nuxtApp.vueApp.component('ConfirmDialog', ConfirmDialog)
 })

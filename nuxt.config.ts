@@ -10,5 +10,11 @@ export default defineNuxtConfig({
   ],
   build: {
     transpile: ['primevue']
-  }
+  },
+  primevue: {
+      components: {
+        Toast: true,
+        ConfirmDialog: true
+      }
+}
 })

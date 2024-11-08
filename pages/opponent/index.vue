@@ -1,5 +1,7 @@
 <template>
   <div class="page-container">
+    <Toast position="top-right" />
+    <ConfirmDialog />
     <h1 class="page-title">Gegner</h1>
 
     <!-- Suchbereich -->
@@ -45,6 +47,18 @@
         <template #footer>
           <div class="card-footer">
             <Button
+                icon="pi pi-pencil"
+                severity="secondary"
+                @click="navigateToEdit(opponent.documentId)"
+                class="mr-2"
+            />
+            <Button
+                icon="pi pi-trash"
+                severity="danger"
+                @click="confirmDelete(opponent)"
+                class="mr-2"
+            />
+            <Button
                 icon="pi pi-arrow-right"
                 label="Details"
                 class="p-button-primary"
@@ -60,26 +74,83 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import Card from 'primevue/card'
-import Button from 'primevue/button'
-import InputText from 'primevue/inputtext'
-import Dropdown from 'primevue/dropdown'
+import { useConfirm } from "primevue/useconfirm"
+import { useToast } from "primevue/usetoast"
+import ConfirmDialog from 'primevue/confirmdialog'
 
-const opponents = ref([])
 const router = useRouter()
+const confirm = useConfirm()
+const toast = useToast()
+const opponents = ref([])
+const opponentToDelete = ref(null)
 const API_URL = 'https://trainingsplaner-strapi.onrender.com'
 
 // Suchzustand
 const searchQuery = ref('')
 const selectedPlaystyle = ref(null)
 
-// Computed property für unique Playstyles
+// Navigation functions
+const navigateToPlayer = (documentId) => {
+  router.push(`/opponent/details/${documentId}`)
+}
+
+const navigateToEdit = (documentId) => {
+  router.push(`/opponent/edit/${documentId}`)
+}
+
+// Delete functions
+
+const deleteOpponent = async (opponent) => {
+  try {
+    const response = await fetch(`${API_URL}/api/opponents/${opponent.documentId}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    })
+
+    if (response.status === 204) {
+      opponents.value = opponents.value.filter(o => o.documentId !== opponent.documentId)
+
+      toast.add({
+        severity: 'success',
+        summary: 'Gelöscht',
+        detail: `${opponent.Name} wurde erfolgreich gelöscht`,
+        life: 3000
+      })
+    } else {
+      throw new Error(`Unerwarteter Status: ${response.status}`)
+    }
+
+  } catch (error) {
+    console.error('Delete error:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Beim Löschen ist ein Fehler aufgetreten',
+      life: 3000
+    })
+  }
+}
+
+
+const confirmDelete = (opponent) => {
+  opponentToDelete.value = opponent
+  confirm.require({
+    accept: () => deleteOpponent(opponent),
+    reject: () => {
+      opponentToDelete.value = null
+    },
+    message: 'Möchtest du diesen Gegner wirklich löschen?'
+  })
+}
+
+// Computed properties
 const playstyleOptions = computed(() => {
   const styles = new Set(opponents.value.map(opp => opp.Playstyle))
   return ['Alle', ...Array.from(styles)].filter(Boolean)
 })
 
-// Filtered opponents based on search and filter
 const filteredOpponents = computed(() => {
   return opponents.value.filter(opponent => {
     const matchesSearch = opponent.Name?.toLowerCase().includes(searchQuery.value.toLowerCase())
@@ -97,10 +168,6 @@ const getPlayerImage = (opponent) => {
         : opponent.Image.url
   }
   return `https://www.gravatar.com/avatar/${opponent.documentId}?d=mp`
-}
-
-const navigateToPlayer = (documentId) => {
-  router.push(`/opponent/details/${documentId}`)
 }
 
 onMounted(async () => {
