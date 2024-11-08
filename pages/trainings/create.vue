@@ -76,13 +76,48 @@
                 />
               </div>
             </template>
-          </draggable>        </div>
+          </draggable>
+        </div>
       </div>
     </div>
 
     <!-- Step 2: Details -->
-    <div v-else class="step-content">
-      <!-- Hier kommt das Trainings-Formular -->
+    <!-- Step 2: Details -->
+    <!-- Step 2: Details -->
+    <div v-if="currentStep === 1" class="step-content">
+      <form @submit.prevent="saveTraining" class="training-form">
+        <div class="form-group">
+          <label for="name">Titel*</label>
+          <InputText
+              id="name"
+              v-model="trainingDetails.name"
+              required
+              class="w-full"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="date">Datum*</label>
+          <Calendar
+              id="date"
+              v-model="trainingDetails.date"
+              required
+              class="w-full"
+              dateFormat="dd.mm.yy"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="description">Beschreibung</label>
+          <Textarea
+              id="description"
+              v-model="trainingDetails.description"
+              rows="5"
+              class="w-full"
+              autoResize
+          />
+        </div>
+      </form>
     </div>
 
     <!-- Navigation -->
@@ -110,12 +145,15 @@
 </template>
 
 <script setup>
+import Textarea from 'primevue/textarea'
 import draggable from 'vuedraggable'
 import { ref, computed } from 'vue'
 import Steps from 'primevue/steps'
 import Button from 'primevue/button'
 import Panel from 'primevue/panel'
 import FilterSection from '~/components/filters/FilterSection.vue'
+import InputText from 'primevue/inputtext'
+import Calendar from 'primevue/calendar'
 
 // Wizard Steps
 const steps = [
@@ -136,7 +174,11 @@ const activeFilters = ref({
 const { data: exercisesData } = await useFetch(
     'https://trainingsplaner-strapi.onrender.com/api/exercises?populate[categories][populate]=*&populate[focusareas][populate]=*'
 )
-
+const trainingDetails = ref({
+  name: '',
+  date: new Date(),
+  description: ''
+})
 // Gefilterte Übungen
 
 const filteredExercises = computed(() => {
@@ -189,8 +231,9 @@ const canProceed = computed(() => {
 })
 
 const canSave = computed(() => {
-  // TODO: Validierung für Schritt 2
-  return true
+  return trainingDetails.value.name &&
+      trainingDetails.value.date &&
+      selectedExercises.value.length > 0
 })
 
 // Event Handler
@@ -215,11 +258,44 @@ const removeExercise = (exerciseId) => {
 }
 
 const saveTraining = async () => {
-  // TODO: Implementierung des Speicherns
+  try {
+    const training = {
+      data: {
+        Name: trainingDetails.value.name,
+        Date: trainingDetails.value.date,
+        Description: trainingDetails.value.description,
+        exercises: selectedExercises.value.map(ex => ex.id),
+        training_status: 'draft'
+      }
+    }
+
+    const response = await useFetch('https://trainingsplaner-strapi.onrender.com/api/trainings', {
+      method: 'POST',
+      body: training
+    })
+
+    if (response) {
+      // Erfolgsmeldung
+      navigateTo('/trainings')
+    }
+  } catch (error) {
+    console.error('Fehler beim Speichern:', error)
+    // Fehlermeldung anzeigen
+  }
 }
 </script>
 
 <style scoped>
+
+
+.wizard-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  color: var(--surface-0);
+  min-height: calc(100vh - 80px); /* Abzüglich Header-Höhe */
+}
+
 .wizard-title {
   color: var(--primary-color);
   font-size: 1.75rem;
@@ -227,63 +303,31 @@ const saveTraining = async () => {
   margin-bottom: 2rem;
 }
 
-
-
-.wizard-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 1.5rem;
-  background: var(--surface-900);
-  color: var(--surface-0);
-}
-
 /* Steps Styling */
 :deep(.p-steps) {
-  background: var(--surface-900);
+  background: var(--surface-0);
   margin-bottom: 2rem;
 }
 
 :deep(.p-steps .p-steps-item .p-menuitem-link) {
-  background: var(--surface-900);
-  color: var(--surface-0);
-}
-
-/* Content Background */
-.exercise-select-card {
-  background: var(--surface-800);
-  color: var(--surface-0);
-}
-
-.exercise-select-card:hover {
-  background: var(--surface-700);
-}
-
-/* Rest der bestehenden Styles mit Anpassung der Farben... */
-
-.empty-selection {
-  color: var(--surface-200);
-}
-
-.selected-exercise {
-  background: var(--surface-800);
-}
-
-
-:deep(.p-steps .p-steps-item .p-menuitem-link) {
-  background: transparent;
+  background: var(--surface-0);
 }
 
 :deep(.p-steps .p-steps-item.p-highlight .p-steps-number) {
   background: var(--primary-color);
+  color: var(--surface-0);
 }
 
 /* Content Layout */
+
+
 .step-content {
   background: var(--surface-900);
   border-radius: var(--border-radius);
   padding: 1.5rem;
   margin-bottom: 2rem;
 }
+
 
 .exercises-selection {
   display: flex;
@@ -296,7 +340,7 @@ const saveTraining = async () => {
 
 .selected-exercises {
   flex: 1;
-  background: var(--surface-800);
+  background: var(--surface-900);
   border-radius: var(--border-radius);
   padding: 1rem;
   min-height: 400px;
@@ -309,7 +353,38 @@ const saveTraining = async () => {
   margin-top: 1rem;
 }
 
-/* Selected Exercises Header */
+/* Exercise Card Styling */
+.exercise-select-card {
+  background: var(--surface-900);
+  border-radius: var(--border-radius);
+  padding: 1rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px solid var(--surface-700);
+}
+
+.exercise-select-card:hover {
+  background: var(--surface-700);
+  transform: translateY(-2px);
+}
+
+.time-badge {
+  background: var(--primary-color);
+  color: var(--surface-0);
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+  font-size: 0.875rem;
+}
+
+.category-badge {
+  background: var(--surface-700);
+  color: var(--surface-0);
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+  font-size: 0.875rem;
+}
+
+/* Selected Exercises Styling */
 .selected-exercises h3 {
   color: var(--surface-0);
   font-size: 1.2rem;
@@ -324,99 +399,6 @@ const saveTraining = async () => {
 .time-info {
   font-size: 0.9rem;
   color: var(--surface-400);
-}
-
-/* Navigation */
-.wizard-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 1rem;
-  margin-top: 2rem;
-}
-
-/* Responsive Design */
-@media (max-width: 768px) {
-  .exercises-selection {
-    flex-direction: column;
-  }
-
-  .selected-exercises {
-    min-height: 200px;
-  }
-}
-
-/* Panel Overrides */
-:deep(.p-panel) {
-  background: transparent;
-  margin-bottom: 1rem;
-}
-
-:deep(.p-panel .p-panel-header) {
-  background: var(--surface-800);
-  color: var(--surface-0);
-}
-
-:deep(.p-panel .p-panel-content) {
-  background: var(--surface-800);
-  padding: 1rem;
-}
-.exercise-select-card {
-  background: var(--surface-800);
-  border-radius: var(--border-radius);
-  padding: 1rem;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.exercise-select-card:hover {
-  background: var(--surface-700);
-  transform: translateY(-2px);
-}
-
-.exercise-select-card .card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.75rem;
-}
-
-.card-title {
-  font-weight: 600;
-  color: var(--surface-0);
-}
-
-.time-badge {
-  background: var(--primary-color);
-  color: var(--surface-0);
-  padding: 0.25rem 0.5rem;
-  border-radius: 1rem;
-  font-size: 0.8rem;
-}
-
-.card-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.category-tag,
-.focus-tag {
-  font-size: 0.8rem;
-  padding: 0.2rem 0.5rem;
-  border-radius: 0.75rem;
-}
-
-.category-tag {
-  background: var(--surface-200);
-  color: var(--surface-900);
-}
-
-.focus-tag {
-  background: var(--blue-100);
-  color: var(--blue-900);
-}
-.time-warning {
-  color: var(--red-500);
 }
 
 .empty-selection {
@@ -436,7 +418,7 @@ const saveTraining = async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: var(--surface-900);
+  background: var(--surface-800);
   padding: 0.75rem;
   border-radius: var(--border-radius);
   gap: 1rem;
@@ -462,29 +444,84 @@ const saveTraining = async () => {
   font-weight: 600;
 }
 
-.exercise-details {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+.handle {
+  cursor: move;
+  color: var(--surface-400);
 }
 
-.exercise-name {
+/* Form Styling */
+.training-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.form-group label {
   color: var(--surface-0);
   font-weight: 500;
 }
 
-.exercise-time {
-  color: var(--surface-400);
-  font-size: 0.9rem;
+:deep(.p-inputtext),
+:deep(.p-calendar),
+:deep(.p-textarea) {
+  background: var(--surface-900) !important;
+  border-color: var(--surface-700) !important;
+  color: var(--surface-0) !important;
 }
 
-:deep(.p-button.p-button-text) {
-  padding: 0;
-  width: 2rem;
-  height: 2rem;
-}
-
-:deep(.p-button.p-button-text:hover) {
+:deep(.p-calendar .p-datepicker) {
   background: var(--surface-800);
+  border-color: var(--surface-700);
+}
+
+/* Navigation */
+.wizard-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+/* Filter Panel Overrides */
+:deep(.p-panel) {
+  background: var(--surface-800);
+  margin-bottom: 1rem;
+}
+
+:deep(.p-panel .p-panel-header) {
+  background: var(--surface-900);
+  color: var(--surface-0);
+  border-color: var(--surface-700);
+}
+
+:deep(.p-panel .p-panel-content) {
+  background: var(--surface-800);
+  border-color: var(--surface-700);
+  padding: 1rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .exercises-selection {
+    flex-direction: column;
+  }
+
+  .selected-exercises {
+    min-height: 200px;
+  }
+
+  .wizard-actions {
+    flex-direction: column;
+  }
+
+  .wizard-actions .p-button {
+    width: 100%;
+  }
 }
 </style>
