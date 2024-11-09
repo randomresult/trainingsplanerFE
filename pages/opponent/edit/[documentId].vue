@@ -77,6 +77,30 @@
             </div>
 
 
+            <div class="field col-span-2">
+              <label for="image">Bild</label>
+              <div class="image-upload-container">
+                <img
+                    v-if="selectedImagePreview || currentImage"
+                    :src="selectedImagePreview || currentImage"
+                    class="preview-image"
+                    alt="Preview"
+                />
+                <FileUpload
+                    mode="basic"
+                    :auto="true"
+                    :maxFileSize="1000000"
+                    @upload="onUpload"
+                    :customUpload="true"
+                    @select="onSelect"
+                    accept="image/*"
+                    :showCancelButton="false"
+                    chooseLabel="Bild auswählen"
+                />
+              </div>
+            </div>
+
+
           </div>
 
           <div class="button-section">
@@ -102,7 +126,7 @@ import Card from 'primevue/card'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Dropdown from 'primevue/dropdown'
-import Toast from 'primevue/toast'
+import FileUpload from 'primevue/fileupload'
 import RichTextEditor from '~/components/RichTextEditor.client.vue'
 
 const router = useRouter()
@@ -111,14 +135,6 @@ const toast = useToast()
 const saving = ref(false)
 const API_URL = 'https://trainingsplaner-strapi.onrender.com'
 
-
-const editorModules = {
-  toolbar: [
-    ['bold', 'italic', 'underline'],
-    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-    ['clean']
-  ]
-}
 // Form state
 const form = ref({
   Name: '',
@@ -127,8 +143,14 @@ const form = ref({
   Forehandrubber: null,
   Backhandrubber: null,
   LinkMyTischtennis: '',
-  Note: ''
+  Note: '',
+  Image: null
 })
+
+// Image handling
+const selectedFile = ref(null)
+const currentImage = ref(null)
+const selectedImagePreview = ref(null)
 
 // Compute isEdit before using it in template
 const isEdit = computed(() => route.params.documentId !== undefined)
@@ -150,13 +172,58 @@ const playstyleOptions = [
 
 const rubberOptions = ['Normal', 'Short Pips', 'Long Pips']
 
+const onSelect = (event) => {
+  selectedFile.value = event.files[0]
+
+  // Create preview for selected file
+  if (selectedFile.value) {
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      selectedImagePreview.value = e.target.result
+      currentImage.value = null  // Reset current image when new file is selected
+    }
+    reader.readAsDataURL(selectedFile.value)
+  }
+}
+
+const onUpload = () => {
+  console.log('Upload handled by saveOpponent')
+}
+
+const uploadImage = async () => {
+  if (!selectedFile.value) return null
+
+  const formData = new FormData()
+  formData.append('files', selectedFile.value)
+
+  try {
+    const uploadResponse = await fetch(`${API_URL}/api/upload`, {
+      method: 'POST',
+      body: formData
+    })
+    const uploadResult = await uploadResponse.json()
+    return uploadResult[0].id
+  } catch (error) {
+    console.error('Fehler beim Bildupload:', error)
+    return null
+  }
+}
+
 // Fetch existing opponent data if editing
 const fetchOpponent = async () => {
   if (!isEdit.value) return
   try {
-    const response = await fetch(`${API_URL}/api/opponents/${route.params.documentId}`)
+    const response = await fetch(`${API_URL}/api/opponents/${route.params.documentId}?populate=*`)
     const result = await response.json()
     Object.assign(form.value, result.data)
+
+    // Set current image if exists
+    if (result.data.Image?.url) {
+      currentImage.value = result.data.Image.url.startsWith('/')
+          ? `${API_URL}${result.data.Image.url}`
+          : result.data.Image.url
+      selectedImagePreview.value = currentImage.value
+    }
   } catch (error) {
     console.error('Error fetching opponent:', error)
     toast.add({
@@ -172,6 +239,11 @@ const fetchOpponent = async () => {
 const saveOpponent = async () => {
   saving.value = true
   try {
+    let imageId = null
+    if (selectedFile.value) {
+      imageId = await uploadImage()
+    }
+
     const url = isEdit.value
         ? `${API_URL}/api/opponents/${route.params.documentId}`
         : `${API_URL}/api/opponents`
@@ -186,7 +258,8 @@ const saveOpponent = async () => {
         Forehandrubber: form.value.Forehandrubber,
         Backhandrubber: form.value.Backhandrubber,
         LinkMyTischtennis: form.value.LinkMyTischtennis,
-        Note: form.value.Note
+        Note: form.value.Note,
+        Image: imageId || form.value.Image?.id // Keep old image if no new one was uploaded
       }
     }
 

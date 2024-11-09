@@ -76,19 +76,30 @@
               </ClientOnly>
             </div>
 
-            <div class="field">
+            <div class="field col-span-2">
               <label for="image">Bild</label>
-              <FileUpload
-                  mode="basic"
-                  :auto="true"
-                  :maxFileSize="1000000"
-                  @upload="onUpload"
-                  :customUpload="true"
-                  @select="onSelect"
-                  accept="image/*"
-                  :showCancelButton="false"
-              />
+              <div class="image-upload-container">
+                <img
+                    v-if="selectedImagePreview || currentImage"
+                    :src="selectedImagePreview || currentImage"
+                    class="preview-image"
+                    alt="Preview"
+                />
+                <FileUpload
+                    mode="basic"
+                    :auto="true"
+                    :maxFileSize="1000000"
+                    @upload="onUpload"
+                    :customUpload="true"
+                    @select="onSelect"
+                    accept="image/*"
+                    :showCancelButton="false"
+                    chooseLabel="Bild auswählen"
+                />
+              </div>
             </div>
+
+
           </div>
 
           <div class="button-section">
@@ -117,6 +128,8 @@ import Dropdown from 'primevue/dropdown'
 import FileUpload from 'primevue/fileupload'
 import RichTextEditor from '~/components/RichTextEditor.client.vue'
 
+
+
 const router = useRouter()
 const toast = useToast()
 const API_URL = 'https://trainingsplaner-strapi.onrender.com'
@@ -136,6 +149,9 @@ const form = ref({
 
 const selectedFile = ref(null)
 
+
+const currentImage = ref(null)
+const selectedImagePreview = ref(null)
 // Options für Dropdowns
 const playstyleOptions = [
   'Defensive',
@@ -155,6 +171,16 @@ const rubberOptions = ['Normal', 'Short Pips', 'Long Pips']
 
 const onSelect = (event) => {
   selectedFile.value = event.files[0]
+
+  // Create preview for selected file
+  if (selectedFile.value) {
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      selectedImagePreview.value = e.target.result
+      currentImage.value = null  // Reset current image when new file is selected
+    }
+    reader.readAsDataURL(selectedFile.value)
+  }
 }
 
 const onUpload = () => {
@@ -169,24 +195,49 @@ const uploadImage = async () => {
   formData.append('files', selectedFile.value)
 
   try {
-    const uploadResponse = await fetch(`${API_URL}/api/upload/opponents/portraits/`, {
+    // Korrekter Strapi v5 Upload-Endpunkt
+    const uploadResponse = await fetch(`${API_URL}/api/upload`, {
       method: 'POST',
-      body: formData
+      body: formData,
+      headers: {
+        // Keine Content-Type Header bei FormData
+      }
     })
+
+    if (!uploadResponse.ok) {
+      const errorText = await uploadResponse.text()
+      console.error('Upload Response:', errorText)
+      throw new Error(`Upload fehlgeschlagen: ${uploadResponse.status}`)
+    }
+
     const uploadResult = await uploadResponse.json()
+    console.log('Upload Result:', uploadResult)
+
+    if (!uploadResult[0]?.id) {
+      throw new Error('Keine Image ID erhalten')
+    }
+
     return uploadResult[0].id
   } catch (error) {
     console.error('Fehler beim Bildupload:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Bildupload fehlgeschlagen',
+      life: 3000
+    })
     return null
   }
 }
-
 const createOpponent = async () => {
   saving.value = true
   try {
     let imageId = null
     if (selectedFile.value) {
       imageId = await uploadImage()
+      if (!imageId) {
+        throw new Error('Fehler beim Bildupload')
+      }
     }
 
     const requestData = {
@@ -198,7 +249,7 @@ const createOpponent = async () => {
         Backhandrubber: form.value.Backhandrubber,
         LinkMyTischtennis: form.value.LinkMyTischtennis,
         Note: form.value.Note,
-        Image: imageId
+        Image: imageId   // Hier wird die ID vom erfolgreichen Upload verwendet
       }
     }
 
@@ -240,6 +291,8 @@ const createOpponent = async () => {
     saving.value = false
   }
 }
+
+
 </script>
 
 <style scoped>
@@ -377,5 +430,20 @@ const createOpponent = async () => {
   border-bottom-right-radius: 6px;
   background: var(--surface-900);
   color: var(--surface-0);
+}
+
+
+.image-upload-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.preview-image {
+  width: 200px;
+  height: 200px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 2px solid var(--surface-700);
 }
 </style>
