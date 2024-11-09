@@ -9,10 +9,11 @@ export default defineNuxtConfig({
     '~/plugins/primevue.js'
   ],
   build: {
-    transpile: ['primevue']
+    transpile: ['primevue', 'quill']
   },
   primevue: {
       components: {
+        Editor: true,
         Toast: true,
         ConfirmDialog: true
       }

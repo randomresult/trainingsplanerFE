@@ -71,13 +71,12 @@
 
             <div class="field col-span-2">
               <label for="note">Notizen</label>
-              <textarea
-                  v-model="form.Note"
-                  class="w-full"
-                  rows="6"
-                  placeholder="Notizen zum Gegner..."
-              ></textarea>
+              <ClientOnly>
+                <RichTextEditor v-model="form.Note" />
+              </ClientOnly>
             </div>
+
+
           </div>
 
           <div class="button-section">
@@ -93,16 +92,6 @@
       </Card>
     </form>
   </div>
-
-  <ConfirmDialog>
-    <template #message="slotProps">
-      <div class="delete-confirm">
-        <i class="pi pi-exclamation-triangle mr-3" style="font-size: 2rem" />
-        <span>Möchtest du <b>{{ opponentToDelete?.Name }}</b> wirklich löschen?</span>
-      </div>
-    </template>
-  </ConfirmDialog>
-
 </template>
 
 <script setup>
@@ -114,6 +103,7 @@ import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Dropdown from 'primevue/dropdown'
 import Toast from 'primevue/toast'
+import RichTextEditor from '~/components/RichTextEditor.client.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -121,6 +111,14 @@ const toast = useToast()
 const saving = ref(false)
 const API_URL = 'https://trainingsplaner-strapi.onrender.com'
 
+
+const editorModules = {
+  toolbar: [
+    ['bold', 'italic', 'underline'],
+    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+    ['clean']
+  ]
+}
 // Form state
 const form = ref({
   Name: '',
@@ -171,8 +169,6 @@ const fetchOpponent = async () => {
 }
 
 // Save or update opponent
-
-
 const saveOpponent = async () => {
   saving.value = true
   try {
@@ -315,12 +311,128 @@ onMounted(() => {
   color: var(--surface-0);
 }
 
-:deep(.p-editor-container) {
-  background: var(--surface-900);
-  border-color: var(--surface-700);
+:deep(.ck-editor__editable_inline) {
+  min-height: 200px;
+  background: var(--surface-900) !important;
+  color: var(--surface-0) !important;
 }
 
-:deep(.p-editor-content) {
+:deep(.ck-toolbar) {
+  background: var(--surface-800) !important;
+  border-color: var(--surface-700) !important;
+}
+
+:deep(.ck-button) {
+  color: var(--surface-0) !important;
+}
+
+:deep(.ck-button.ck-on) {
+  background: var(--primary-700) !important;
+  color: var(--surface-0) !important;
+}
+
+:deep(.ck-content) {
+  border-color: var(--surface-700) !important;
+}
+
+:deep(.editor) {
+  width: 100%;
+}
+
+
+:deep(.editor-dark) {
+  background: var(--surface-900);
+}
+
+:deep(.p-editor-container) {
+  .p-editor-toolbar {
+    background: var(--surface-800);
+    border-color: var(--surface-700);
+  }
+
+  .p-editor-content {
+    background: var(--surface-900);
+    color: var(--surface-0);
+    border-color: var(--surface-700);
+  }
+
+  .ql-toolbar.ql-snow {
+    border-color: var(--surface-700);
+
+    .ql-stroke {
+      stroke: var(--surface-0);
+    }
+
+    .ql-fill {
+      fill: var(--surface-0);
+    }
+
+    .ql-picker {
+      color: var(--surface-0);
+    }
+  }
+
+  .ql-snow.ql-toolbar button:hover,
+  .ql-snow .ql-toolbar button:hover {
+    color: var(--primary-400);
+
+    .ql-stroke {
+      stroke: var(--primary-400);
+    }
+
+    .ql-fill {
+      fill: var(--primary-400);
+    }
+  }
+
+  .ql-editor {
+    color: var(--surface-0);
+
+    &.ql-blank::before {
+      color: var(--surface-400);
+    }
+  }
+}
+
+:deep(.ql-toolbar) {
+  background: var(--surface-800);
+  border-color: var(--surface-700) !important;
+}
+
+:deep(.ql-container) {
+  background: var(--surface-900);
+  border-color: var(--surface-700) !important;
+}
+
+:deep(.ql-editor) {
   color: var(--surface-0);
+  min-height: 200px;
+}
+
+:deep(.ql-snow.ql-toolbar button) {
+  color: var(--surface-0);
+}
+
+:deep(.ql-snow .ql-stroke) {
+  stroke: var(--surface-0);
+}
+
+:deep(.ql-snow .ql-fill) {
+  fill: var(--surface-0);
+}
+
+:deep(.ql-snow.ql-toolbar button:hover),
+:deep(.ql-snow .ql-toolbar button:hover) {
+  color: var(--primary-400);
+}
+
+:deep(.ql-snow.ql-toolbar button:hover .ql-stroke),
+:deep(.ql-snow .ql-toolbar button:hover .ql-stroke) {
+  stroke: var(--primary-400);
+}
+
+:deep(.ql-snow.ql-toolbar button:hover .ql-fill),
+:deep(.ql-snow .ql-toolbar button:hover .ql-fill) {
+  fill: var(--primary-400);
 }
 </style>
