@@ -52,6 +52,7 @@ import Toast from 'primevue/toast';
 import Card from 'primevue/card';
 import Password from 'primevue/password';
 import Button from 'primevue/button';
+import 'primeicons/primeicons.css'
 
 const password = ref('');
 const errorMessage = ref('');

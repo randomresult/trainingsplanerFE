@@ -2,30 +2,55 @@
   <div class="editor-wrapper">
     <div v-if="editor" class="editor-toolbar">
       <Button
-          icon="pi pi-bold"
-          @click="editor.chain().focus().toggleBold().run()"
+          class="p-button-text"
           :class="{ 'is-active': editor.isActive('bold') }"
-          class="p-button-text"
-      />
+          @click="editor.chain().focus().toggleBold().run()"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path>
+          <path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path>
+        </svg>
+      </Button>
       <Button
-          icon="pi pi-italic"
-          @click="editor.chain().focus().toggleItalic().run()"
-          :class="{ 'is-active': editor.isActive('italic') }"
           class="p-button-text"
-      />
+          :class="{ 'is-active': editor.isActive('italic') }"
+          @click="editor.chain().focus().toggleItalic().run()"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <line x1="19" y1="4" x2="10" y2="4"></line>
+          <line x1="14" y1="20" x2="5" y2="20"></line>
+          <line x1="15" y1="4" x2="9" y2="20"></line>
+        </svg>
+      </Button>
       <div class="divider"></div>
       <Button
-          icon="pi pi-list"
-          @click="editor.chain().focus().toggleBulletList().run()"
+          class="p-button-text"
           :class="{ 'is-active': editor.isActive('bulletList') }"
-          class="p-button-text"
-      />
+          @click="editor.chain().focus().toggleBulletList().run()"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <line x1="3" y1="6" x2="3.01" y2="6"></line>
+          <line x1="3" y1="12" x2="3.01" y2="12"></line>
+          <line x1="3" y1="18" x2="3.01" y2="18"></line>
+        </svg>
+      </Button>
       <Button
-          icon="pi pi-list-ol"
-          @click="editor.chain().focus().toggleOrderedList().run()"
-          :class="{ 'is-active': editor.isActive('orderedList') }"
           class="p-button-text"
-      />
+          :class="{ 'is-active': editor.isActive('orderedList') }"
+          @click="editor.chain().focus().toggleOrderedList().run()"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <line x1="10" y1="6" x2="21" y2="6"></line>
+          <line x1="10" y1="12" x2="21" y2="12"></line>
+          <line x1="10" y1="18" x2="21" y2="18"></line>
+          <path d="M4 6h1v4"></path>
+          <path d="M4 10h2"></path>
+          <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path>
+        </svg>
+      </Button>
     </div>
     <editor-content v-if="editor" :editor="editor" class="rich-editor" />
   </div>
@@ -70,11 +95,19 @@ onBeforeUnmount(() => {
 })
 </script>
 
+
 <style scoped>
+
+:deep(.pi) {
+   font-family: 'PrimeIcons' !important;
+   /* andere Styling-Eigenschaften */
+}
+/* Base Editor Styles */
 .editor-wrapper {
   width: 100%;
 }
 
+/* Toolbar Styles */
 .editor-toolbar {
   display: flex;
   padding: 0.5rem;
@@ -82,7 +115,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--surface-700);
   border-top-left-radius: 6px;
   border-top-right-radius: 6px;
-  gap: 0.5rem;
+  gap: 0.25rem;
 }
 
 .divider {
@@ -91,6 +124,7 @@ onBeforeUnmount(() => {
   margin: 0 0.5rem;
 }
 
+/* Editor Content Styles */
 .rich-editor {
   border: 1px solid var(--surface-700);
   border-top: none;
@@ -100,24 +134,44 @@ onBeforeUnmount(() => {
   color: var(--surface-0);
 }
 
+/* Button Styles */
 :deep(.p-button.p-button-text) {
+  background: var(--surface-700);
+  border: 1px solid var(--surface-600);
   color: var(--surface-0);
+  margin: 2px;
   padding: 0.5rem;
 }
 
 :deep(.p-button.p-button-text:hover) {
-  background: var(--surface-700);
+  background: var(--surface-600);
 }
 
 :deep(.p-button.p-button-text.is-active) {
-  background: var(--primary-700);
+  background: var(--primary-600);
   color: var(--surface-0);
 }
 
+/* Icon Styles */
+:deep(.pi) {
+  color: var(--surface-0) !important;
+  font-size: 1.1rem !important;
+  font-weight: normal !important;
+  font-family: 'PrimeIcons' !important;
+}
+
+/* ProseMirror Styles */
 :deep(.ProseMirror) {
   padding: 1rem;
   min-height: 200px;
   outline: none;
+  background: var(--surface-900);
+  color: var(--surface-0);
+}
+
+:deep(.ProseMirror:focus) {
+  outline: none;
+  border-color: var(--primary-400);
 }
 
 :deep(.ProseMirror p) {
@@ -144,14 +198,4 @@ onBeforeUnmount(() => {
   font-style: italic;
 }
 
-/* Dark theme Anpassungen */
-:deep(.ProseMirror) {
-  background: var(--surface-900);
-  color: var(--surface-0);
-}
-
-:deep(.ProseMirror:focus) {
-  outline: none;
-  border-color: var(--primary-400);
-}
 </style>
