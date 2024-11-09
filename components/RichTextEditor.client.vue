@@ -1,31 +1,31 @@
 <template>
   <div class="editor-wrapper">
     <div v-if="editor" class="editor-toolbar">
-      <button
+      <Button
+          icon="pi pi-bold"
           @click="editor.chain().focus().toggleBold().run()"
           :class="{ 'is-active': editor.isActive('bold') }"
-      >
-        <i class="pi pi-bold"></i>
-      </button>
-      <button
+          class="p-button-text"
+      />
+      <Button
+          icon="pi pi-italic"
           @click="editor.chain().focus().toggleItalic().run()"
           :class="{ 'is-active': editor.isActive('italic') }"
-      >
-        <i class="pi pi-italic"></i>
-      </button>
+          class="p-button-text"
+      />
       <div class="divider"></div>
-      <button
+      <Button
+          icon="pi pi-list"
           @click="editor.chain().focus().toggleBulletList().run()"
           :class="{ 'is-active': editor.isActive('bulletList') }"
-      >
-        <i class="pi pi-list"></i>
-      </button>
-      <button
+          class="p-button-text"
+      />
+      <Button
+          icon="pi pi-list-ol"
           @click="editor.chain().focus().toggleOrderedList().run()"
           :class="{ 'is-active': editor.isActive('orderedList') }"
-      >
-        <i class="pi pi-list-ol"></i>
-      </button>
+          class="p-button-text"
+      />
     </div>
     <editor-content v-if="editor" :editor="editor" class="rich-editor" />
   </div>
@@ -35,6 +35,7 @@
 import { useEditor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import { watch, onBeforeUnmount } from 'vue'
+import Button from 'primevue/button'
 
 const props = defineProps({
   modelValue: {
@@ -84,28 +85,6 @@ onBeforeUnmount(() => {
   gap: 0.5rem;
 }
 
-.editor-toolbar button {
-  width: 2rem;
-  height: 2rem;
-  border: none;
-  background: transparent;
-  color: var(--surface-0);
-  border-radius: 4px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.editor-toolbar button:hover {
-  background: var(--surface-700);
-}
-
-.editor-toolbar button.is-active {
-  background: var(--primary-700);
-  color: var(--surface-0);
-}
-
 .divider {
   width: 1px;
   background: var(--surface-700);
@@ -118,6 +97,20 @@ onBeforeUnmount(() => {
   border-bottom-left-radius: 6px;
   border-bottom-right-radius: 6px;
   background: var(--surface-900);
+  color: var(--surface-0);
+}
+
+:deep(.p-button.p-button-text) {
+  color: var(--surface-0);
+  padding: 0.5rem;
+}
+
+:deep(.p-button.p-button-text:hover) {
+  background: var(--surface-700);
+}
+
+:deep(.p-button.p-button-text.is-active) {
+  background: var(--primary-700);
   color: var(--surface-0);
 }
 
@@ -149,5 +142,16 @@ onBeforeUnmount(() => {
 
 :deep(.ProseMirror em) {
   font-style: italic;
+}
+
+/* Dark theme Anpassungen */
+:deep(.ProseMirror) {
+  background: var(--surface-900);
+  color: var(--surface-0);
+}
+
+:deep(.ProseMirror:focus) {
+  outline: none;
+  border-color: var(--primary-400);
 }
 </style>

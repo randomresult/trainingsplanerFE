@@ -3,7 +3,15 @@
     <Toast position="top-right" />
     <ConfirmDialog />
     <h1 class="page-title">Gegner</h1>
-
+    <!-- Neue Button-Container Sektion -->
+    <div class="header-section">
+      <Button
+          icon="pi pi-plus"
+          label="Neuer Gegner"
+          class="p-button-primary"
+          @click="navigateToCreate"
+      />
+    </div>
     <!-- Suchbereich -->
     <div class="search-container">
       <span class="p-input-icon-left search-field">
@@ -96,6 +104,10 @@ const navigateToPlayer = (documentId) => {
 
 const navigateToEdit = (documentId) => {
   router.push(`/opponent/edit/${documentId}`)
+}
+
+const navigateToCreate = () => {
+  router.push('/opponent/create')
 }
 
 // Delete functions
