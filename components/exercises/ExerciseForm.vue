@@ -34,12 +34,9 @@
           <!-- Description Field -->
           <div class="form-field">
             <label for="description" class="field-label">Beschreibung</label>
-            <Textarea
-                id="description"
-                v-model="formData.Description"
-                autoResize
-                rows="5"
-            />
+            <ClientOnly>
+              <RichTextEditor v-model="formData.Description" />
+            </ClientOnly>
           </div>
 
           <!-- Minutes Field -->
@@ -178,12 +175,12 @@
                     <label :for="'step-description-' + index" class="field-label">
                       Beschreibung
                     </label>
-                    <Textarea
-                        :id="'step-description-' + index"
-                        v-model="step.Description"
-                        autoResize
-                        rows="3"
-                    />
+                    <ClientOnly>
+                      <RichTextEditor
+                          :id="'step-description-' + index"
+                          v-model="step.Description"
+                      />
+                    </ClientOnly>
                   </div>
                 </div>
               </div>
@@ -224,6 +221,7 @@ import InputNumber from 'primevue/inputnumber'
 import Textarea from 'primevue/textarea'
 import MultiSelect from 'primevue/multiselect'
 import ProgressSpinner from 'primevue/progressspinner'
+import RichTextEditor from '~/components/RichTextEditor.client.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -753,5 +751,30 @@ onMounted(async () => {
 :deep(.p-multiselect-item.p-highlight) {
   background: var(--primary-500);
   color: var(--primary-color-text);
+}
+
+/* Rich Text Editor in Steps */
+.step-content :deep(.editor-wrapper) {
+  width: 100%;
+}
+
+.step-content :deep(.editor-toolbar) {
+  display: flex;
+  padding: 0.5rem;
+  background: var(--surface-800);
+  border: 1px solid var(--surface-700);
+  border-top-left-radius: 6px;
+  border-top-right-radius: 6px;
+  gap: 0.5rem;
+}
+
+.step-content :deep(.rich-editor) {
+  border: 1px solid var(--surface-700);
+  border-top: none;
+  border-bottom-left-radius: 6px;
+  border-bottom-right-radius: 6px;
+  background: var(--surface-900);
+  color: var(--surface-0);
+  min-height: 150px;  /* Angepasste Höhe für die Schritte */
 }
 </style>
