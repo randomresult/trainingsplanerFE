@@ -1,11 +1,19 @@
 <template>
   <div class="image-upload-container">
-    <img 
-      v-if="previewUrl" 
-      :src="previewUrl" 
-      alt="Vorschau" 
-      class="preview-image"
-    />
+    <div v-if="previewUrl" class="preview-container">
+      <img 
+        :src="previewUrl" 
+        alt="Vorschau" 
+        class="preview-image"
+      />
+      <Button 
+        icon="pi pi-trash" 
+        severity="danger" 
+        @click="deleteImage" 
+        class="delete-button"
+        aria-label="Bild löschen"
+      />
+    </div>
     
     <FileUpload
       :url="`${API_URL}/api/upload`"
@@ -30,6 +38,7 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue';
 import FileUpload from 'primevue/fileupload';
+import Button from 'primevue/button';
 
 const props = defineProps({
   modelValue: {
@@ -122,6 +131,27 @@ watch(() => props.modelValue, (newValue) => {
 onMounted(() => {
   loadExistingImage();
 });
+
+const deleteImage = async () => {
+  try {
+    if (props.modelValue) {
+      const imageId = typeof props.modelValue === 'object' ? props.modelValue.id : props.modelValue;
+      const response = await fetch(`${API_URL}/api/upload/files/${imageId}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('Fehler beim Löschen des Bildes');
+      }
+
+      previewUrl.value = null;
+      emit('update:modelValue', null);
+    }
+  } catch (error) {
+    console.error('Error deleting image:', error);
+    emit('upload-error', error);
+  }
+};
 </script>
 
 <style scoped>
@@ -169,5 +199,22 @@ onMounted(() => {
 
 :deep(.p-fileupload-choose) {
   width: 100%;
+}
+
+.preview-container {
+  position: relative;
+  display: inline-block;
+}
+
+.delete-button {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 0.5rem;
+  border-radius: 50%;
+}
+
+:deep(.delete-button .p-button-icon) {
+  font-size: 1rem;
 }
 </style>
