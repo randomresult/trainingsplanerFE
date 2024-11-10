@@ -75,31 +75,17 @@
                 <RichTextEditor v-model="form.Note" />
               </ClientOnly>
             </div>
-
             <div class="field col-span-2">
-              <label for="image">Bild</label>
-              <div class="image-upload-container">
-                <img
-                    v-if="selectedImagePreview || currentImage"
-                    :src="selectedImagePreview || currentImage"
-                    class="preview-image"
-                    alt="Preview"
-                />
-                <FileUpload
-                    mode="basic"
-                    :auto="true"
-                    :maxFileSize="1000000"
-                    @upload="onUpload"
-                    :customUpload="true"
-                    @select="onSelect"
-                    accept="image/*"
-                    :showCancelButton="false"
-                    chooseLabel="Bild auswählen"
-                />
-              </div>
-            </div>
-
-
+            <label for="image">Bild</label>
+            <ClientOnly>
+              <ImageUpload
+                  v-model="form.Image"
+                  upload-path="opponents"
+                  @upload-success="handleImageUpload"
+                  @upload-error="handleImageError"
+              />
+            </ClientOnly>
+          </div>
           </div>
 
           <div class="button-section">
@@ -125,10 +111,8 @@ import Card from 'primevue/card'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Dropdown from 'primevue/dropdown'
-import FileUpload from 'primevue/fileupload'
 import RichTextEditor from '~/components/RichTextEditor.client.vue'
-
-
+import ImageUpload from '~/components/ImageUpload.client.vue'
 
 const router = useRouter()
 const toast = useToast()
@@ -147,11 +131,6 @@ const form = ref({
   Image: null
 })
 
-const selectedFile = ref(null)
-
-
-const currentImage = ref(null)
-const selectedImagePreview = ref(null)
 // Options für Dropdowns
 const playstyleOptions = [
   'Defensive',
@@ -169,77 +148,24 @@ const playstyleOptions = [
 
 const rubberOptions = ['Normal', 'Short Pips', 'Long Pips']
 
-const onSelect = (event) => {
-  selectedFile.value = event.files[0]
-
-  // Create preview for selected file
-  if (selectedFile.value) {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      selectedImagePreview.value = e.target.result
-      currentImage.value = null  // Reset current image when new file is selected
-    }
-    reader.readAsDataURL(selectedFile.value)
-  }
+// Image Upload handlers
+const handleImageUpload = ({ id }) => {
+  form.value.Image = id
 }
 
-const onUpload = () => {
-  // Wird automatisch durch customUpload=true deaktiviert
-  console.log('Upload handled by createOpponent')
+const handleImageError = (error) => {
+  console.error('Image upload failed:', error)
+  toast.add({
+    severity: 'error',
+    summary: 'Fehler',
+    detail: 'Bildupload fehlgeschlagen',
+    life: 3000
+  })
 }
 
-const uploadImage = async () => {
-  if (!selectedFile.value) return null
-
-  const formData = new FormData()
-  formData.append('files', selectedFile.value)
-
-  try {
-    // Korrekter Strapi v5 Upload-Endpunkt
-    const uploadResponse = await fetch(`${API_URL}/api/upload`, {
-      method: 'POST',
-      body: formData,
-      headers: {
-        // Keine Content-Type Header bei FormData
-      }
-    })
-
-    if (!uploadResponse.ok) {
-      const errorText = await uploadResponse.text()
-      console.error('Upload Response:', errorText)
-      throw new Error(`Upload fehlgeschlagen: ${uploadResponse.status}`)
-    }
-
-    const uploadResult = await uploadResponse.json()
-    console.log('Upload Result:', uploadResult)
-
-    if (!uploadResult[0]?.id) {
-      throw new Error('Keine Image ID erhalten')
-    }
-
-    return uploadResult[0].id
-  } catch (error) {
-    console.error('Fehler beim Bildupload:', error)
-    toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Bildupload fehlgeschlagen',
-      life: 3000
-    })
-    return null
-  }
-}
 const createOpponent = async () => {
   saving.value = true
   try {
-    let imageId = null
-    if (selectedFile.value) {
-      imageId = await uploadImage()
-      if (!imageId) {
-        throw new Error('Fehler beim Bildupload')
-      }
-    }
-
     const requestData = {
       data: {
         Name: form.value.Name,
@@ -249,11 +175,9 @@ const createOpponent = async () => {
         Backhandrubber: form.value.Backhandrubber,
         LinkMyTischtennis: form.value.LinkMyTischtennis,
         Note: form.value.Note,
-        Image: imageId   // Hier wird die ID vom erfolgreichen Upload verwendet
+        Image: form.value.Image
       }
     }
-
-    console.log('Request Data:', requestData)
 
     const response = await fetch(`${API_URL}/api/opponents`, {
       method: 'POST',
@@ -268,9 +192,6 @@ const createOpponent = async () => {
       console.error('API Error:', errorData)
       throw new Error(`Fehler beim Erstellen: ${JSON.stringify(errorData)}`)
     }
-
-    const result = await response.json()
-    console.log('Success Response:', result)
 
     toast.add({
       severity: 'success',
@@ -291,8 +212,6 @@ const createOpponent = async () => {
     saving.value = false
   }
 }
-
-
 </script>
 
 <style scoped>

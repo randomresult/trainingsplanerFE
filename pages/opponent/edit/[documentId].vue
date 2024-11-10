@@ -76,31 +76,17 @@
               </ClientOnly>
             </div>
 
-
             <div class="field col-span-2">
               <label for="image">Bild</label>
-              <div class="image-upload-container">
-                <img
-                    v-if="selectedImagePreview || currentImage"
-                    :src="selectedImagePreview || currentImage"
-                    class="preview-image"
-                    alt="Preview"
+              <ClientOnly>
+                <ImageUpload
+                    v-model="form.Image"
+                    upload-path="opponents"
+                    @upload-success="handleImageUpload"
+                    @upload-error="handleImageError"
                 />
-                <FileUpload
-                    mode="basic"
-                    :auto="true"
-                    :maxFileSize="1000000"
-                    @upload="onUpload"
-                    :customUpload="true"
-                    @select="onSelect"
-                    accept="image/*"
-                    :showCancelButton="false"
-                    chooseLabel="Bild auswählen"
-                />
-              </div>
+              </ClientOnly>
             </div>
-
-
           </div>
 
           <div class="button-section">
@@ -126,8 +112,8 @@ import Card from 'primevue/card'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Dropdown from 'primevue/dropdown'
-import FileUpload from 'primevue/fileupload'
 import RichTextEditor from '~/components/RichTextEditor.client.vue'
+import ImageUpload from '~/components/ImageUpload.client.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -146,11 +132,6 @@ const form = ref({
   Note: '',
   Image: null
 })
-
-// Image handling
-const selectedFile = ref(null)
-const currentImage = ref(null)
-const selectedImagePreview = ref(null)
 
 // Compute isEdit before using it in template
 const isEdit = computed(() => route.params.documentId !== undefined)
@@ -172,78 +153,71 @@ const playstyleOptions = [
 
 const rubberOptions = ['Normal', 'Short Pips', 'Long Pips']
 
-const onSelect = (event) => {
-  selectedFile.value = event.files[0]
-
-  // Create preview for selected file
-  if (selectedFile.value) {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      selectedImagePreview.value = e.target.result
-      currentImage.value = null  // Reset current image when new file is selected
-    }
-    reader.readAsDataURL(selectedFile.value)
-  }
+// Image Upload handlers
+const handleImageUpload = ({ id, url }) => {
+  form.value.Image = id
 }
 
-const onUpload = () => {
-  console.log('Upload handled by saveOpponent')
+const handleImageError = (error) => {
+  console.error('Image upload failed:', error)
+  toast.add({
+    severity: 'error',
+    summary: 'Fehler',
+    detail: 'Bildupload fehlgeschlagen',
+    life: 3000
+  })
 }
 
-const uploadImage = async () => {
-  if (!selectedFile.value) return null
-
-  const formData = new FormData()
-  formData.append('files', selectedFile.value)
-
-  try {
-    const uploadResponse = await fetch(`${API_URL}/api/upload`, {
-      method: 'POST',
-      body: formData
-    })
-    const uploadResult = await uploadResponse.json()
-    return uploadResult[0].id
-  } catch (error) {
-    console.error('Fehler beim Bildupload:', error)
-    return null
-  }
-}
-
-// Fetch existing opponent data if editing
 const fetchOpponent = async () => {
   if (!isEdit.value) return
   try {
     const response = await fetch(`${API_URL}/api/opponents/${route.params.documentId}?populate=*`)
     const result = await response.json()
-    Object.assign(form.value, result.data)
+    
+    console.log('Full API Response:', result);
 
-    // Set current image if exists
-    if (result.data.Image?.url) {
-      currentImage.value = result.data.Image.url.startsWith('/')
-          ? `${API_URL}${result.data.Image.url}`
-          : result.data.Image.url
-      selectedImagePreview.value = currentImage.value
+    // Überprüfen Sie, ob result.data existiert
+    if (!result.data) {
+      throw new Error('Keine Daten vom Server erhalten');
     }
+
+    // Die Daten sind direkt in result.data, nicht in attributes
+    const opponentData = result.data;
+    console.log('Opponent Data:', opponentData);
+
+    // Setze die Formularwerte direkt aus den Daten
+    form.value = {
+      Name: opponentData.Name || '',
+      Playhand: opponentData.Playhand || null,
+      Playstyle: opponentData.Playstyle || null,
+      Forehandrubber: opponentData.Forehandrubber || null,
+      Backhandrubber: opponentData.Backhandrubber || null,
+      LinkMyTischtennis: opponentData.LinkMyTischtennis || '',
+      Note: opponentData.Note || '',
+      Image: opponentData.Image?.id || null
+    };
+
+    console.log('Form after setting:', form.value);
+
   } catch (error) {
     console.error('Error fetching opponent:', error)
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Gegner konnte nicht geladen werden',
+      detail: `Gegner konnte nicht geladen werden: ${error.message}`,
       life: 3000
     })
   }
 }
 
+// Fügen Sie einen watch hinzu, um Änderungen am Formular zu überwachen
+watch(form, (newValue) => {
+  console.log('Form changed:', newValue);
+}, { deep: true });
 // Save or update opponent
 const saveOpponent = async () => {
   saving.value = true
   try {
-    let imageId = null
-    if (selectedFile.value) {
-      imageId = await uploadImage()
-    }
-
     const url = isEdit.value
         ? `${API_URL}/api/opponents/${route.params.documentId}`
         : `${API_URL}/api/opponents`
@@ -259,7 +233,7 @@ const saveOpponent = async () => {
         Backhandrubber: form.value.Backhandrubber,
         LinkMyTischtennis: form.value.LinkMyTischtennis,
         Note: form.value.Note,
-        Image: imageId || form.value.Image?.id // Keep old image if no new one was uploaded
+        Image: form.value.Image
       }
     }
 
@@ -384,6 +358,18 @@ onMounted(() => {
   color: var(--surface-0);
 }
 
+:deep(.p-dropdown-panel) {
+  background: var(--surface-900);
+}
+
+:deep(.p-dropdown-item) {
+  color: var(--surface-0);
+}
+
+:deep(.p-dropdown-item:hover) {
+  background: var(--surface-800);
+}
+
 :deep(.ck-editor__editable_inline) {
   min-height: 200px;
   background: var(--surface-900) !important;
@@ -411,7 +397,6 @@ onMounted(() => {
 :deep(.editor) {
   width: 100%;
 }
-
 
 :deep(.editor-dark) {
   background: var(--surface-900);

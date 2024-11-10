@@ -9,8 +9,9 @@ export default defineNuxtConfig({
     '~/plugins/primevue.js'
   ],
   build: {
-    transpile: ['primevue', 'quill']
+    transpile: ['primevue', 'quill  ']
   },
+
   primevue: {
       components: {
         Editor: true,
