@@ -68,6 +68,13 @@
                      class="step-description"
                      v-html="step.Description">
                 </div>
+                <!-- Bildanzeige -->
+                <img v-if="step.Image"
+                     :src="`https://trainingsplaner-strapi.onrender.com${step.Image.formats.medium.url}`"
+                     :alt="step.Name"
+                     class="step-image"
+                     loading="lazy"
+                />
               </div>
             </div>
           </section>
@@ -167,7 +174,8 @@ watch(exerciseData, (newData) => {
       Steps: data.Steps?.map(step => ({
         id: step.id,
         Name: step.Name,
-        Description: step.Description
+        Description: step.Description,
+        Image: step.Image
       })) || [],
       categories: data.categories || [],
       focusareas: data.focusareas || []
@@ -382,5 +390,20 @@ const copyExercise = () => {
   .footer-actions .p-button {
     width: 100%;
   }
+}
+
+.step-image {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+    margin-top: 1rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* Optional: Responsive Bildgrößen */
+@media (max-width: 768px) {
+    .step-image {
+        max-width: 100%;
+    }
 }
 </style>
