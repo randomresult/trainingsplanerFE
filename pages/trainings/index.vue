@@ -245,12 +245,16 @@ const confirmDelete = (training) => {
 
 const deleteTraining = async (training) => {
   try {
-    await fetch(`https://trainingsplaner-strapi.onrender.com/api/trainings/${training.id}`, {
+    const response = await fetch(`https://trainingsplaner-strapi.onrender.com/api/trainings/${training.documentId}`, {
       method: 'DELETE',
     });
-    
-    // Aktualisieren Sie die trainingsData nach dem Löschen
-    trainingsData.value.data = trainingsData.value.data.filter(t => t.id !== training.id);
+
+    if (!response.ok) {
+      throw new Error('Fehler beim Löschen des Trainings');
+    }
+
+    // UI aktualisieren
+    trainingsData.value.data = trainingsData.value.data.filter(t => t.documentId !== training.documentId);
     
   } catch (error) {
     console.error('Fehler beim Löschen:', error);
