@@ -73,6 +73,12 @@
                   aria-label="Training Details"
                   @click="navigateToDetails(training.documentId)"
               />
+              <Button
+                  icon="pi pi-trash"
+                  class="p-button-danger"
+                  aria-label="Training löschen"
+                  @click="confirmDelete(training)"
+              />
             </template>
 
             <!-- Training im Status "in_progress" -->
@@ -133,6 +139,9 @@
         @confirm="onTrainingStarted"
         @cancel="showPlayerSelection = false"
     />
+
+    <!-- Neuer Confirm Dialog -->
+    <ConfirmDialog></ConfirmDialog>
   </div>
 </template>
 
@@ -142,10 +151,14 @@ import PlayerSelectionDialog from './components/PlayerSelectionDialog.vue'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
 import ProgressSpinner from 'primevue/progressspinner'
+import ConfirmDialog from 'primevue/confirmdialog'
+import { useConfirm } from "primevue/useconfirm";
 
 const showPlayerSelection = ref(false)
 const selectedTrainingId = ref(null)
 const selectedDocumentId = ref(null)
+
+const confirm = useConfirm();
 
 // Daten laden mit Error und Loading Status
 const { data: trainingsData, pending, error } = await useFetch('https://trainingsplaner-strapi.onrender.com/api/trainings?populate=*')
@@ -218,6 +231,31 @@ onMounted(() => {
     // Tooltips können hier initialisiert werden, falls nötig
   }
 })
+
+const confirmDelete = (training) => {
+  confirm.require({
+    message: 'Möchten Sie dieses Training wirklich löschen?',
+    header: 'Löschen bestätigen',
+    icon: 'pi pi-exclamation-triangle',
+    acceptLabel: 'Ja, löschen',
+    rejectLabel: 'Abbrechen',
+    accept: () => deleteTraining(training),
+  });
+};
+
+const deleteTraining = async (training) => {
+  try {
+    await fetch(`https://trainingsplaner-strapi.onrender.com/api/trainings/${training.id}`, {
+      method: 'DELETE',
+    });
+    
+    // Aktualisieren Sie die trainingsData nach dem Löschen
+    trainingsData.value.data = trainingsData.value.data.filter(t => t.id !== training.id);
+    
+  } catch (error) {
+    console.error('Fehler beim Löschen:', error);
+  }
+};
 </script>
 
 <style scoped>
