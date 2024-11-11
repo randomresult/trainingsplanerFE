@@ -404,12 +404,15 @@ const loadExercise = async (documentId) => {
         Minutes: exercise.Minutes || 0,
         Hint: exercise.Hint || '',
         Steps: (exercise.Steps || []).map(step => ({
-          id: step.id,
-          documentId: step.id?.toString(),
+          documentId: step.documentId,
           __component: 'irre.step',
           Name: step.Name || '',
           Description: step.Description || '',
-          Image: step.Image
+          Image: step.Image ? {
+            documentId: step.Image.documentId,
+            formats: step.Image.formats,
+            url: step.Image.url
+          } : null
         })),
         categories: (exercise.categories || []).map(cat => ({
           id: cat.id,
@@ -530,31 +533,43 @@ const handleSubmit = async () => {
   if (isSaving.value || !validateForm()) return
 
   isSaving.value = true
-  console.log('Starting save process...', formData.value)
 
   try {
-    // Vereinfachte Payload ohne IDs
+    // Payload vorbereiten
     const payload = {
       data: {
         Name: formData.value.Name,
         Description: formData.value.Description || '',
         Minutes: formData.value.Minutes || 0,
         Hint: formData.value.Hint || '',
-        // Nur die Steps-Daten ohne IDs
-        Steps: formData.value.Steps.map(step => ({
-          __component: 'irre.step',
-          Name: step.Name || '',
-          Description: step.Description || '',
-          Image: step.Image ? step.Image.id : null
-        })),
-        // Nur die documentIds für die Relationen
+        // Steps ohne id wenn neu
+        Steps: formData.value.Steps.map(step => {
+          const stepData = {
+            __component: 'irre.step',
+            Name: step.Name || '',
+            Description: step.Description || ''
+          }
+          
+          // ID nur hinzufügen wenn vorhanden
+          if (step.id) {
+            stepData.id = step.id
+          }
+          
+          // Bild nur hinzufügen wenn vorhanden
+          if (step.Image?.id) {
+            stepData.Image = step.Image.id
+          }
+          
+          return stepData
+        }),
+        // Relationen
         categories: formData.value.categories?.map(cat => cat.documentId) || [],
         focusareas: formData.value.focusareas?.map(focus => focus.documentId) || [],
         playerlevels: formData.value.playerlevels?.map(level => level.documentId) || []
       }
     }
 
-    console.log('Saving payload:', JSON.stringify(payload, null, 2))
+    console.log('Final payload:', JSON.stringify(payload, null, 2))
 
     let url = 'https://trainingsplaner-strapi.onrender.com/api/exercises'
     let method = 'POST'
