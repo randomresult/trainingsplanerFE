@@ -161,26 +161,77 @@
                 </div>
 
                 <div class="step-content">
-                  <div class="form-field">
-                    <label :for="'step-name-' + index" class="field-label">
-                      Schritt-Titel
-                    </label>
-                    <InputText
-                        :id="'step-name-' + index"
-                        v-model="step.Name"
-                    />
+                  <div class="step-main">
+                    <div class="form-field">
+                      <label :for="'step-name-' + index" class="field-label">
+                        Schritt-Titel
+                      </label>
+                      <InputText
+                          :id="'step-name-' + index"
+                          v-model="step.Name"
+                      />
+                    </div>
+
+                    <div class="form-field">
+                      <label :for="'step-description-' + index" class="field-label">
+                        Beschreibung
+                      </label>
+                      <ClientOnly>
+                        <RichTextEditor
+                            :id="'step-description-' + index"
+                            v-model="step.Description"
+                        />
+                      </ClientOnly>
+                    </div>
                   </div>
 
-                  <div class="form-field">
-                    <label :for="'step-description-' + index" class="field-label">
-                      Beschreibung
-                    </label>
-                    <ClientOnly>
-                      <RichTextEditor
-                          :id="'step-description-' + index"
-                          v-model="step.Description"
-                      />
-                    </ClientOnly>
+                  <!-- Neue Bildupload-Sektion -->
+                  <div class="step-image-section">
+                    <label class="field-label">Bild</label>
+                    <div class="image-upload-container">
+                      <!-- Vorschau des vorhandenen Bildes -->
+                      <div v-if="step.Image" class="image-preview">
+                        <img 
+                          :src="`https://trainingsplaner-strapi.onrender.com${step.Image.formats?.thumbnail?.url}`"
+                          :alt="step.Name"
+                          class="preview-image"
+                        />
+                        <Button
+                          type="button"
+                          icon="pi pi-trash"
+                          class="p-button-danger p-button-sm remove-image"
+                          @click="removeStepImage(index)"
+                        />
+                      </div>
+                      
+                      <!-- Upload nur im Edit-Modus und mit existierender Übung -->
+                      <template v-if="isEditMode">
+                        <template v-if="formData.id">
+                          <FileUpload
+                            mode="basic"
+                            :url="`https://trainingsplaner-strapi.onrender.com/api/upload`"
+                            accept="image/*"
+                            :auto="true"
+                            @upload="onStepImageUpload($event, index)"
+                            @error="onUploadError"
+                            :customUpload="true"
+                            @uploader="uploadStepImage($event, index)"
+                            chooseLabel="Bild auswählen"
+                            class="image-upload"
+                          />
+                        </template>
+                        <div v-else class="upload-hint warning">
+                          <i class="pi pi-info-circle" style="margin-right: 0.5rem;" />
+                          Bitte speichern Sie die Übung zuerst, um Bilder hochladen zu können.
+                        </div>
+                      </template>
+                      <template v-else>
+                        <div class="upload-hint info">
+                          <i class="pi pi-info-circle" style="margin-right: 0.5rem;" />
+                          Bilder können nach dem Erstellen der Übung hinzugefügt werden.
+                        </div>
+                      </template>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -193,16 +244,18 @@
         <div class="form-actions">
           <Button
               type="button"
-              label="Abbrechen"
+              label="Schließen"
               icon="pi pi-times"
               class="p-button-text"
               @click="navigateBack"
+              :disabled="isSaving"
           />
           <Button
               type="submit"
               label="Speichern"
               icon="pi pi-check"
-              :loading="saving"
+              :loading="isSaving"
+              :disabled="isSaving"
               @click="handleSubmit"
           />
         </div>
@@ -222,13 +275,14 @@ import Textarea from 'primevue/textarea'
 import MultiSelect from 'primevue/multiselect'
 import ProgressSpinner from 'primevue/progressspinner'
 import RichTextEditor from '~/components/RichTextEditor.client.vue'
+import FileUpload from 'primevue/fileupload'
 
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 
 const loading = ref(false)
-const saving = ref(false)
+const isSaving = ref(false)
 const errors = ref({})
 
 const isEditMode = computed(() => route.path.includes('/edit'))
@@ -236,10 +290,10 @@ const isTemplateMode = computed(() => route.query.template)
 
 // Form Data
 const formData = ref({
-  id: null, // Wichtig für das Update
+  documentId: null,
   Name: '',
   Description: '',
-  Minutes: null,
+  Minutes: 0,
   Hint: '',
   categories: [],
   focusareas: [],
@@ -254,10 +308,21 @@ const playerLevelsOptions = ref([])
 
 // Validierung
 const validateForm = () => {
-  errors.value = {}
+  if (isSaving.value) return false // Verhindert Mehrfachspeicherung
+
+  const errors = {}
 
   if (!formData.value.Name?.trim()) {
-    errors.value.Name = 'Der Name ist erforderlich'
+    errors.Name = 'Name ist erforderlich'
+  }
+
+  if (Object.keys(errors).length > 0) {
+    toast.add({
+      severity: 'error',
+      summary: 'Validierungsfehler',
+      detail: 'Bitte überprüfen Sie Ihre Eingaben',
+      life: 3000
+    })
     return false
   }
 
@@ -317,63 +382,56 @@ const validateForm = () => {
 const loadExercise = async (documentId) => {
   loading.value = true
   try {
-    const response = await $fetch(
-        `https://trainingsplaner-strapi.onrender.com/api/exercises/${documentId}?populate=*`
+    console.log('Loading exercise with documentId:', documentId)
+    
+    const response = await fetch(
+      `https://trainingsplaner-strapi.onrender.com/api/exercises/${documentId}?populate[0]=Steps&populate[1]=categories&populate[2]=focusareas&populate[3]=playerlevels&populate[4]=Steps.Image`
     )
+    
+    if (!response.ok) {
+      throw new Error('Laden der Übung fehlgeschlagen')
+    }
 
-    console.log('Complete exercise data:', JSON.stringify(response, null, 2))
-
-    if (response.data) {
-      const exercise = response.data
-
-      // Die Relationen kommen direkt als Arrays, nicht als data-Objekte
-      const mappedCategories = exercise.categories?.map(cat => ({
-        id: cat.id,
-        Name: cat.Name,
-        documentId: cat.documentId
-      })) || []
-
-      const mappedFocusAreas = exercise.focusareas?.map(focus => ({
-        id: focus.id,
-        Name: focus.Name,
-        documentId: focus.documentId
-      })) || []
-
-      const mappedPlayerLevels = exercise.playerlevels?.map(level => ({
-        id: level.id,
-        Name: level.Name,
-        documentId: level.documentId
-      })) || []
-
-      console.log('Mapped relations:', {
-        categories: mappedCategories,
-        focusareas: mappedFocusAreas,
-        playerlevels: mappedPlayerLevels
-      })
-
+    const data = await response.json()
+    console.log('Raw API response:', JSON.stringify(data, null, 2))
+    
+    if (data.data) {
+      const exercise = data.data
       formData.value = {
-        id: exercise.id,
         documentId: exercise.documentId,
-        Name: isTemplateMode.value
-            ? `Kopie von ${exercise.Name}`
-            : exercise.Name,
-        Description: exercise.Description,
-        Minutes: exercise.Minutes,
-        Hint: exercise.Hint,
-        categories: mappedCategories,
-        focusareas: mappedFocusAreas,
-        playerlevels: mappedPlayerLevels,
+        Name: exercise.Name || '',
+        Description: exercise.Description || '',
+        Minutes: exercise.Minutes || 0,
+        Hint: exercise.Hint || '',
         Steps: (exercise.Steps || []).map(step => ({
+          id: step.id,
+          documentId: step.id?.toString(),
           __component: 'irre.step',
-          Name: step.Name,
-          Description: step.Description
+          Name: step.Name || '',
+          Description: step.Description || '',
+          Image: step.Image
+        })),
+        categories: (exercise.categories || []).map(cat => ({
+          id: cat.id,
+          documentId: cat.documentId,
+          Name: cat.Name
+        })),
+        focusareas: (exercise.focusareas || []).map(focus => ({
+          id: focus.id,
+          documentId: focus.documentId,
+          Name: focus.Name
+        })),
+        playerlevels: (exercise.playerlevels || []).map(level => ({
+          id: level.id,
+          documentId: level.documentId,
+          Name: level.Name
         }))
       }
-
-      console.log('Final form data:', formData.value)
+      
+      console.log('Processed formData:', formData.value)
     }
   } catch (error) {
-    console.error('Error loading exercise:', error)
+    console.error('Load error:', error)
     toast.add({
       severity: 'error',
       summary: 'Fehler',
@@ -392,7 +450,8 @@ const addStep = () => {
   formData.value.Steps.push({
     __component: 'irre.step',
     Name: '',
-    Description: ''
+    Description: '',
+    Image: null
   })
 }
 
@@ -406,70 +465,147 @@ const moveStep = (fromIndex, toIndex) => {
   steps.splice(toIndex, 0, step)
 }
 
+// Neue Methoden für Bildhandling
+const removeStepImage = (stepIndex) => {
+  formData.value.Steps[stepIndex].Image = null
+}
+
+const uploadStepImage = async (event, stepIndex) => {
+  try {
+    const uploadFormData = new FormData()
+    uploadFormData.append('files', event.files[0])
+
+    // Referenzen setzen
+    uploadFormData.append('ref', 'api::exercise.exercise')
+    uploadFormData.append('refId', formData.value.id)
+    uploadFormData.append('field', `Steps.${stepIndex}.Image`)
+    uploadFormData.append('path', 'exercises')
+
+    const response = await fetch('https://trainingsplaner-strapi.onrender.com/api/upload', {
+      method: 'POST',
+      body: uploadFormData
+    })
+
+    if (!response.ok) throw new Error('Upload fehlgeschlagen')
+
+    const data = await response.json()
+    
+    // Bild dem Step zuweisen
+    formData.value.Steps[stepIndex].Image = {
+      id: data[0].id,
+      formats: data[0].formats,
+      url: data[0].url
+    }
+    
+    event.options.clear()
+    
+    toast.add({
+      severity: 'success',
+      summary: 'Erfolg',
+      detail: 'Bild wurde hochgeladen',
+      life: 3000
+    })
+  } catch (error) {
+    console.error('Upload error:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Bildupload fehlgeschlagen',
+      life: 3000
+    })
+  }
+}
+
+const onUploadError = () => {
+  toast.add({
+    severity: 'error',
+    summary: 'Fehler',
+    detail: 'Bildupload fehlgeschlagen',
+    life: 3000
+  })
+}
+
 // Submit Handler
 const handleSubmit = async () => {
-  if (!validateForm()) return
+  if (isSaving.value || !validateForm()) return
 
-  saving.value = true
+  isSaving.value = true
+  console.log('Starting save process...', formData.value)
+
   try {
+    // Vereinfachte Payload ohne IDs
     const payload = {
       data: {
         Name: formData.value.Name,
-        Description: formData.value.Description,
-        Minutes: formData.value.Minutes,
-        Hint: formData.value.Hint,
-        Steps: formData.value.Steps,
-        categories: formData.value.categories.map(cat => cat.id),
-        focusareas: formData.value.focusareas.map(focus => focus.id),
-        playerlevels: formData.value.playerlevels.map(level => level.id)
+        Description: formData.value.Description || '',
+        Minutes: formData.value.Minutes || 0,
+        Hint: formData.value.Hint || '',
+        // Nur die Steps-Daten ohne IDs
+        Steps: formData.value.Steps.map(step => ({
+          __component: 'irre.step',
+          Name: step.Name || '',
+          Description: step.Description || '',
+          Image: step.Image ? step.Image.id : null
+        })),
+        // Nur die documentIds für die Relationen
+        categories: formData.value.categories?.map(cat => cat.documentId) || [],
+        focusareas: formData.value.focusareas?.map(focus => focus.documentId) || [],
+        playerlevels: formData.value.playerlevels?.map(level => level.documentId) || []
       }
     }
 
-    console.log('Sending payload to Strapi:', JSON.stringify(payload, null, 2))
+    console.log('Saving payload:', JSON.stringify(payload, null, 2))
 
-    let url
-    if (isEditMode.value) {
-      // Direkt die documentId für das Update verwenden
-      url = `https://trainingsplaner-strapi.onrender.com/api/exercises/${formData.value.documentId}`
-    } else {
-      url = 'https://trainingsplaner-strapi.onrender.com/api/exercises'
+    let url = 'https://trainingsplaner-strapi.onrender.com/api/exercises'
+    let method = 'POST'
+
+    if (isEditMode.value && formData.value.documentId) {
+      url = `${url}/${formData.value.documentId}`
+      method = 'PUT'
     }
 
-    const method = isEditMode.value ? 'PUT' : 'POST'
-    console.log(`${method} request to URL:`, url)
+    console.log(`${method} request to ${url}`)
 
     const response = await fetch(url, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
+      method: method,
+      headers: { 
+        'Content-Type': 'application/json'
+      },
       body: JSON.stringify(payload)
     })
 
-    if (!response.ok) {
-      const errorData = await response.json()
-      console.log('Error response from Strapi:', errorData)
-      throw new Error(errorData?.error?.message || 'Server Error')
-    }
-
     const responseData = await response.json()
-    console.log('Success response:', responseData)
+    console.log('API Response:', responseData)
+
+    if (!response.ok) {
+      console.error('API Error:', responseData)
+      throw new Error(responseData?.error?.message || 'Speichern fehlgeschlagen')
+    }
 
     toast.add({
       severity: 'success',
       summary: 'Erfolg',
-      detail: `Übung erfolgreich ${isEditMode.value ? 'aktualisiert' : 'erstellt'}`,
+      detail: 'Übung wurde gespeichert',
       life: 3000
     })
-    navigateBack()
+
+    // Neu laden nach erfolgreichem Speichern
+    if (isEditMode.value) {
+      await loadExercise(formData.value.documentId)
+    } else {
+      await navigateTo(`/exercises/edit/${responseData.data.attributes.documentId}`)
+    }
+
   } catch (error) {
-    console.error('Error saving exercise:', error)
+    console.error('Save error:', error)
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: error.message || 'Fehler beim Speichern der Übung',
+      detail: error.message || 'Beim Speichern ist ein Fehler aufgetreten',
       life: 3000
     })
   } finally {
-    saving.value = false
+    isSaving.value = false
   }
 }
 const navigateBack = () => {
@@ -479,11 +615,9 @@ const navigateBack = () => {
 // Initialisierung
 onMounted(async () => {
   await loadOptions()
-
-  if (isEditMode.value) {
+  if (isEditMode.value && route.params.id) {
+    console.log('Edit mode, loading exercise with documentId:', route.params.id)
     await loadExercise(route.params.id)
-  } else if (isTemplateMode.value) {
-    await loadExercise(route.query.template)
   }
 })
 </script>
@@ -627,10 +761,69 @@ onMounted(async () => {
 }
 
 .step-content {
-  padding-left: calc(28px + 0.5rem);
+  display: flex;
+  gap: 2rem;
+}
+
+.step-main {
+  flex: 1;
+}
+
+.step-image-section {
+  width: 250px;
+  flex-shrink: 0;
+  padding: 1rem;
+  background: var(--surface-ground);
+  border-radius: var(--border-radius);
+}
+
+.image-upload-container {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.5rem;
+}
+
+.image-preview {
+  position: relative;
+  border-radius: var(--border-radius);
+  overflow: hidden;
+  border: 1px solid var(--surface-border);
+}
+
+.preview-image {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.remove-image {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.image-preview:hover .remove-image {
+  opacity: 1;
+}
+
+.image-upload {
+  width: 100%;
+}
+
+:deep(.p-fileupload-choose) {
+  width: 100%;
+}
+
+:deep(.p-fileupload-choose.p-button) {
+  background: var(--surface-200);
+  color: var(--surface-900);
+  border: 1px dashed var(--surface-400);
+}
+
+:deep(.p-fileupload-choose.p-button:hover) {
+  background: var(--surface-300);
 }
 
 /* Form Actions */
@@ -776,5 +969,28 @@ onMounted(async () => {
   background: var(--surface-900);
   color: var(--surface-0);
   min-height: 150px;  /* Angepasste Höhe für die Schritte */
+}
+
+.upload-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  border-radius: var(--border-radius);
+  font-size: 0.875rem;
+  text-align: center;
+  margin: 0.5rem 0;
+}
+
+.upload-hint.warning {
+  background-color: var(--yellow-50);
+  border: 1px dashed var(--yellow-500);
+  color: var(--yellow-700);
+}
+
+.upload-hint.info {
+  background-color: var(--blue-50);
+  border: 1px dashed var(--blue-500);
+  color: var(--blue-700);
 }
 </style>
