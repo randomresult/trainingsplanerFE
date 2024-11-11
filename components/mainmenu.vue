@@ -52,7 +52,7 @@ const isMobile = ref(false);
 
 const menuItems = [
   { label: 'Home', path: '/' },
-  { label: 'List Player', path: '/listplayer' },
+  { label: 'List Player', path: '/player' },
   { label: 'Training', path: '/trainings/' },
   { label: 'Opponents', path: '/opponent/' },
   { label: 'Exercises', path: '/exercises/' }
