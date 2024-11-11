@@ -64,17 +64,21 @@
                 <span v-if="step.Name" class="step-name">{{ step.Name }}</span>
               </div>
               <div class="step-content">
-                <div v-if="step.Description"
-                     class="step-description"
-                     v-html="step.Description">
+                <div class="step-main-content">
+                  <div v-if="step.Description"
+                       class="step-description"
+                       v-html="step.Description">
+                  </div>
                 </div>
-                <!-- Bildanzeige -->
-                <img v-if="step.Image"
-                     :src="`https://trainingsplaner-strapi.onrender.com${step.Image.formats.medium.url}`"
-                     :alt="step.Name"
-                     class="step-image"
-                     loading="lazy"
-                />
+                <!-- Thumbnail rechts -->
+                <div v-if="step.Image" class="step-image-container">
+                  <img
+                    :src="`https://trainingsplaner-strapi.onrender.com${step.Image.formats.thumbnail.url}`"
+                    :alt="step.Name"
+                    class="step-thumbnail"
+                    @click="openImageModal(step)"
+                  />
+                </div>
               </div>
             </div>
           </section>
@@ -129,6 +133,13 @@
   <template>
     <ExerciseForm />
   </template>
+
+  <!-- Modal-Komponente -->
+  <ImageModal
+    v-model:visible="showImageModal"
+    :image-url="selectedImageUrl"
+    :title="selectedImageTitle"
+  />
 </template>
 
 <script setup>
@@ -136,6 +147,7 @@ import { ref, watch } from 'vue'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
 import ExerciseForm from '~/components/exercises/ExerciseForm.vue'
+import ImageModal from '~/components/common/ImageModal.vue'
 
 
 const route = useRoute()
@@ -196,6 +208,19 @@ const navigateToEdit = () => {
 // Übung kopieren
 const copyExercise = () => {
   navigateTo(`/exercises/create?template=${documentId}`)
+}
+
+// Für das Modal
+const showImageModal = ref(false)
+const selectedImageUrl = ref('')
+const selectedImageTitle = ref('')
+
+const openImageModal = (step) => {
+  if (step.Image) {
+    selectedImageUrl.value = `https://trainingsplaner-strapi.onrender.com${step.Image.formats.medium.url}`
+    selectedImageTitle.value = step.Name
+    showImageModal.value = true
+  }
 }
 </script>
 
@@ -405,5 +430,33 @@ const copyExercise = () => {
     .step-image {
         max-width: 100%;
     }
+}
+
+.step-content {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.step-main-content {
+  flex: 1;
+}
+
+.step-image-container {
+  flex-shrink: 0;
+  width: 150px;
+}
+
+.step-thumbnail {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.step-thumbnail:hover {
+  transform: scale(1.05);
 }
 </style>
