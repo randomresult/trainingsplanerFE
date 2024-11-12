@@ -65,7 +65,7 @@
             <MultiSelect
                 id="categories"
                 v-model="formData.categories"
-                :options="categoriesOptions"
+                :options="availableCategories"
                 optionLabel="Name"
                 :filter="true"
                 placeholder="Kategorien auswählen"
@@ -80,7 +80,7 @@
             <MultiSelect
                 id="focusareas"
                 v-model="formData.focusareas"
-                :options="focusAreasOptions"
+                :options="availableFocusareas"
                 optionLabel="Name"
                 :filter="true"
                 placeholder="Schwerpunkte auswählen"
@@ -95,7 +95,7 @@
             <MultiSelect
                 id="playerlevels"
                 v-model="formData.playerlevels"
-                :options="playerLevelsOptions"
+                :options="availablePlayerlevels"
                 optionLabel="Name"
                 :filter="true"
                 placeholder="Spieler-Level auswählen"
@@ -237,35 +237,46 @@ import MultiSelect from 'primevue/multiselect'
 import ProgressSpinner from 'primevue/progressspinner'
 import RichTextEditor from '~/components/RichTextEditor.client.vue'
 import ImageUpload from '~/components/ImageUpload.client.vue'
+import { useRoute, useRouter } from 'vue-router';
 
-const route = useRoute()
-const router = useRouter()
-const toast = useToast()
+// Konstanten
+const API_URL = 'https://trainingsplaner-strapi.onrender.com';
+const route = useRoute();
+const router = useRouter();
+const toast = useToast();
 
 const loading = ref(false)
 const isSaving = ref(false)
 const errors = ref({})
 
-const isEditMode = computed(() => route.path.includes('/edit'))
-const isTemplateMode = computed(() => route.query.template)
+const props = defineProps({
+  mode: {
+    type: String,
+    default: 'create',
+    validator: (value) => ['create', 'edit'].includes(value)
+  }
+});
 
-// Form Data
-const formData = ref({
-  documentId: null,
+const isEditMode = computed(() => props.mode === 'edit');
+
+// Formular-Initialisierung
+const initializeForm = () => ({
   Name: '',
   Description: '',
   Minutes: 0,
   Hint: '',
+  Steps: [],
   categories: [],
   focusareas: [],
-  playerlevels: [],
-  Steps: []
-})
+  playerlevels: []
+});
 
-// Options für MultiSelect
-const categoriesOptions = ref([])
-const focusAreasOptions = ref([])
-const playerLevelsOptions = ref([])
+const formData = ref(initializeForm());
+
+// Referenzen für die verfügbaren Optionen
+const availablePlayerlevels = ref([]);
+const availableCategories = ref([]);
+const availableFocusareas = ref([]);
 
 // Validierung
 const validateForm = () => {
@@ -292,113 +303,24 @@ const validateForm = () => {
 
   const loadOptions = async () => {
   try {
-  const [categoriesData, focusAreasData, playerLevelsData] = await Promise.all([
-  $fetch('https://trainingsplaner-strapi.onrender.com/api/categories?populate=*'),
-  $fetch('https://trainingsplaner-strapi.onrender.com/api/focusareas?populate=*'),
-  $fetch('https://trainingsplaner-strapi.onrender.com/api/playerlevels?populate=*')
-  ])
+    // Playerlevels laden
+    const playerlevelsResponse = await fetch(`${API_URL}/api/playerlevels`);
+    const playerlevelsData = await playerlevelsResponse.json();
+    availablePlayerlevels.value = playerlevelsData.data || [];
 
-  console.log('Raw categories:', categoriesData.data)
+    // Categories laden
+    const categoriesResponse = await fetch(`${API_URL}/api/categories`);
+    const categoriesData = await categoriesResponse.json();
+    availableCategories.value = categoriesData.data || [];
 
-  categoriesOptions.value = categoriesData.data.map(category => {
-  const mappedCategory = {
-  id: category.id,
-  Name: category.Name,
-  documentId: category.documentId
-}
-  console.log('Mapped category:', mappedCategory)
-  return mappedCategory
-})
-
-  focusAreasOptions.value = focusAreasData.data.map(focus => {
-  const mappedFocus = {
-  id: focus.id,
-  Name: focus.Name,
-  documentId: focus.documentId
-}
-  console.log('Mapped focus:', mappedFocus)
-  return mappedFocus
-})
-
-  playerLevelsOptions.value = playerLevelsData.data.map(level => {
-  const mappedLevel = {
-  id: level.id,
-  Name: level.Name,
-  documentId: level.documentId
-}
-  console.log('Mapped level:', mappedLevel)
-  return mappedLevel
-})
-
-  console.log('Final options:', {
-  categories: categoriesOptions.value,
-  focusAreas: focusAreasOptions.value,
-  playerLevels: playerLevelsOptions.value
-})
-} catch (error) {
-  console.error('Error loading options:', error)
-}
-}
-
-const loadExercise = async (documentId) => {
-  loading.value = true
-  try {
-    console.log('1. Start Laden - DocumentId:', documentId)
-    
-    const response = await fetch(
-      `https://trainingsplaner-strapi.onrender.com/api/exercises/${documentId}?populate[0]=Steps&populate[1]=Steps.Image&populate[2]=categories&populate[3]=focusareas&populate[4]=playerlevels`
-    )
-    
-    const data = await response.json()
-    
-    if (data.data) {
-      const exercise = data.data
-      
-      formData.value = {
-        id: exercise.id,
-        documentId: exercise.documentId,
-        Name: exercise.Name || '',
-        Description: exercise.Description || '',
-        Minutes: exercise.Minutes || 0,
-        Hint: exercise.Hint || '',
-        Steps: exercise.Steps ? exercise.Steps.map(step => {
-          console.log('4. Verarbeite Step:', step.Name, 'Bild:', step.Image)
-          
-          return {
-            id: step.id,
-            __component: 'irre.step',
-            Name: step.Name || '',
-            Description: step.Description || '',
-            Image: step.Image ? {
-              id: step.Image.id,
-              documentId: step.Image.documentId,
-              formats: step.Image.formats,
-              url: step.Image.url,
-              name: step.Image.name
-            } : null
-          }
-        }) : [],
-        categories: exercise.categories?.data || [],
-        focusareas: exercise.focusareas?.data || [],
-        playerlevels: exercise.playerlevels?.data || []
-      }
-      
-      console.log('5. Verarbeitete Steps:', JSON.stringify(formData.value.Steps, null, 2))
-    }
+    // Focusareas laden
+    const focusareasResponse = await fetch(`${API_URL}/api/focusareas`);
+    const focusareasData = await focusareasResponse.json();
+    availableFocusareas.value = focusareasData.data || [];
   } catch (error) {
-    console.error('Load error:', error)
-    toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Fehler beim Laden der Übung',
-      life: 3000
-    })
-  } finally {
-    loading.value = false
+    console.error('Error loading options:', error);
   }
-}
-
-
+};
 
 // Steps Funktionen
 const addStep = () => {
@@ -472,86 +394,125 @@ const onUploadError = () => {
 
 // Submit Handler
 const handleSubmit = async () => {
+  if (isSaving.value) return;
+  
   try {
-    // Debug-Ausgaben für die Relationen
-    console.log('Selected playerlevels:', formData.value.playerlevels)
-    console.log('Selected categories:', formData.value.categories)
-    console.log('Selected focusareas:', formData.value.focusareas)
-
+    isSaving.value = true;
+    
     const payload = {
       data: {
         Name: formData.value.Name,
-        Description: formData.value.Description || '',
-        Minutes: formData.value.Minutes || 0,
-        Hint: formData.value.Hint || '',
-        Steps: formData.value.Steps.map(step => ({
-          __component: 'irre.step',
-          Name: step.Name,
-          Description: step.Description,
-          ...(step.Image?.id ? { Image: step.Image.id } : {})
-        })),
-        // Relationen anpassen
-        playerlevels: formData.value.playerlevels?.length > 0 
-          ? { connect: formData.value.playerlevels.map(level => level.documentId) }
-          : { set: [] },
-        categories: formData.value.categories?.length > 0
-          ? { connect: formData.value.categories.map(cat => cat.documentId) }
-          : { set: [] },
-        focusareas: formData.value.focusareas?.length > 0
-          ? { connect: formData.value.focusareas.map(focus => focus.documentId) }
-          : { set: [] }
-      }
-    }
-
-    console.log('1. Test Payload:', JSON.stringify(payload, null, 2))
-
-    const response = await fetch(
-      `https://trainingsplaner-strapi.onrender.com/api/exercises/${formData.value.documentId}`,
-      {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json'
+        Description: formData.value.Description,
+        Minutes: formData.value.Minutes,
+        Hint: formData.value.Hint,
+        Steps: formData.value.Steps,
+        playerlevels: {
+          set: formData.value.playerlevels.map(level => level.id)
         },
-        body: JSON.stringify(payload)
+        categories: {
+          set: formData.value.categories.map(cat => cat.id)
+        },
+        focusareas: {
+          set: formData.value.focusareas.map(area => area.id)
+        }
       }
-    )
+    };
 
-    const data = await response.json()
-    console.log('2. Server Response:', data)
+    const url = isEditMode.value 
+      ? `${API_URL}/api/exercises/${route.params.id}`
+      : `${API_URL}/api/exercises`;
+    
+    const method = isEditMode.value ? 'PUT' : 'POST';
+
+    const response = await fetch(url, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload)
+    });
 
     if (!response.ok) {
-      throw new Error(data.error?.message || 'Fehler beim Speichern')
+      throw new Error('Fehler beim Speichern');
     }
 
+    const result = await response.json();
+    
     toast.add({
       severity: 'success',
-      summary: 'Erfolg',
-      detail: 'Übung wurde gespeichert',
+      summary: isEditMode.value ? 'Übung aktualisiert' : 'Übung erstellt',
+      detail: `Die Übung "${formData.value.Name}" wurde erfolgreich ${isEditMode.value ? 'aktualisiert' : 'erstellt'}.`,
       life: 3000
-    })
+    });
+
+    router.push('/exercises');
 
   } catch (error) {
-    console.error('Save error:', error)
+    console.error('Save error:', error);
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: error.message || 'Fehler beim Speichern der Übung',
+      detail: 'Beim Speichern ist ein Fehler aufgetreten.',
       life: 3000
-    })
+    });
+  } finally {
+    isSaving.value = false;
   }
-}
+};
 const navigateBack = () => {
   router.push('/exercises')
 }
 
-// Initialisierung
-onMounted(async () => {
-  await loadOptions()
-  if (isEditMode.value && route.params.id) {
-    console.log('Edit mode, loading exercise with documentId:', route.params.id)
-    await loadExercise(route.params.id)
+// Lade-Funktion für eine einzelne Übung
+const loadExercise = async (id) => {
+  try {
+    loading.value = true;
+    const response = await fetch(
+      `${API_URL}/api/exercises/${id}?populate[0]=Steps&populate[1]=Steps.Image&populate[2]=categories&populate[3]=focusareas&populate[4]=playerlevels`
+    );
+    const result = await response.json();
+    
+    if (result.data) {
+      // Steps mit Bildern verarbeiten
+      const processedSteps = (result.data.Steps || []).map(step => ({
+        ...step,
+        __component: 'irre.step',
+        Image: step.Image || null
+      }));
+
+      formData.value = {
+        Name: result.data.Name || '',
+        Description: result.data.Description || '',
+        Minutes: result.data.Minutes || 0,
+        Hint: result.data.Hint || '',
+        Steps: processedSteps,
+        categories: Array.isArray(result.data.categories) ? result.data.categories : [],
+        focusareas: Array.isArray(result.data.focusareas) ? result.data.focusareas : [],
+        playerlevels: Array.isArray(result.data.playerlevels) ? result.data.playerlevels : []
+      };
+
+      console.log('Loaded form data:', formData.value);
+    }
+  } catch (error) {
+    console.error('Error loading exercise:', error);
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Beim Laden der Übung ist ein Fehler aufgetreten.',
+      life: 3000
+    });
+  } finally {
+    loading.value = false;
   }
-})
+};
+
+// Initialisierung beim Mounting
+onMounted(async () => {
+  await loadOptions();
+  if (isEditMode.value && route.params.id) {
+    await loadExercise(route.params.id);
+  }
+});
 </script>
 
 <style scoped>

@@ -1,5 +1,5 @@
 <template>
-  <ExerciseForm />
+  <ExerciseForm mode="create" />
 </template>
 
 <script setup>
