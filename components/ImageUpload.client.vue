@@ -50,15 +50,27 @@
       :modal="true"
       :style="{ width: '80vw' }"
     >
+      <div class="media-search">
+        <span class="p-input-icon-left w-full">
+          <i class="pi pi-search" />
+          <InputText 
+            v-model="searchQuery" 
+            placeholder="Bilder durchsuchen..." 
+            class="w-full"
+          />
+        </span>
+      </div>
+
       <div class="media-grid">
         <div 
-          v-for="image in existingImages" 
+          v-for="image in filteredImages" 
           :key="image.id" 
           class="media-item"
           :class="{ selected: selectedImage?.id === image.id }"
           @click="selectImage(image)"
         >
           <img :src="`${API_URL}${image.url}`" :alt="image.name" />
+          <div class="image-name">{{ image.name }}</div>
         </div>
       </div>
       <template #footer>
@@ -70,11 +82,12 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from 'vue';
+import { ref, onMounted, watch, computed } from 'vue';
 import FileUpload from 'primevue/fileupload';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import PrimeButton from 'primevue/button';
+import InputText from 'primevue/inputtext';
 
 const props = defineProps({
   modelValue: {
@@ -94,6 +107,7 @@ const previewUrl = ref(null);
 const showMediaLibrary = ref(false);
 const existingImages = ref([]);
 const selectedImage = ref(null);
+const searchQuery = ref('');
 
 const handleUpload = (event) => {
   if (event.files && event.files[0]) {
@@ -226,6 +240,17 @@ const loadExistingImages = async () => {
     console.error('Error loading media library:', error);
   }
 };
+
+const filteredImages = computed(() => {
+  if (!searchQuery.value) return existingImages.value;
+  
+  const query = searchQuery.value.toLowerCase();
+  return existingImages.value.filter(image => 
+    image.name.toLowerCase().includes(query) ||
+    image.alternativeText?.toLowerCase().includes(query) ||
+    image.caption?.toLowerCase().includes(query)
+  );
+});
 </script>
 
 <style scoped>
@@ -294,12 +319,25 @@ const loadExistingImages = async () => {
   border: 2px solid transparent;
   border-radius: 4px;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .media-item img {
   width: 100%;
-  height: 100%;
+  height: calc(100% - 24px); /* Platz für den Namen */
   object-fit: cover;
+}
+
+.image-name {
+  padding: 4px;
+  font-size: 0.8rem;
+  background: var(--surface-800);
+  color: var(--surface-0);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
 }
 
 .media-item.selected {
@@ -308,5 +346,17 @@ const loadExistingImages = async () => {
 
 .media-item:hover {
   opacity: 0.8;
+}
+
+.media-search {
+  margin-bottom: 1rem;
+  padding: 0 1rem;
+}
+
+/* Responsive Anpassungen */
+@media (max-width: 768px) {
+  .media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
 }
 </style>
