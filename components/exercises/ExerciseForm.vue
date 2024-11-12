@@ -183,39 +183,14 @@
                         />
                       </ClientOnly>
                     </div>
-                  </div>
 
-                  <!-- Neue Bildupload-Sektion -->
-                  <div class="step-image-section">
-                    <label class="field-label">Bild</label>
-                    <div class="image-upload-container">
-                      <!-- Vorschau des vorhandenen Bildes -->
-                      <div v-if="step.Image" class="image-preview">
-                        <img 
-                          :src="`https://trainingsplaner-strapi.onrender.com${step.Image.formats?.thumbnail?.url}`"
-                          :alt="step.Name"
-                          class="preview-image"
-                        />
-                        <Button
-                          type="button"
-                          icon="pi pi-trash"
-                          class="p-button-danger p-button-sm remove-image"
-                          @click="removeStepImage(index)"
-                        />
-                      </div>
-                      
-                      <!-- Upload-Komponente - Bedingungen entfernt -->
-                      <FileUpload
-                        mode="basic"
-                        :url="`https://trainingsplaner-strapi.onrender.com/api/upload`"
-                        accept="image/*"
-                        :auto="true"
-                        @upload="onStepImageUpload($event, index)"
-                        @error="onUploadError"
-                        :customUpload="true"
-                        @uploader="uploadStepImage($event, index)"
-                        chooseLabel="Bild auswählen"
-                        class="image-upload"
+                    <div class="form-field step-image-upload">
+                      <label class="field-label">Bild</label>
+                      <ImageUpload
+                        v-model="step.Image"
+                        :uploadPath="`api::exercise.exercise`"
+                        @upload-success="(data) => handleStepImageUpload(data, index)"
+                        @upload-error="onUploadError"
                       />
                     </div>
                   </div>
@@ -261,7 +236,7 @@ import Textarea from 'primevue/textarea'
 import MultiSelect from 'primevue/multiselect'
 import ProgressSpinner from 'primevue/progressspinner'
 import RichTextEditor from '~/components/RichTextEditor.client.vue'
-import FileUpload from 'primevue/fileupload'
+import ImageUpload from '~/components/ImageUpload.client.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -450,43 +425,41 @@ const removeStepImage = (stepIndex) => {
   formData.value.Steps[stepIndex].Image = null
 }
 
-const uploadStepImage = async (event, stepIndex) => {
-  try {
-    console.log('1. Upload Start - Files:', event.files[0])
-    
-    const uploadFormData = new FormData()
-    uploadFormData.append('files', event.files[0])
-    uploadFormData.append('ref', 'api::exercise.exercise')
-    uploadFormData.append('refId', formData.value.documentId)
-    uploadFormData.append('field', 'Steps.Image')
-
-    const response = await fetch('https://trainingsplaner-strapi.onrender.com/api/upload', {
-      method: 'POST',
-      body: uploadFormData
-    })
-
-    const data = await response.json()
-    console.log('2. Upload Response:', data)
-    
-    if (data && data[0]) {
-      formData.value.Steps[stepIndex].Image = {
-        id: data[0].id,
-        url: data[0].url,
-        formats: data[0].formats,
-        name: data[0].name
-      }
-      console.log('3. Step nach Bildzuweisung:', formData.value.Steps[stepIndex])
-    }
-  } catch (error) {
-    console.error('Upload error:', error)
-    toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Bildupload fehlgeschlagen',
-      life: 3000
-    })
+const handleStepImageUpload = (imageData, stepIndex) => {
+  console.log('Raw imageData:', imageData);
+  console.log('Type of imageData:', typeof imageData);
+  if (Array.isArray(imageData)) {
+    console.log('Is Array with length:', imageData.length);
   }
-}
+  
+  if (imageData) {
+    let image;
+    
+    if (Array.isArray(imageData)) {
+      image = imageData[0];
+      console.log('Array case - image:', image);
+    } else if (typeof imageData === 'object') {
+      image = imageData;
+      console.log('Object case - image:', image);
+    }
+    
+    if (image) {
+      console.log('Final image data:', {
+        id: image.id,
+        url: image.url,
+        formats: image.formats,
+        name: image.name
+      });
+      
+      formData.value.Steps[stepIndex].Image = {
+        id: image.id,
+        url: image.url,
+        formats: image.formats,
+        name: image.name
+      };
+    }
+  }
+};
 
 const onUploadError = () => {
   toast.add({
@@ -952,4 +925,4 @@ onMounted(async () => {
   border: 1px dashed var(--blue-500);
   color: var(--blue-700);
 }
-</style>
+</style>  

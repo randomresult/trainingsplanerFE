@@ -1,5 +1,34 @@
 <template>
   <div class="image-upload-container">
+    <div class="upload-options">
+      <div class="file-upload-wrapper">
+        <FileUpload
+          :url="`${API_URL}/api/upload`"
+          :multiple="false"
+          accept="image/*"
+          :maxFileSize="5000000"
+          @upload="handleUpload"
+          @error="handleError"
+          :auto="true"
+          :customUpload="true"
+          @uploader="uploadFile"
+          chooseLabel="Bild auswählen"
+          class="image-upload"
+        >
+          <template #empty>
+            <p>Ziehen Sie ein Bild hierher oder klicken Sie zum Auswählen.</p>
+          </template>
+        </FileUpload>
+      </div>
+      
+      <Button 
+        icon="pi pi-images" 
+        label="Aus Medienbibliothek wählen"
+        @click="showMediaLibrary = true"
+        class="media-library-button p-button-secondary"
+      />
+    </div>
+
     <div v-if="previewUrl" class="preview-container">
       <img 
         :src="previewUrl" 
@@ -14,24 +43,29 @@
         aria-label="Bild löschen"
       />
     </div>
-    
-    <FileUpload
-      :url="`${API_URL}/api/upload`"
-      :multiple="false"
-      accept="image/*"
-      :maxFileSize="5000000"
-      @upload="handleUpload"
-      @error="handleError"
-      :auto="true"
-      :customUpload="true"
-      @uploader="uploadFile"
-      chooseLabel="Bild auswählen"
-      class="image-upload"
+
+    <Dialog 
+      v-model:visible="showMediaLibrary" 
+      header="Medienbibliothek" 
+      :modal="true"
+      :style="{ width: '80vw' }"
     >
-      <template #empty>
-        <p>Ziehen Sie ein Bild hierher oder klicken Sie zum Auswählen.</p>
+      <div class="media-grid">
+        <div 
+          v-for="image in existingImages" 
+          :key="image.id" 
+          class="media-item"
+          :class="{ selected: selectedImage?.id === image.id }"
+          @click="selectImage(image)"
+        >
+          <img :src="`${API_URL}${image.url}`" :alt="image.name" />
+        </div>
+      </div>
+      <template #footer>
+        <Button label="Auswählen" @click="confirmImageSelection" :disabled="!selectedImage" />
+        <Button label="Abbrechen" @click="showMediaLibrary = false" severity="secondary" />
       </template>
-    </FileUpload>
+    </Dialog>
   </div>
 </template>
 
@@ -39,6 +73,8 @@
 import { ref, onMounted, watch } from 'vue';
 import FileUpload from 'primevue/fileupload';
 import Button from 'primevue/button';
+import Dialog from 'primevue/dialog';
+import PrimeButton from 'primevue/button';
 
 const props = defineProps({
   modelValue: {
@@ -55,16 +91,22 @@ const emit = defineEmits(['update:modelValue', 'upload-success', 'upload-error']
 
 const API_URL = 'https://trainingsplaner-strapi.onrender.com';
 const previewUrl = ref(null);
+const showMediaLibrary = ref(false);
+const existingImages = ref([]);
+const selectedImage = ref(null);
+
+const handleUpload = (event) => {
+  if (event.files && event.files[0]) {
+    emit('upload-success', event.files[0]);
+  }
+};
 
 const uploadFile = async (event) => {
   try {
     const formData = new FormData();
     const file = event.files[0];
-    
-    // Füge die Datei zum FormData hinzu
     formData.append('files', file);
     
-    // Optional: Füge den Pfad hinzu
     if (props.uploadPath) {
       formData.append('ref', props.uploadPath);
     }
@@ -83,13 +125,9 @@ const uploadFile = async (event) => {
     if (result && result[0]) {
       emit('update:modelValue', result[0].id);
       previewUrl.value = `${API_URL}${result[0].url}`;
-      emit('upload-success', {
-        id: result[0].id,
-        url: result[0].url
-      });
+      emit('upload-success', result[0]);
     }
 
-    // FileUpload Komponente über erfolgreichen Upload informieren
     event.options.clear();
 
   } catch (error) {
@@ -103,24 +141,47 @@ const handleError = (error) => {
   emit('upload-error', error);
 };
 
+const selectImage = (image) => {
+  selectedImage.value = image;
+};
+
+const confirmImageSelection = () => {
+  if (selectedImage.value) {
+    emit('update:modelValue', selectedImage.value.id);
+    previewUrl.value = `${API_URL}${selectedImage.value.url}`;
+    emit('upload-success', selectedImage.value);
+    showMediaLibrary.value = false;
+    selectedImage.value = null;
+  }
+};
+
 // Lädt das Vorschaubild, wenn ein Wert bereits existiert
 const loadExistingImage = async () => {
   if (props.modelValue) {
     try {
-      const imageId = typeof props.modelValue === 'object' ? props.modelValue.id : props.modelValue;
-      const response = await fetch(`${API_URL}/api/upload/files/${imageId}`);
-      const data = await response.json();
-      if (data && data.url) {
-        previewUrl.value = `${API_URL}${data.url}`;
+      console.log('Loading image for:', props.modelValue);
+      if (typeof props.modelValue === 'object' && props.modelValue.url) {
+        // Wenn modelValue bereits ein Objekt mit URL ist
+        previewUrl.value = `${API_URL}${props.modelValue.url}`;
+      } else {
+        // Wenn modelValue eine ID ist
+        const response = await fetch(`${API_URL}/api/upload/files/${props.modelValue}`);
+        const data = await response.json();
+        if (data && data.url) {
+          previewUrl.value = `${API_URL}${data.url}`;
+        }
       }
     } catch (error) {
       console.error('Error loading existing image:', error);
     }
+  } else {
+    previewUrl.value = null;
   }
 };
 
 // Beobachtet Änderungen am modelValue
 watch(() => props.modelValue, (newValue) => {
+  console.log('ModelValue changed:', newValue);
   if (!newValue) {
     previewUrl.value = null;
   } else {
@@ -130,6 +191,7 @@ watch(() => props.modelValue, (newValue) => {
 
 onMounted(() => {
   loadExistingImage();
+  loadExistingImages();
 });
 
 const deleteImage = async () => {
@@ -152,6 +214,18 @@ const deleteImage = async () => {
     emit('upload-error', error);
   }
 };
+
+const loadExistingImages = async () => {
+  try {
+    console.log('Loading existing images...');
+    const response = await fetch(`${API_URL}/api/upload/files`);
+    const data = await response.json();
+    console.log('Loaded images:', data);
+    existingImages.value = data;
+  } catch (error) {
+    console.error('Error loading media library:', error);
+  }
+};
 </script>
 
 <style scoped>
@@ -161,60 +235,78 @@ const deleteImage = async () => {
   gap: 1rem;
 }
 
-.preview-image {
-  max-width: 300px;
-  max-height: 300px;
-  object-fit: contain;
-  border-radius: 8px;
-  border: 2px solid var(--surface-700);
-}
-
-:deep(.p-fileupload) {
-  width: 100%;
-}
-
-:deep(.p-fileupload-content) {
-  padding: 2rem;
-  background: var(--surface-900);
-  border: 2px dashed var(--surface-700);
-  border-radius: 6px;
+.upload-options {
   display: flex;
-  justify-content: center;
-  align-items: center;
-  color: var(--surface-0);
-}
-
-:deep(.p-fileupload-row) {
-  color: var(--surface-0);
-}
-
-:deep(.p-button) {
-  background: var(--primary-color);
-  border: none;
-}
-
-:deep(.p-button:hover) {
-  background: var(--primary-600);
-}
-
-:deep(.p-fileupload-choose) {
+  flex-direction: row;
+  gap: 1rem;
+  align-items: flex-start;
   width: 100%;
+}
+
+.file-upload-wrapper {
+  flex: 1;
+}
+
+.media-library-button {
+  flex-shrink: 0;
+  align-self: flex-start;
 }
 
 .preview-container {
+  max-width: 200px;
   position: relative;
-  display: inline-block;
+  margin-top: 1rem;
+}
+
+.preview-image {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  border-radius: var(--border-radius);
+  border: 1px solid var(--surface-border);
 }
 
 .delete-button {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 0.5rem;
+  right: 0.5rem;
   padding: 0.5rem;
   border-radius: 50%;
 }
 
 :deep(.delete-button .p-button-icon) {
   font-size: 1rem;
+}
+
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 1rem;
+  padding: 1rem;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.media-item {
+  position: relative;
+  aspect-ratio: 1;
+  cursor: pointer;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.media-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.media-item.selected {
+  border-color: var(--primary-color);
+}
+
+.media-item:hover {
+  opacity: 0.8;
 }
 </style>

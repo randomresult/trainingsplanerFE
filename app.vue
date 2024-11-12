@@ -45,14 +45,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import Mainmenu from "~/components/mainmenu.vue";
-import 'primevue/resources/themes/bootstrap4-dark-blue/theme.css'
-import 'primevue/resources/primevue.css'
-import 'primeicons/primeicons.css'
-import Toast from 'primevue/toast';
-import Card from 'primevue/card';
-import Password from 'primevue/password';
-import Button from 'primevue/button';
-import 'primeicons/primeicons.css'
 
 const password = ref('');
 const errorMessage = ref('');
