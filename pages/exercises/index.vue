@@ -15,6 +15,18 @@
       </div>
     </div>
 
+    <!-- Suchleiste -->
+    <div class="search-container">
+      <span class="p-input-icon-left w-full">
+        <i class="pi pi-search" />
+        <InputText
+          v-model="searchQuery"
+          placeholder="Übungen durchsuchen..."
+          class="w-full"
+        />
+      </span>
+    </div>
+
     <!-- Filter Panel -->
     <Panel header="Filter" :toggleable="true" :collapsed="true" class="filter-panel">
       <FilterSection
@@ -122,6 +134,7 @@ import Panel from 'primevue/panel'
 import ProgressSpinner from 'primevue/progressspinner'
 import FilterSection from '~/components/filters/FilterSection.vue'
 import ExerciseForm from '~/components/exercises/ExerciseForm.vue'
+import InputText from 'primevue/inputtext'
 
 // Daten laden
 const { data: exercisesData, pending, error } = await useFetch(
@@ -147,10 +160,16 @@ const exercises = computed(() => {
 
 // Gefilterte Exercises
 const filteredExercises = computed(() => {
-  console.log('Aktive Filter:', activeFilters.value)
-  console.log('Erste Übung:', exercises.value[0])
-
   let filtered = exercises.value
+
+  // Suche
+  if (searchQuery.value.trim()) {
+    const query = searchQuery.value.toLowerCase()
+    filtered = filtered.filter(exercise => 
+      exercise.Name?.toLowerCase().includes(query) ||
+      exercise.Description?.toLowerCase().includes(query)
+    )
+  }
 
   const hasActiveFilters =
       activeFilters.value.categories.length > 0 ||
@@ -207,6 +226,8 @@ const navigateToCreate = () => navigateTo('/exercises/create')
 const navigateToDetails = (documentId) => navigateTo(`/exercises/details/${documentId}`)
 const navigateToEdit = (documentId) => navigateTo(`/exercises/edit/${documentId}`)
 const copyExercise = (documentId) => navigateTo(`/exercises/create?template=${documentId}`)
+
+const searchQuery = ref('')
 </script>
 
 <style scoped>
@@ -394,5 +415,20 @@ const copyExercise = (documentId) => navigateTo(`/exercises/create?template=${do
   :deep(.p-button) {
     flex: 1;
   }
+}
+
+.search-container {
+  margin-bottom: 1rem;
+}
+
+:deep(.p-inputtext) {
+  background: var(--surface-900);
+  border: 1px solid var(--surface-700);
+  color: var(--surface-0);
+}
+
+:deep(.p-inputtext:enabled:focus) {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 1px var(--primary-color);
 }
 </style>
