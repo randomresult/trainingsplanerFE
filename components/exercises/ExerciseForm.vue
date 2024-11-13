@@ -399,6 +399,13 @@ const handleSubmit = async () => {
   try {
     isSaving.value = true;
     
+    // Debug-Logs vor der Payload-Erstellung
+    console.log('Form Data before submit:', {
+      playerlevels: formData.value.playerlevels,
+      categories: formData.value.categories,
+      focusareas: formData.value.focusareas
+    });
+    
     const payload = {
       data: {
         Name: formData.value.Name,
@@ -407,7 +414,7 @@ const handleSubmit = async () => {
         Hint: formData.value.Hint,
         Steps: formData.value.Steps,
         playerlevels: {
-          set: formData.value.playerlevels.map(level => level.id)
+          connect: formData.value.playerlevels.map(level => level.id)
         },
         categories: {
           set: formData.value.categories.map(cat => cat.id)
@@ -418,6 +425,8 @@ const handleSubmit = async () => {
       }
     };
 
+    console.log('Final Payload:', payload);
+    
     const url = isEditMode.value 
       ? `${API_URL}/api/exercises/${route.params.id}`
       : `${API_URL}/api/exercises`;
@@ -433,10 +442,13 @@ const handleSubmit = async () => {
     });
 
     if (!response.ok) {
+      const errorData = await response.json();
+      console.error('API Error Response:', errorData);
       throw new Error('Fehler beim Speichern');
     }
 
     const result = await response.json();
+    console.log('API Success Response:', result);
     
     toast.add({
       severity: 'success',
@@ -473,25 +485,31 @@ const loadExercise = async (id) => {
     const result = await response.json();
     
     if (result.data) {
-      // Steps mit Bildern verarbeiten
-      const processedSteps = (result.data.Steps || []).map(step => ({
-        ...step,
-        __component: 'irre.step',
-        Image: step.Image || null
-      }));
-
+      console.log('Raw API Response:', result.data);
+      console.log('Categories from API:', result.data.categories);
+      console.log('Focusareas from API:', result.data.focusareas);
+      console.log('Playerlevels from API:', result.data.playerlevels);
+      
       formData.value = {
         Name: result.data.Name || '',
         Description: result.data.Description || '',
         Minutes: result.data.Minutes || 0,
         Hint: result.data.Hint || '',
-        Steps: processedSteps,
+        Steps: (result.data.Steps || []).map(step => ({
+          ...step,
+          __component: 'irre.step',
+          Image: step.Image || null
+        })),
         categories: Array.isArray(result.data.categories) ? result.data.categories : [],
         focusareas: Array.isArray(result.data.focusareas) ? result.data.focusareas : [],
         playerlevels: Array.isArray(result.data.playerlevels) ? result.data.playerlevels : []
       };
-
-      console.log('Loaded form data:', formData.value);
+      
+      console.log('Processed form data:', {
+        categories: formData.value.categories,
+        focusareas: formData.value.focusareas,
+        playerlevels: formData.value.playerlevels
+      });
     }
   } catch (error) {
     console.error('Error loading exercise:', error);
