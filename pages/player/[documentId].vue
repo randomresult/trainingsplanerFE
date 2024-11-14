@@ -59,6 +59,29 @@
         </template>
       </Card>
 
+      <!-- Trainertisch Card - Jetzt vor der Spielerhistorie -->
+      <Card class="trainertable-card" v-if="trainerTableLogs.length > 0">
+        <template #title>
+          <div class="card-section-title">Trainertisch Einträge</div>
+        </template>
+        <template #content>
+          <Accordion :multiple="true">
+            <AccordionTab v-for="(log, index) in trainerTableLogs"
+                          :key="`trainertable-${index}`"
+                          :header="formatDate(log.Date)">
+              <div class="log-entry">
+                <div class="log-date">{{ formatDate(log.Date) }}</div>
+                <div class="log-details">
+                  <div class="detail-item">
+                    <div v-html="log.Note"></div>
+                  </div>
+                </div>
+              </div>
+            </AccordionTab>
+          </Accordion>
+        </template>
+      </Card>
+
       <!-- Player History -->
       <Card class="history-card">
         <template #title>
@@ -266,7 +289,16 @@ const isLoading = ref(true);
 // Computed Properties
 const sortedPlayerlog = computed(() => {
   if (!player.value?.Playerlog) return [];
-  return [...player.value.Playerlog].sort((a, b) => new Date(b.Date) - new Date(a.Date));
+  return [...player.value.Playerlog]
+    .filter(log => log.__component !== 'playerlog.trainertable')
+    .sort((a, b) => new Date(b.Date) - new Date(a.Date));
+});
+
+const trainerTableLogs = computed(() => {
+  if (!player.value?.Playerlog) return [];
+  return [...player.value.Playerlog]
+    .filter(log => log.__component === 'playerlog.trainertable')
+    .sort((a, b) => new Date(b.Date) - new Date(a.Date));
 });
 
 // Sortierte Trainings nach Datum
@@ -797,6 +829,9 @@ onMounted(() => {
   }
 }
 
+.trainertable-card {
+  margin-bottom: 2rem;
+}
 
 </style>
 
