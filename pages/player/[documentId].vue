@@ -76,6 +76,37 @@
                   <div class="detail-item">
                     <div v-html="log.Note"></div>
                   </div>
+                  
+                  <!-- Neue Fokusbereich-Anzeigen -->
+                  <div class="focus-areas" v-if="log.workedonfocusareas?.length || log.needfocusareas?.length">
+                    <div class="focus-section" v-if="log.workedonfocusareas?.length">
+                      <h4>Gearbeitet an:</h4>
+                      <div class="focus-tags">
+                        <Tag v-for="area in log.workedonfocusareas" 
+                             :key="area.id"
+                             severity="success"
+                             :value="area.Name">
+                          <template #icon>
+                            <i class="pi pi-check"></i>
+                          </template>
+                        </Tag>
+                      </div>
+                    </div>
+                    
+                    <div class="focus-section" v-if="log.needfocusareas?.length">
+                      <h4>Bedarf an:</h4>
+                      <div class="focus-tags">
+                        <Tag v-for="area in log.needfocusareas" 
+                             :key="area.id"
+                             severity="warning"
+                             :value="area.Name">
+                          <template #icon>
+                            <i class="pi pi-exclamation-triangle"></i>
+                          </template>
+                        </Tag>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </AccordionTab>
@@ -422,7 +453,7 @@ const fetchPlayer = async () => {
     await fetchAllTrainings();
 
     const response = await fetch(
-        `https://trainingsplaner-strapi.onrender.com/api/players/${documentId}?populate[0]=trainings&populate[1]=trainings.exercises&populate[2]=playerlevel&populate[3]=teams&populate[4]=traininggroups&populate[5]=Material&populate[6]=Playerlog&populate[7]=Battlebook`
+        `https://trainingsplaner-strapi.onrender.com/api/players/${documentId}?populate[0]=trainings&populate[1]=trainings.exercises&populate[2]=playerlevel&populate[3]=teams&populate[4]=traininggroups&populate[5]=Material&populate[6]=Playerlog&populate[7]=Battlebook&populate[8]=Playerlog.workedonfocusareas&populate[9]=Playerlog.needfocusareas`
     );
 
     if (!response.ok) throw new Error('Spieler nicht gefunden');
@@ -848,6 +879,39 @@ onMounted(() => {
 .battlebook-entry,
 .training-details {
   color: var(--surface-0);
+}
+
+.focus-areas {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.focus-section h4 {
+  color: var(--surface-0);
+  margin: 0.5rem 0;
+  font-size: 1rem;
+}
+
+.focus-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+:deep(.p-tag) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+:deep(.p-tag.p-tag-success) {
+  background: var(--green-500);
+}
+
+:deep(.p-tag.p-tag-warning) {
+  background: var(--yellow-500);
 }
 
 </style>
