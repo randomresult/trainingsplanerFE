@@ -65,10 +65,11 @@
           <div class="card-section-title">Trainertisch Einträge</div>
         </template>
         <template #content>
-          <Accordion :multiple="true">
+          <Accordion v-model:activeIndex="activeTrainerTableTabs" :multiple="true">
             <AccordionTab v-for="(log, index) in trainerTableLogs"
                           :key="`trainertable-${index}`"
-                          :header="formatDate(log.Date)">
+                          :header="formatDate(log.Date)"
+                          :active="index < 3">
               <div class="log-entry">
                 <div class="log-date">{{ formatDate(log.Date) }}</div>
                 <div class="log-details">
@@ -285,6 +286,7 @@ const playerTrainings = ref([]);
 const allTrainings = ref([]);
 const opponentDetails = ref(new Map()); // Für Battlebook Opponent Details
 const isLoading = ref(true);
+const activeTrainerTableTabs = ref([0, 1, 2]); // Die ersten drei Tabs sind standardmäßig geöffnet
 
 // Computed Properties
 const sortedPlayerlog = computed(() => {
