@@ -659,48 +659,54 @@ onMounted(() => {
 
 /* PrimeVue Component Overrides */
 :deep(.p-card) {
+  background: var(--surface-800);
+  border: 1px solid var(--surface-700);
+  border-radius: var(--border-radius);
+  margin-bottom: 1rem;
+  color: var(--surface-0);
+}
+
+:deep(.p-card .p-card-title) {
+  color: var(--surface-0);
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+:deep(.p-card .p-card-subtitle) {
+  color: var(--surface-0);
+  font-weight: 400;
+}
+
+:deep(.p-card .p-card-content) {
+  padding: 1.25rem 0;
+  color: var(--surface-0);
+}
+
+:deep(.p-card .p-card-footer) {
+  padding: 1.25rem 0 0 0;
+  border-top: 1px solid var(--surface-border);
+}
+
+/* Accordion innerhalb der Cards */
+:deep(.p-accordion .p-accordion-header .p-accordion-header-link) {
   background: var(--surface-900);
-  color: var(--surface-200);
+  color: var(--surface-0);
+  border: 1px solid var(--surface-700);
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
 }
 
 :deep(.p-accordion .p-accordion-header:not(.p-disabled).p-highlight .p-accordion-header-link) {
-  background: var(--surface-800);
-  border-color: var(--surface-700);
-}
-
-:deep(.p-accordion .p-accordion-header:not(.p-disabled) .p-accordion-header-link) {
-  background: var(--surface-900);
-  color: var(--surface-0);
-  border-color: var(--surface-700);
+  background: var(--surface-ground);
+  border-color: var(--primary-color);
+  color: var(--primary-color);
 }
 
 :deep(.p-accordion .p-accordion-content) {
-  background: var(--surface-900);
-  color: var(--surface-200);
-  border-color: var(--surface-700);
-}
-
-:deep(.p-datatable) {
-  background: var(--surface-900);
-  color: var(--surface-200);
-}
-
-:deep(.p-datatable .p-datatable-thead > tr > th) {
   background: var(--surface-800);
   color: var(--surface-0);
-  border-color: var(--surface-700);
-}
-
-:deep(.p-datatable .p-datatable-tbody > tr) {
-  background: var(--surface-900);
-  color: var(--surface-200);
-  border-color: var(--surface-700);
-}
-
-:deep(.p-datatable .p-paginator) {
-  background: var(--surface-900);
-  color: var(--surface-200);
-  border-color: var(--surface-700);
+  border: 1px solid var(--surface-700);
+  border-top: 0;
 }
 
 @media (max-width: 640px) {
@@ -831,6 +837,15 @@ onMounted(() => {
 
 .trainertable-card {
   margin-bottom: 2rem;
+}
+
+.info-item, 
+.detail-row,
+.material-details,
+.section-content,
+.battlebook-entry,
+.training-details {
+  color: var(--surface-0);
 }
 
 </style>
