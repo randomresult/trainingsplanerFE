@@ -38,15 +38,27 @@
         <template #footer>
           <div class="card-footer">
             <Button
-                icon="pi pi-arrow-right"
-                label="Details"
-                class="p-button-primary"
-                @click="navigateToPlayer(player.documentId)"
+              icon="pi pi-plus"
+              label="Eintrag Trainertisch"
+              class="p-button-secondary"
+              @click="openTrainerTable(player)"
+            />
+            <Button
+              icon="pi pi-arrow-right"
+              label="Details"
+              class="p-button-primary"
+              @click="navigateToPlayer(player.documentId)"
             />
           </div>
         </template>
       </Card>
     </div>
+
+    <TrainerTableModal
+      v-model="showTrainerTable"
+      :player-id="selectedPlayerId"
+      @saved="onTrainerTableSaved"
+    />
   </div>
 </template>
 
@@ -55,12 +67,24 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
+import TrainerTableModal from '~/components/players/TrainerTableModal.vue'
 
 const players = ref([])
 const router = useRouter()
+const showTrainerTable = ref(false)
+const selectedPlayerId = ref(null)
 
 const navigateToPlayer = (documentId) => {
   router.push(`/player/${documentId}`)
+}
+
+const openTrainerTable = (player) => {
+  selectedPlayerId.value = player.documentId
+  showTrainerTable.value = true
+}
+
+const onTrainerTableSaved = () => {
+  // Optional: Aktualisieren Sie die Spielerliste
 }
 
 onMounted(async () => {
