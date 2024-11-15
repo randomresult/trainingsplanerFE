@@ -151,11 +151,13 @@ const activeFilters = ref({
 // Basis Exercises computed
 const exercises = computed(() => {
   if (!exercisesData.value?.data) return []
-  return exercisesData.value.data.map(exercise => ({
-    ...exercise,
-    categories: exercise.categories || [],
-    focusareas: exercise.focusareas || []
-  }))
+  return exercisesData.value.data
+    .filter(exercise => !exercise.deleted)
+    .map(exercise => ({
+      ...exercise,
+      categories: exercise.categories || [],
+      focusareas: exercise.focusareas || []
+    }))
 })
 
 // Gefilterte Exercises
