@@ -50,80 +50,87 @@
     </div>
 
     <!-- Exercises Grid -->
-    <div v-else-if="filteredExercises?.length" class="exercises-grid">
-      <Card v-for="exercise in filteredExercises"
-            :key="exercise.id"
-            class="exercise-card">
-        <template #header>
-          <div class="card-header">
-            <h3 class="card-title">{{ exercise.Name || 'Ohne Titel' }}</h3>
-            <span v-if="exercise.Minutes" class="duration-badge">
-             <i class="pi pi-clock"></i>
-             {{ exercise.Minutes }} Min
-           </span>
-          </div>
-        </template>
-
-        <template #content>
-          <div class="exercise-content">
-            <!-- Exercise Description -->
-            <div v-if="exercise.Description" class="exercise-description">
-              <p v-html="truncateDescription(exercise.Description, 200)"></p>
+    <div v-else-if="filteredExercises?.length" class="exercise-table-container">
+      <DataTable
+          :value="filteredExercises"
+          :loading="pending"
+          stripedRows
+          showGridlines
+          :paginator="true"
+          :rows="10"
+          :rowsPerPageOptions="[10,25,50]"
+          tableStyle="min-width: 50rem"
+          class="exercise-table"
+      >
+        <Column field="Name" header="Name" sortable style="width: 25%">
+          <template #body="{ data }">
+            <div class="flex align-items-center gap-2">
+              <span class="font-bold">{{ data.Name }}</span>
             </div>
+          </template>
+        </Column>
 
-            <!-- Categories -->
-            <div v-if="exercise.categories?.length" class="categories-section">
-              <div class="categories-list">
-               <span v-for="category in exercise.categories"
-                     :key="category.id"
-                     class="category-badge">
-                 {{ category.Name }}
-               </span>
-              </div>
+        <Column field="Minutes" header="Dauer" sortable style="width: 10%">
+          <template #body="{ data }">
+            <Tag :value="`${data.Minutes} Min`" severity="info" />
+          </template>
+        </Column>
+
+        <Column field="categories" header="Kategorien" style="width: 20%">
+          <template #body="{ data }">
+            <div class="flex flex-wrap gap-1">
+              <Tag v-for="cat in data.categories"
+                   :key="cat.id"
+                   :value="cat.Name"
+                   severity="secondary"
+              />
             </div>
+          </template>
+        </Column>
 
-            <!-- Focus Areas -->
-            <div v-if="exercise.focusareas?.length" class="focus-areas">
-              <div class="focus-badges">
-               <span v-for="focus in exercise.focusareas"
-                     :key="focus.id"
-                     class="focus-badge">
-                 {{ focus.Name }}
-               </span>
-              </div>
+        <Column field="focusareas" header="Schwerpunkte" style="width: 20%">
+          <template #body="{ data }">
+            <div class="flex flex-wrap gap-1">
+              <Tag v-for="focus in data.focusareas"
+                   :key="focus.id"
+                   :value="focus.Name"
+                   severity="warning"
+              />
             </div>
-          </div>
-        </template>
+          </template>
+        </Column>
 
-        <template #footer>
-          <div class="card-actions">
-            <Button
-                icon="pi pi-list"
-                class="p-button-primary"
-                aria-label="Übung Details"
-                @click="navigateToDetails(exercise.documentId)"
-            />
-            <Button
-                icon="pi pi-pencil"
-                class="p-button-secondary"
-                aria-label="Übung bearbeiten"
-                @click="navigateToEdit(exercise.documentId)"
-            />
-            <Button
-                icon="pi pi-copy"
-                class="p-button-secondary"
-                aria-label="Übung kopieren"
-                @click="copyExercise(exercise.documentId)"
-            />
-            <Button
-                icon="pi pi-trash"
-                class="p-button-danger"
-                aria-label="Übung löschen"
-                @click="deleteExercise(exercise.documentId)"
-            />
-          </div>
-        </template>
-      </Card>
+        <Column header="Aktionen" style="width: 25%">
+          <template #body="{ data }">
+            <div class="flex gap-2">
+              <Button
+                  icon="pi pi-list"
+                  class="p-button-primary p-button-sm"
+                  @click="navigateToDetails(data.documentId)"
+                  v-tooltip.top="'Details anzeigen'"
+              />
+              <Button
+                  icon="pi pi-pencil"
+                  class="p-button-secondary p-button-sm"
+                  @click="navigateToEdit(data.documentId)"
+                  v-tooltip.top="'Bearbeiten'"
+              />
+              <Button
+                  icon="pi pi-copy"
+                  class="p-button-secondary p-button-sm"
+                  @click="copyExercise(data.documentId)"
+                  v-tooltip.top="'Kopieren'"
+              />
+              <Button
+                  icon="pi pi-trash"
+                  class="p-button-danger p-button-sm"
+                  @click="deleteExercise(data.documentId)"
+                  v-tooltip.top="'Löschen'"
+              />
+            </div>
+          </template>
+        </Column>
+      </DataTable>
     </div>
 
     <!-- No Data State -->
@@ -145,6 +152,9 @@ import ExerciseForm from '~/components/exercises/ExerciseForm.vue'
 import InputText from 'primevue/inputtext'
 import { useConfirm } from "primevue/useconfirm"
 import ConfirmDialog from 'primevue/confirmdialog'
+import DataTable from 'primevue/datatable'
+import Column from 'primevue/column'
+import Tag from 'primevue/tag'
 
 const confirm = useConfirm()
 
@@ -278,6 +288,16 @@ const deleteExercise = async (exerciseId) => {
     }
   })
 }
+
+const duplicateExercise = (exercise) => {
+  const duplicatedExercise = { ...exercise };
+  delete duplicatedExercise.documentId;
+  duplicatedExercise.Name = `Kopie von ${exercise.Name}`;
+  
+  console.log('Saving to localStorage:', duplicatedExercise);
+  localStorage.setItem('duplicatedExercise', JSON.stringify(duplicatedExercise));
+  navigateTo('/exercises/create');
+};
 </script>
 
 <style scoped>
@@ -480,5 +500,37 @@ const deleteExercise = async (exerciseId) => {
 :deep(.p-inputtext:enabled:focus) {
   border-color: var(--primary-color);
   box-shadow: 0 0 0 1px var(--primary-color);
+}
+
+.exercise-table-container {
+  margin-top: 1rem;
+}
+
+.exercise-table {
+  background: var(--surface-card);
+  border-radius: var(--border-radius);
+}
+
+:deep(.p-datatable-header) {
+  background: var(--surface-800);
+  color: var(--surface-0);
+}
+
+:deep(.p-datatable-thead > tr > th) {
+  background: var(--surface-800);
+  color: var(--surface-0);
+}
+
+:deep(.p-datatable-tbody > tr) {
+  background: var(--surface-ground);
+  color: var(--text-color);
+}
+
+:deep(.p-datatable-tbody > tr:nth-child(even)) {
+  background: var(--surface-hover);
+}
+
+:deep(.p-button-sm) {
+  padding: 0.4rem;
 }
 </style>
