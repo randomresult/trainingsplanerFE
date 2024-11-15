@@ -843,4 +843,169 @@ const showDescription = (exercise) => {
 .selected-exercise:hover .exercise-time {
   background: var(--primary-500);
 }
+
+/* Filter Panel Styles */
+:deep(.p-panel) {
+  margin-bottom: 2rem;
+  background: rgb(255, 255, 255, 0.1);
+  border-radius: var(--border-radius);
+}
+
+:deep(.p-panel .p-panel-header) {
+  background: transparent;
+  border: none;
+  color: var(--surface-0);
+  padding: 1rem;
+}
+
+:deep(.p-panel-header-text) {
+  color: var(--surface-0);
+}
+
+:deep(.filter-title) {
+  color: var(--surface-0);
+  font-size: 1rem;
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+
+:deep(.filter-label) {
+  color: var(--surface-0);
+  cursor: pointer;
+}
+
+:deep(.p-checkbox-label) {
+  color: var(--surface-0);
+}
+
+/* MultiSelect Anpassungen falls verwendet */
+:deep(.p-multiselect-label),
+:deep(.p-multiselect-trigger) {
+  color: var(--surface-0);
+}
+
+:deep(.p-multiselect-item) {
+  color: var(--surface-0);
+}
+
+/* Filter Panel Styles */
+:deep(.p-panel) { 
+  margin-bottom: 2rem;
+  background: rgb(255, 255, 255, 0.1);
+  border-radius: var(--border-radius);
+}
+
+:deep(.p-panel .p-panel-header) {
+  background: transparent;
+  border: none;
+  color: var(--surface-0);
+  padding: 1rem;
+}
+
+:deep(.p-panel .p-panel-content) {
+  background: transparent;
+  border: none;
+  padding: 0 1rem 1rem 1rem;
+}
+
+:deep(.p-panel-icons) {
+  color: var(--surface-0);
+}
+
+.exercise-filters {
+  width: 100%;
+}
+
+/* Filter Section Layout */
+:deep(.filter-section) {
+  display: flex;
+  gap: 2rem;
+  justify-content: space-between;
+}
+
+:deep(.filter-group) {
+  flex: 1;
+  min-width: 200px;
+}
+
+:deep(.filter-title) {
+  color: var(--surface-0);
+  font-size: 1rem;
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+
+:deep(.filter-options) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+:deep(.filter-option) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+:deep(.filter-label) {
+  color: var(--surface-0);
+  cursor: pointer;
+}
+
+/* Checkbox Styling */
+:deep(.p-checkbox) {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+:deep(.p-checkbox .p-checkbox-box) {
+  background: var(--surface-900);
+  border: 1px solid var(--surface-400);
+}
+
+:deep(.p-checkbox .p-checkbox-box.p-highlight) {
+  background: var(--primary-500);
+  border-color: var(--primary-500);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  :deep(.filter-section) {
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  
+  :deep(.filter-group) {
+    min-width: 100%;
+  }
+}
+
+/* Filter Panel Styles */
+:deep(.filter-section) {
+  color: var(--surface-0);  /* Basis-Textfarbe auf Weiß */
+}
+
+:deep(.filter-group h3) {
+  color: var(--surface-0);  /* Weiße Überschriften */
+  font-weight: 500;
+}
+
+:deep(.filter-option label) {
+  color: var(--surface-0) !important;  /* Weiße Labels mit höherer Spezifität */
+}
+
+:deep(.p-panel-header-text) {
+  color: var(--surface-0);  /* Weißer Panel-Header-Text */
+}
+
+:deep(.p-checkbox-label) {
+  color: var(--surface-0) !important;  /* Weiße Checkbox-Labels */
+}
+
+/* Falls MultiSelect verwendet wird */
+:deep(.p-multiselect-label),
+:deep(.p-multiselect-trigger),
+:deep(.p-multiselect-item) {
+  color: var(--surface-0);
+}
 </style>
