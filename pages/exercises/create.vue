@@ -1,7 +1,10 @@
 <template>
-  <ExerciseForm mode="create" />
+  <ExerciseForm mode="create" :template-id="templateId" />
 </template>
 
 <script setup>
 import ExerciseForm from '~/components/exercises/ExerciseForm.vue'
+
+const route = useRoute()
+const templateId = route.query.template
 </script>

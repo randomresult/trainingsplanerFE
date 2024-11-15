@@ -226,7 +226,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
@@ -252,8 +252,11 @@ const errors = ref({})
 const props = defineProps({
   mode: {
     type: String,
-    default: 'create',
-    validator: (value) => ['create', 'edit'].includes(value)
+    default: 'create'
+  },
+  templateId: {
+    type: String,
+    default: null
   }
 });
 
@@ -395,32 +398,62 @@ const onUploadError = () => {
 // Submit Handler
 const handleSubmit = async () => {
   try {
-    console.log('Sending payload:', { data: formData.value })
+    loading.value = true
     
-    const method = props.exerciseId ? 'PUT' : 'POST'
-    const url = props.exerciseId 
-      ? `https://trainingsplaner-strapi.onrender.com/api/exercises/${props.exerciseId}`
-      : 'https://trainingsplaner-strapi.onrender.com/api/exercises'
-
-    const response = await useFetch(url, {
-      method,
-      body: JSON.stringify({
-        data: formData.value
-      }),
-      headers: {
-        'Content-Type': 'application/json'
+    // Daten für API vorbereiten
+    const submitData = {
+      data: {
+        Name: formData.value.Name,
+        Description: formData.value.Description,
+        Minutes: formData.value.Minutes,
+        Hint: formData.value.Hint,
+        Steps: formData.value.Steps,
+        categories: formData.value.categories?.map(cat => cat.id) || [],
+        focusareas: formData.value.focusareas?.map(focus => focus.id) || [],
+        playerlevels: formData.value.playerlevels?.map(level => level.id) || []
       }
-    })
-
-    if (response.error.value) {
-      console.log('Full API Error Response:', response)
-      throw new Error('Fehler beim Speichern')
     }
 
-    navigateTo('/exercises')
+    let response
+    
+    if (props.mode === 'edit' && documentId.value) {
+      // Update existierende Übung
+      response = await $fetch(`https://trainingsplaner-strapi.onrender.com/api/exercises/${documentId.value}`, {
+        method: 'PUT',
+        body: submitData
+      })
+    } else {
+      // Neue Übung erstellen
+      response = await $fetch('https://trainingsplaner-strapi.onrender.com/api/exercises', {
+        method: 'POST',
+        body: submitData
+      })
+    }
+
+    if (response.data) {
+      // Erfolgreiche Speicherung
+      toast.add({
+        severity: 'success',
+        summary: 'Gespeichert',
+        detail: 'Die Übung wurde erfolgreich gespeichert',
+        life: 3000
+      })
+
+      // Zurück zur Übersicht navigieren
+      navigateTo('/exercises')
+    } else {
+      throw new Error('Keine Daten in der API-Antwort')
+    }
   } catch (error) {
-    console.log('Save error:', error)
-    throw error
+    console.error('Full API Error Response:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Fehler beim Speichern der Übung',
+      life: 3000
+    })
+  } finally {
+    loading.value = false
   }
 }
 const navigateBack = () => {
@@ -429,52 +462,49 @@ const navigateBack = () => {
 
 // Lade-Funktion für eine einzelne Übung
 const loadExercise = async (id) => {
+  loading.value = true
   try {
-    loading.value = true;
-    const response = await fetch(
-      `${API_URL}/api/exercises/${id}?populate[0]=Steps&populate[1]=Steps.Image&populate[2]=categories&populate[3]=focusareas&populate[4]=playerlevels`
-    );
-    const result = await response.json();
-    
-    if (result.data) {
-      console.log('Raw API Response:', result.data);
-      console.log('Categories from API:', result.data.categories);
-      console.log('Focusareas from API:', result.data.focusareas);
-      console.log('Playerlevels from API:', result.data.playerlevels);
+    const response = await $fetch(
+      `https://trainingsplaner-strapi.onrender.com/api/exercises/${id}?populate=*`
+    )
+
+    if (response.data) {
+      const exercise = response.data
       
+      // Wenn es ein Template ist, setze id zurück und ändere den Namen
+      if (props.mode === 'create' && props.templateId) {
+        exercise.id = null
+        exercise.documentId = null
+        exercise.Name = `${exercise.Name} (Kopie)`
+      }
+
       formData.value = {
-        Name: result.data.Name || '',
-        Description: result.data.Description || '',
-        Minutes: result.data.Minutes || 0,
-        Hint: result.data.Hint || '',
-        Steps: (result.data.Steps || []).map(step => ({
+        Name: exercise.Name,
+        Description: exercise.Description,
+        Minutes: exercise.Minutes,
+        Hint: exercise.Hint,
+        Steps: exercise.Steps?.map(step => ({
           ...step,
-          __component: 'irre.step',
-          Image: step.Image || null
-        })),
-        categories: Array.isArray(result.data.categories) ? result.data.categories : [],
-        focusareas: Array.isArray(result.data.focusareas) ? result.data.focusareas : [],
-        playerlevels: Array.isArray(result.data.playerlevels) ? result.data.playerlevels : []
-      };
-      
-      console.log('Processed form data:', {
-        categories: formData.value.categories,
-        focusareas: formData.value.focusareas,
-        playerlevels: formData.value.playerlevels
-      });
+          id: props.mode === 'create' ? null : step.id // Neue IDs für Kopien
+        })) || [],
+        categories: exercise.categories || [],
+        focusareas: exercise.focusareas || [],
+        playerlevels: exercise.playerlevels || []
+      }
     }
   } catch (error) {
-    console.error('Error loading exercise:', error);
-    toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Beim Laden der Übung ist ein Fehler aufgetreten.',
-      life: 3000
-    });
+    console.error('Error loading exercise:', error)
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
+
+// Füge diese watch hinzu
+watch(() => props.templateId, (newTemplateId) => {
+  if (newTemplateId) {
+    loadExercise(newTemplateId)
+  }
+}, { immediate: true })
 
 // Initialisierung beim Mounting
 onMounted(async () => {
