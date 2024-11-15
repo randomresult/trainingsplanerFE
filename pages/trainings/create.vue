@@ -658,7 +658,7 @@ const showDescription = (exercise) => {
 
 /* Header der Filter */
 :deep(.p-panel-header-icon) {
-  color: var(--surface-0);
+  color: white;
 }
 
 :deep(.p-panel-header-icon:hover) {
@@ -731,7 +731,7 @@ const showDescription = (exercise) => {
 }
 
 .dialog-content {
-  color: var(--surface-0);
+  color: white;
   white-space: pre-line;
   line-height: 1.6;
 }
@@ -898,7 +898,7 @@ const showDescription = (exercise) => {
 :deep(.p-panel .p-panel-header) {
   background: transparent;
   border: none;
-  color: var(--surface-0);
+  color: white;
   padding: 1rem;
 }
 
@@ -909,7 +909,7 @@ const showDescription = (exercise) => {
 }
 
 :deep(.p-panel-icons) {
-  color: var(--surface-0);
+  color: white;
 }
 
 .exercise-filters {
@@ -986,12 +986,12 @@ const showDescription = (exercise) => {
 }
 
 :deep(.filter-group h3) {
-  color: var(--surface-0);  /* Weiße Überschriften */
-  font-weight: 500;
+  color: white;  /* Weiße Überschriften */
+  font-weight: 700;
 }
 
 :deep(.filter-option label) {
-  color: var(--surface-0) !important;  /* Weiße Labels mit höherer Spezifität */
+  color: white !important;  /* Weiße Labels mit höherer Spezifität */
 }
 
 :deep(.p-panel-header-text) {
