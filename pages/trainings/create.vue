@@ -18,7 +18,13 @@
                  class="exercise-select-card"
                  @click="selectExercise(exercise)">
               <div class="card-header">
-                <span class="card-title">{{ exercise.Name }}</span>
+                <div class="title-container">
+                  <span class="card-title">{{ exercise.Name }}</span>
+                  <i class="pi pi-info-circle info-icon" 
+                     @click.stop="showDescription(exercise)"
+                     v-tooltip.top="'Beschreibung anzeigen'">
+                  </i>
+                </div>
                 <span v-if="exercise.Minutes" class="time-badge">
         {{ exercise.Minutes }} Min
       </span>
@@ -141,6 +147,14 @@
           :disabled="!canSave"
       />
     </div>
+
+    <Dialog 
+      v-model:visible="descriptionDialog.visible" 
+      :header="descriptionDialog.exercise?.Name"
+      modal
+      class="description-dialog">
+      <div class="dialog-content" v-html="descriptionDialog.exercise?.Description || 'Keine Beschreibung verfügbar'"></div>
+    </Dialog>
   </div>
 </template>
 
@@ -154,6 +168,7 @@ import Panel from 'primevue/panel'
 import FilterSection from '~/components/filters/FilterSection.vue'
 import InputText from 'primevue/inputtext'
 import Calendar from 'primevue/calendar'
+import Dialog from 'primevue/dialog'
 
 // Wizard Steps
 const steps = [
@@ -283,6 +298,18 @@ const saveTraining = async () => {
     // Fehlermeldung anzeigen
   }
 }
+
+const descriptionDialog = ref({
+  visible: false,
+  exercise: null
+})
+
+const showDescription = (exercise) => {
+  descriptionDialog.value = {
+    visible: true,
+    exercise
+  }
+}
 </script>
 
 <style scoped>
@@ -293,7 +320,7 @@ const saveTraining = async () => {
   margin: 0 auto;
   padding: 1.5rem;
   color: var(--surface-0);
-  min-height: calc(100vh - 80px); /* Abzüglich Header-Höhe */
+  min-height: calc(100vh - 80px);
 }
 
 .wizard-title {
@@ -322,10 +349,11 @@ const saveTraining = async () => {
 
 
 .step-content {
-  background: var(--surface-900);
+  background: var(--surface-card);
   border-radius: var(--border-radius);
   padding: 1.5rem;
   margin-bottom: 2rem;
+  border: 1px solid var(--surface-border);
 }
 
 
@@ -340,10 +368,11 @@ const saveTraining = async () => {
 
 .selected-exercises {
   flex: 1;
-  background: var(--surface-900);
+  background: var(--surface-section);
   border-radius: var(--border-radius);
   padding: 1rem;
   min-height: 400px;
+  border: 1px solid var(--surface-border);
 }
 
 .exercises-grid {
@@ -368,9 +397,7 @@ const saveTraining = async () => {
 
 .exercise-select-card:hover {
   background: var(--surface-700);
-  border-color: var(--primary-color);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  border-color: var(--primary-400);
 }
 
 .card-header {
@@ -387,12 +414,13 @@ const saveTraining = async () => {
 }
 
 .time-badge {
-  background: var(--primary-color);
+  background: var(--primary-600);
   color: var(--surface-0);
   padding: 0.25rem 0.75rem;
   border-radius: 1rem;
   font-size: 0.875rem;
   white-space: nowrap;
+  font-weight: 500;
 }
 
 .card-tags {
@@ -411,12 +439,13 @@ const saveTraining = async () => {
 .category-tag {
   background: var(--surface-600);
   color: var(--surface-0);
+  border: 1px solid var(--surface-500);
 }
 
 .focus-tag {
-  background: var(--surface-700);
+  background: var(--primary-900);
   color: var(--primary-200);
-  border: 1px solid var(--primary-300);
+  border: 1px solid var(--primary-400);
 }
 
 /* Selected Exercises Styling */
@@ -433,11 +462,11 @@ const saveTraining = async () => {
 
 .time-info {
   font-size: 0.9rem;
-  color: var(--surface-400);
+  color: var(--surface-200);
 }
 
 .empty-selection {
-  color: var(--surface-400);
+  color: var(--surface-200);
   text-align: center;
   padding: 2rem;
   font-style: italic;
@@ -453,10 +482,12 @@ const saveTraining = async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: var(--surface-800);
+  background: var(--surface-700);
   padding: 0.75rem;
   border-radius: var(--border-radius);
   gap: 1rem;
+  border: 1px solid var(--surface-600);
+  color: var(--surface-0);
 }
 
 .exercise-info {
@@ -464,11 +495,12 @@ const saveTraining = async () => {
   align-items: center;
   gap: 0.75rem;
   flex: 1;
+  color: var(--surface-0);
 }
 
 .exercise-number {
   background: var(--primary-color);
-  color: var(--surface-0);
+  color: var(--primary-color-text);
   width: 24px;
   height: 24px;
   border-radius: 50%;
@@ -481,7 +513,7 @@ const saveTraining = async () => {
 
 .handle {
   cursor: move;
-  color: var(--surface-400);
+  color: var(--surface-200);
 }
 
 /* Form Styling */
@@ -505,9 +537,14 @@ const saveTraining = async () => {
 :deep(.p-inputtext),
 :deep(.p-calendar),
 :deep(.p-textarea) {
-  background: var(--surface-900) !important;
-  border-color: var(--surface-700) !important;
-  color: var(--surface-0) !important;
+  background: var(--surface-overlay) !important;
+  border: 1px solid var(--surface-border) !important;
+  color: var(--text-color) !important;
+}
+
+:deep(.p-inputtext:enabled:focus) {
+  border-color: var(--primary-color) !important;
+  box-shadow: 0 0 0 1px var(--primary-color) !important;
 }
 
 :deep(.p-calendar .p-datepicker) {
@@ -526,19 +563,107 @@ const saveTraining = async () => {
 /* Filter Panel Overrides */
 :deep(.p-panel) {
   background: var(--surface-800);
+  border: 1px solid var(--surface-600);
   margin-bottom: 1rem;
 }
 
 :deep(.p-panel .p-panel-header) {
   background: var(--surface-900);
   color: var(--surface-0);
-  border-color: var(--surface-700);
+  border-bottom: 1px solid var(--surface-600);
+  padding: 1rem;
 }
 
 :deep(.p-panel .p-panel-content) {
   background: var(--surface-800);
-  border-color: var(--surface-700);
+  color: var(--surface-0);
   padding: 1rem;
+}
+
+/* MultiSelect Styling */
+:deep(.p-multiselect) {
+  background: var(--surface-900);
+  border: 1px solid var(--surface-600);
+}
+
+:deep(.p-multiselect:not(.p-disabled):hover) {
+  border-color: var(--primary-400);
+}
+
+:deep(.p-multiselect.p-focus) {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 1px var(--primary-color);
+}
+
+:deep(.p-multiselect-label) {
+  color: var(--surface-0);
+}
+
+:deep(.p-multiselect-trigger) {
+  color: var(--surface-0);
+}
+
+/* MultiSelect Panel/Dropdown */
+:deep(.p-multiselect-panel) {
+  background: var(--surface-800);
+  border: 1px solid var(--surface-600);
+}
+
+:deep(.p-multiselect-items) {
+  padding: 0.5rem 0;
+}
+
+:deep(.p-multiselect-item) {
+  color: var(--surface-0);
+  padding: 0.75rem 1rem;
+}
+
+:deep(.p-multiselect-item:hover) {
+  background: var(--surface-700);
+}
+
+:deep(.p-multiselect-item.p-highlight) {
+  background: var(--primary-700);
+  color: var(--surface-0);
+}
+
+/* Filter Labels */
+:deep(.filter-section label) {
+  color: var(--surface-0);
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+  display: block;
+}
+
+/* Filter Groups */
+:deep(.filter-group) {
+  margin-bottom: 1rem;
+}
+
+/* Selected Items */
+:deep(.p-multiselect-token) {
+  background: var(--primary-700);
+  color: var(--surface-0);
+}
+
+:deep(.p-multiselect-token-icon) {
+  color: var(--surface-0);
+}
+
+/* Empty Message */
+:deep(.p-multiselect-empty-message) {
+  color: var(--surface-200);
+  padding: 0.75rem 1rem;
+}
+
+/* Header der Filter */
+:deep(.p-panel-header-icon) {
+  color: var(--surface-0);
+}
+
+:deep(.p-panel-header-icon:hover) {
+  background: var(--surface-700);
+  color: var(--primary-400);
 }
 
 /* Responsive */
@@ -558,5 +683,164 @@ const saveTraining = async () => {
   .wizard-actions .p-button {
     width: 100%;
   }
+}
+
+.title-container {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.info-icon {
+  color: var(--surface-0);
+  cursor: pointer;
+  font-size: 1.1rem;
+  transition: all 0.2s;
+  opacity: 1;
+  padding: 0.3rem;
+  border-radius: 50%;
+  background: var(--primary-600);
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--primary-400);
+}
+
+.info-icon:hover {
+  background: var(--primary-500);
+  border-color: var(--primary-300);
+  color: var(--surface-0);
+}
+
+:deep(.description-dialog) {
+  max-width: 500px;
+}
+
+:deep(.description-dialog .p-dialog-header) {
+  background: var(--surface-800);
+  color: var(--surface-0);
+  border-bottom: 1px solid var(--surface-600);
+}
+
+:deep(.description-dialog .p-dialog-content) {
+  background: var(--surface-800);
+  color: var(--surface-0);
+  padding: 1.5rem;
+}
+
+.dialog-content {
+  color: var(--surface-0);
+  white-space: pre-line;
+  line-height: 1.6;
+}
+
+:deep(.dialog-content p) {
+  color: var(--surface-0);
+  margin-bottom: 1rem;
+}
+
+:deep(.dialog-content ul, .dialog-content ol) {
+  color: var(--surface-0);
+  margin: 1rem 0;
+  padding-left: 1.5rem;
+}
+
+:deep(.dialog-content li) {
+  color: var(--surface-0);
+  margin-bottom: 0.5rem;
+}
+
+.time-warning {
+  color: var(--red-400);
+}
+
+/* Filter Layout */
+:deep(.filter-section) {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+:deep(.p-multiselect) {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+}
+
+:deep(.filter-group) {
+  margin-bottom: 0;
+}
+
+:deep(.filter-group label) {
+  margin-bottom: 0.25rem;
+}
+
+:deep(.p-multiselect-label-container) {
+  flex: 1;
+}
+
+:deep(.p-multiselect-items-wrapper) {
+  max-height: 200px !important;
+}
+
+:deep(.p-multiselect-item) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+:deep(.p-checkbox) {
+  margin-right: 0.5rem;
+  display: flex;
+  align-items: center;
+}
+
+:deep(.p-checkbox .p-checkbox-box) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+:deep(.p-checkbox .p-checkbox-input) {
+  display: none;
+}
+
+:deep(.p-multiselect-label) {
+  display: flex;
+  align-items: center;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  :deep(.filter-section) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.exercise-details {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.exercise-name {
+  color: var(--surface-0);
+}
+
+.exercise-time {
+  background: var(--primary-600);
+  color: var(--surface-0);
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+/* Optional: Hover-Effekt für bessere Konsistenz */
+.selected-exercise:hover .exercise-time {
+  background: var(--primary-500);
 }
 </style>
