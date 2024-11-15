@@ -57,11 +57,20 @@
           stripedRows
           showGridlines
           :paginator="true"
-          :rows="10"
+          :rows="25"
           :rowsPerPageOptions="[10,25,50]"
           tableStyle="min-width: 50rem"
           class="exercise-table"
       >
+        <Column header="Info" style="width: 5%">
+          <template #body="{ data }">
+            <i class="pi pi-info-circle info-icon cursor-pointer"
+               @click.stop="showDescription(data)"
+               v-tooltip.top="'Beschreibung anzeigen'"
+            />
+          </template>
+        </Column>
+
         <Column field="Name" header="Name" sortable style="width: 25%">
           <template #body="{ data }">
             <div class="flex align-items-center gap-2">
@@ -138,6 +147,25 @@
       <i class="pi pi-info-circle"></i>
       <span>Keine Übungen verfügbar</span>
     </div>
+
+    <Dialog 
+        v-model:visible="showDescriptionDialog"
+        modal
+        header="Übungsbeschreibung"
+        :style="{ width: '50vw' }"
+        :breakpoints="{ '960px': '75vw', '641px': '90vw' }"
+    >
+      <template v-if="selectedExercise">
+        <h3 class="mb-3">{{ selectedExercise.Name }}</h3>
+        <div v-if="selectedExercise.Description" 
+             class="description-content"
+             v-html="selectedExercise.Description">
+        </div>
+        <div v-else class="no-description">
+          Keine Beschreibung verfügbar
+        </div>
+      </template>
+    </Dialog>
   </div>
 </template>
 
@@ -155,6 +183,7 @@ import ConfirmDialog from 'primevue/confirmdialog'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'
+import Dialog from 'primevue/dialog'
 
 const confirm = useConfirm()
 
@@ -298,6 +327,14 @@ const duplicateExercise = (exercise) => {
   localStorage.setItem('duplicatedExercise', JSON.stringify(duplicatedExercise));
   navigateTo('/exercises/create');
 };
+
+const showDescriptionDialog = ref(false)
+const selectedExercise = ref(null)
+
+const showDescription = (exercise) => {
+  selectedExercise.value = exercise
+  showDescriptionDialog.value = true
+}
 </script>
 
 <style scoped>
@@ -532,5 +569,33 @@ const duplicateExercise = (exercise) => {
 
 :deep(.p-button-sm) {
   padding: 0.4rem;
+}
+
+.info-icon {
+  color: var(--primary-color);
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.info-icon:hover {
+  color: var(--primary-600);
+}
+
+.description-content {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 1rem;
+  background: var(--surface-ground);
+  border-radius: var(--border-radius);
+}
+
+.no-description {
+  color: var(--text-color-secondary);
+  font-style: italic;
+  padding: 1rem;
+}
+
+:deep(.p-dialog-content) {
+  background: var(--surface-card);
 }
 </style>
