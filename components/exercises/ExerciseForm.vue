@@ -394,72 +394,35 @@ const onUploadError = () => {
 
 // Submit Handler
 const handleSubmit = async () => {
-  if (isSaving.value) return;
-  
   try {
-    isSaving.value = true;
+    console.log('Sending payload:', { data: formData.value })
     
-    // Steps bereinigen - ohne IDs
-    const cleanSteps = formData.value.Steps.map(step => ({
-      __component: "irre.step",
-      Name: step.Name,
-      Description: step.Description,
-      Image: step.Image
-    }));
-    
-    const payload = {
-      data: {
-        Name: formData.value.Name,
-        Description: formData.value.Description,
-        Minutes: formData.value.Minutes,
-        Hint: formData.value.Hint,
-        Steps: cleanSteps,
-        playerlevels: formData.value.playerlevels || [],
-        categories: formData.value.categories || [],
-        focusareas: formData.value.focusareas || []
-      }
-    };
+    const method = props.exerciseId ? 'PUT' : 'POST'
+    const url = props.exerciseId 
+      ? `https://trainingsplaner-strapi.onrender.com/api/exercises/${props.exerciseId}`
+      : 'https://trainingsplaner-strapi.onrender.com/api/exercises'
 
-    console.log('Sending payload:', JSON.stringify(payload, null, 2));
-
-    const response = await fetch(`${API_URL}/api/exercises/${route.params.id}`, {
-      method: 'PUT',
+    const response = await useFetch(url, {
+      method,
+      body: JSON.stringify({
+        data: formData.value
+      }),
       headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload)
-    });
+        'Content-Type': 'application/json'
+      }
+    })
 
-    if (!response.ok) {
-      const errorData = await response.json();
-      console.error('Full API Error Response:', errorData);
-      throw new Error('Fehler beim Speichern');
+    if (response.error.value) {
+      console.log('Full API Error Response:', response)
+      throw new Error('Fehler beim Speichern')
     }
 
-    const result = await response.json();
-    console.log('API Success Response:', result);
-    
-    toast.add({
-      severity: 'success',
-      summary: isEditMode.value ? 'Übung aktualisiert' : 'Übung erstellt',
-      detail: `Die Übung "${formData.value.Name}" wurde erfolgreich ${isEditMode.value ? 'aktualisiert' : 'erstellt'}.`,
-      life: 3000
-    });
-
-    router.push('/exercises');
-
+    navigateTo('/exercises')
   } catch (error) {
-    console.error('Save error:', error);
-    toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Beim Speichern ist ein Fehler aufgetreten.',
-      life: 3000
-    });
-  } finally {
-    isSaving.value = false;
+    console.log('Save error:', error)
+    throw error
   }
-};
+}
 const navigateBack = () => {
   router.push('/exercises')
 }

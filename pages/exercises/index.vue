@@ -1,5 +1,7 @@
 <template>
   <div class="exercises-container">
+    <ConfirmDialog />
+    
     <!-- Header mit Titel und Aktions-Buttons -->
     <div class="page-header">
       <h1 class="header-title">
@@ -113,6 +115,12 @@
                 aria-label="Übung kopieren"
                 @click="copyExercise(exercise.documentId)"
             />
+            <Button
+                icon="pi pi-trash"
+                class="p-button-danger"
+                aria-label="Übung löschen"
+                @click="deleteExercise(exercise.documentId)"
+            />
           </div>
         </template>
       </Card>
@@ -135,6 +143,10 @@ import ProgressSpinner from 'primevue/progressspinner'
 import FilterSection from '~/components/filters/FilterSection.vue'
 import ExerciseForm from '~/components/exercises/ExerciseForm.vue'
 import InputText from 'primevue/inputtext'
+import { useConfirm } from "primevue/useconfirm"
+import ConfirmDialog from 'primevue/confirmdialog'
+
+const confirm = useConfirm()
 
 // Daten laden
 const { data: exercisesData, pending, error } = await useFetch(
@@ -230,6 +242,42 @@ const navigateToEdit = (documentId) => navigateTo(`/exercises/edit/${documentId}
 const copyExercise = (documentId) => navigateTo(`/exercises/create?template=${documentId}`)
 
 const searchQuery = ref('')
+
+const deleteExercise = async (exerciseId) => {
+  confirm.require({
+    message: 'Möchten Sie diese Übung wirklich löschen?',
+    header: 'Übung löschen',
+    icon: 'pi pi-exclamation-triangle',
+    acceptLabel: 'Ja, löschen',
+    rejectLabel: 'Abbrechen',
+    accept: async () => {
+      try {
+        console.log('Starte Löschvorgang für ID:', exerciseId)
+        const response = await useFetch(`https://trainingsplaner-strapi.onrender.com/api/exercises/${exerciseId}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            data: {
+              deleted: true
+            }
+          }),
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        })
+        
+        if (response.error.value) {
+          console.error('Fehler beim Löschen:', response.error.value)
+          return
+        }
+        
+        console.log('Löschvorgang erfolgreich:', response)
+        await refreshNuxtData()
+      } catch (error) {
+        console.error('Fehler beim Löschen:', error)
+      }
+    }
+  })
+}
 </script>
 
 <style scoped>
