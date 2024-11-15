@@ -355,17 +355,35 @@ const saveTraining = async () => {
 
 /* Exercise Card Styling */
 .exercise-select-card {
-  background: var(--surface-900);
+  background: var(--surface-800);
   border-radius: var(--border-radius);
   padding: 1rem;
   cursor: pointer;
   transition: all 0.2s;
-  border: 1px solid var(--surface-700);
+  border: 1px solid var(--surface-600);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .exercise-select-card:hover {
   background: var(--surface-700);
+  border-color: var(--primary-color);
   transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.card-title {
+  font-weight: 600;
+  color: var(--surface-0);
+  font-size: 1.1rem;
 }
 
 .time-badge {
@@ -374,14 +392,31 @@ const saveTraining = async () => {
   padding: 0.25rem 0.75rem;
   border-radius: 1rem;
   font-size: 0.875rem;
+  white-space: nowrap;
 }
 
-.category-badge {
-  background: var(--surface-700);
-  color: var(--surface-0);
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.category-tag, .focus-tag {
   padding: 0.25rem 0.75rem;
   border-radius: 1rem;
-  font-size: 0.875rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.category-tag {
+  background: var(--surface-600);
+  color: var(--surface-0);
+}
+
+.focus-tag {
+  background: var(--surface-700);
+  color: var(--primary-200);
+  border: 1px solid var(--primary-300);
 }
 
 /* Selected Exercises Styling */
