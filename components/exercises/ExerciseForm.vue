@@ -399,12 +399,13 @@ const handleSubmit = async () => {
   try {
     isSaving.value = true;
     
-    // Debug-Logs vor der Payload-Erstellung
-    console.log('Form Data before submit:', {
-      playerlevels: formData.value.playerlevels,
-      categories: formData.value.categories,
-      focusareas: formData.value.focusareas
-    });
+    // Steps bereinigen - ohne IDs
+    const cleanSteps = formData.value.Steps.map(step => ({
+      __component: "irre.step",
+      Name: step.Name,
+      Description: step.Description,
+      Image: step.Image
+    }));
     
     const payload = {
       data: {
@@ -412,29 +413,17 @@ const handleSubmit = async () => {
         Description: formData.value.Description,
         Minutes: formData.value.Minutes,
         Hint: formData.value.Hint,
-        Steps: formData.value.Steps,
-        playerlevels: {
-          connect: formData.value.playerlevels.map(level => level.id)
-        },
-        categories: {
-          set: formData.value.categories.map(cat => cat.id)
-        },
-        focusareas: {
-          set: formData.value.focusareas.map(area => area.id)
-        }
+        Steps: cleanSteps,
+        playerlevels: formData.value.playerlevels || [],
+        categories: formData.value.categories || [],
+        focusareas: formData.value.focusareas || []
       }
     };
 
-    console.log('Final Payload:', payload);
-    
-    const url = isEditMode.value 
-      ? `${API_URL}/api/exercises/${route.params.id}`
-      : `${API_URL}/api/exercises`;
-    
-    const method = isEditMode.value ? 'PUT' : 'POST';
+    console.log('Sending payload:', JSON.stringify(payload, null, 2));
 
-    const response = await fetch(url, {
-      method,
+    const response = await fetch(`${API_URL}/api/exercises/${route.params.id}`, {
+      method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
       },
@@ -443,7 +432,7 @@ const handleSubmit = async () => {
 
     if (!response.ok) {
       const errorData = await response.json();
-      console.error('API Error Response:', errorData);
+      console.error('Full API Error Response:', errorData);
       throw new Error('Fehler beim Speichern');
     }
 
