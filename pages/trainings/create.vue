@@ -184,7 +184,7 @@ const trainingDetails = ref({
 const filteredExercises = computed(() => {
   if (!exercisesData.value?.data) return []
 
-  let filtered = exercisesData.value.data
+  let filtered = exercisesData.value.data.filter(exercise => !exercise.deleted)
 
   const hasActiveFilters =
       activeFilters.value.categories.length > 0 ||
