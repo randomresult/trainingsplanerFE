@@ -607,15 +607,7 @@ const handleSubmit = async () => {
       await navigateTo(`/exercises/edit/${responseData.data.attributes.documentId}`)
     }
 
-  } catch (error) {
-    console.error('Save error:', error)
-    toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: error.message || 'Beim Speichern ist ein Fehler aufgetreten',
-      life: 3000
-    })
-  } finally {
+  }  finally {
     isSaving.value = false
   }
 }
