@@ -65,7 +65,7 @@
             <MultiSelect
                 id="categories"
                 v-model="formData.categories"
-                :options="availableCategories"
+                :options="categoriesOptions"
                 optionLabel="Name"
                 :filter="true"
                 placeholder="Kategorien auswählen"
@@ -80,7 +80,7 @@
             <MultiSelect
                 id="focusareas"
                 v-model="formData.focusareas"
-                :options="availableFocusareas"
+                :options="focusAreasOptions"
                 optionLabel="Name"
                 :filter="true"
                 placeholder="Schwerpunkte auswählen"
@@ -95,7 +95,7 @@
             <MultiSelect
                 id="playerlevels"
                 v-model="formData.playerlevels"
-                :options="availablePlayerlevels"
+                :options="playerLevelsOptions"
                 optionLabel="Name"
                 :filter="true"
                 placeholder="Spieler-Level auswählen"
@@ -183,15 +183,48 @@
                         />
                       </ClientOnly>
                     </div>
+                  </div>
 
-                    <div class="form-field step-image-upload">
-                      <label class="field-label">Bild</label>
-                      <ImageUpload
-                        v-model="step.Image"
-                        :uploadPath="`api::exercise.exercise`"
-                        @upload-success="(data) => handleStepImageUpload(data, index)"
-                        @upload-error="onUploadError"
-                      />
+                  <!-- Neue Bildupload-Sektion -->
+                  <div class="step-image-section">
+                    <label class="field-label">Bild</label>
+                    <div class="image-upload-container">
+                      <!-- Vorschau des vorhandenen Bildes -->
+                      <div v-if="step.Image" class="image-preview">
+                        <img 
+                          :src="`https://trainingsplaner-strapi.onrender.com${step.Image.formats?.thumbnail?.url}`"
+                          :alt="step.Name"
+                          class="preview-image"
+                        />
+                        <Button
+                          type="button"
+                          icon="pi pi-trash"
+                          class="p-button-danger p-button-sm remove-image"
+                          @click="removeStepImage(index)"
+                        />
+                      </div>
+                      
+                      <!-- Upload-Buttons -->
+                      <div class="upload-actions">
+                        <FileUpload
+                          mode="basic"
+                          accept="image/*"
+                          :auto="true"
+                          @upload="onStepImageUpload($event, index)"
+                          @error="onUploadError"
+                          :customUpload="true"
+                          @uploader="uploadStepImage($event, index)"
+                          chooseLabel="Bild hochladen"
+                          class="image-upload"
+                        />
+                        <Button
+                          type="button"
+                          icon="pi pi-images"
+                          label="Aus Mediathek wählen"
+                          class="p-button-secondary"
+                          @click="openMediaLibrary(index)"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -226,7 +259,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
@@ -236,50 +269,44 @@ import Textarea from 'primevue/textarea'
 import MultiSelect from 'primevue/multiselect'
 import ProgressSpinner from 'primevue/progressspinner'
 import RichTextEditor from '~/components/RichTextEditor.client.vue'
-import ImageUpload from '~/components/ImageUpload.client.vue'
-import { useRoute, useRouter } from 'vue-router';
+import FileUpload from 'primevue/fileupload'
+import Dialog from 'primevue/dialog'
+import Image from 'primevue/image'
 
-// Konstanten
-const API_URL = 'https://trainingsplaner-strapi.onrender.com';
-const route = useRoute();
-const router = useRouter();
-const toast = useToast();
+const route = useRoute()
+const router = useRouter()
+const toast = useToast()
 
 const loading = ref(false)
 const isSaving = ref(false)
 const errors = ref({})
 
-const props = defineProps({
-  mode: {
-    type: String,
-    default: 'create'
-  },
-  templateId: {
-    type: String,
-    default: null
-  }
-});
+const isEditMode = computed(() => route.path.includes('/edit'))
+const isTemplateMode = computed(() => route.query.template)
 
-const isEditMode = computed(() => props.mode === 'edit');
-
-// Formular-Initialisierung
-const initializeForm = () => ({
+// Form Data
+const formData = ref({
+  documentId: null,
   Name: '',
   Description: '',
   Minutes: 0,
   Hint: '',
-  Steps: [],
   categories: [],
   focusareas: [],
-  playerlevels: []
-});
+  playerlevels: [],
+  Steps: []
+})
 
-const formData = ref(initializeForm());
+// Options für MultiSelect
+const categoriesOptions = ref([])
+const focusAreasOptions = ref([])
+const playerLevelsOptions = ref([])
 
-// Referenzen für die verfügbaren Optionen
-const availablePlayerlevels = ref([]);
-const availableCategories = ref([]);
-const availableFocusareas = ref([]);
+// Neue Funktionen für Media handling
+const showMediaLibrary = ref(false)
+const mediaItems = ref([])
+const selectedMediaItem = ref(null)
+const currentStepIndex = ref(null)
 
 // Validierung
 const validateForm = () => {
@@ -306,24 +333,122 @@ const validateForm = () => {
 
   const loadOptions = async () => {
   try {
-    // Playerlevels laden
-    const playerlevelsResponse = await fetch(`${API_URL}/api/playerlevels`);
-    const playerlevelsData = await playerlevelsResponse.json();
-    availablePlayerlevels.value = playerlevelsData.data || [];
+  const [categoriesData, focusAreasData, playerLevelsData] = await Promise.all([
+  $fetch('https://trainingsplaner-strapi.onrender.com/api/categories?populate=*'),
+  $fetch('https://trainingsplaner-strapi.onrender.com/api/focusareas?populate=*'),
+  $fetch('https://trainingsplaner-strapi.onrender.com/api/playerlevels?populate=*')
+  ])
 
-    // Categories laden
-    const categoriesResponse = await fetch(`${API_URL}/api/categories`);
-    const categoriesData = await categoriesResponse.json();
-    availableCategories.value = categoriesData.data || [];
+  console.log('Raw categories:', categoriesData.data)
 
-    // Focusareas laden
-    const focusareasResponse = await fetch(`${API_URL}/api/focusareas`);
-    const focusareasData = await focusareasResponse.json();
-    availableFocusareas.value = focusareasData.data || [];
+  categoriesOptions.value = categoriesData.data.map(category => {
+  const mappedCategory = {
+  id: category.id,
+  Name: category.Name,
+  documentId: category.documentId
+}
+  console.log('Mapped category:', mappedCategory)
+  return mappedCategory
+})
+
+  focusAreasOptions.value = focusAreasData.data.map(focus => {
+  const mappedFocus = {
+  id: focus.id,
+  Name: focus.Name,
+  documentId: focus.documentId
+}
+  console.log('Mapped focus:', mappedFocus)
+  return mappedFocus
+})
+
+  playerLevelsOptions.value = playerLevelsData.data.map(level => {
+  const mappedLevel = {
+  id: level.id,
+  Name: level.Name,
+  documentId: level.documentId
+}
+  console.log('Mapped level:', mappedLevel)
+  return mappedLevel
+})
+
+  console.log('Final options:', {
+  categories: categoriesOptions.value,
+  focusAreas: focusAreasOptions.value,
+  playerLevels: playerLevelsOptions.value
+})
+} catch (error) {
+  console.error('Error loading options:', error)
+}
+}
+
+const loadExercise = async (documentId) => {
+  loading.value = true
+  try {
+    console.log('Loading exercise with documentId:', documentId)
+    
+    const response = await fetch(
+      `https://trainingsplaner-strapi.onrender.com/api/exercises/${documentId}?populate[0]=Steps&populate[1]=categories&populate[2]=focusareas&populate[3]=playerlevels&populate[4]=Steps.Image`
+    )
+    
+    if (!response.ok) {
+      throw new Error('Laden der Übung fehlgeschlagen')
+    }
+
+    const data = await response.json()
+    console.log('Raw API response:', JSON.stringify(data, null, 2))
+    
+    if (data.data) {
+      const exercise = data.data
+      formData.value = {
+        documentId: exercise.documentId,
+        Name: exercise.Name || '',
+        Description: exercise.Description || '',
+        Minutes: exercise.Minutes || 0,
+        Hint: exercise.Hint || '',
+        Steps: (exercise.Steps || []).map(step => ({
+          documentId: step.documentId,
+          __component: 'irre.step',
+          Name: step.Name || '',
+          Description: step.Description || '',
+          Image: step.Image ? {
+            documentId: step.Image.documentId,
+            formats: step.Image.formats,
+            url: step.Image.url
+          } : null
+        })),
+        categories: (exercise.categories || []).map(cat => ({
+          id: cat.id,
+          documentId: cat.documentId,
+          Name: cat.Name
+        })),
+        focusareas: (exercise.focusareas || []).map(focus => ({
+          id: focus.id,
+          documentId: focus.documentId,
+          Name: focus.Name
+        })),
+        playerlevels: (exercise.playerlevels || []).map(level => ({
+          id: level.id,
+          documentId: level.documentId,
+          Name: level.Name
+        }))
+      }
+      
+      console.log('Processed formData:', formData.value)
+    }
   } catch (error) {
-    console.error('Error loading options:', error);
+    console.error('Load error:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Fehler beim Laden der Übung',
+      life: 3000
+    })
+  } finally {
+    loading.value = false
   }
-};
+}
+
+
 
 // Steps Funktionen
 const addStep = () => {
@@ -350,41 +475,87 @@ const removeStepImage = (stepIndex) => {
   formData.value.Steps[stepIndex].Image = null
 }
 
-const handleStepImageUpload = (imageData, stepIndex) => {
-  console.log('Raw imageData:', imageData);
-  console.log('Type of imageData:', typeof imageData);
-  if (Array.isArray(imageData)) {
-    console.log('Is Array with length:', imageData.length);
+// Neue Funktionen für Media handling
+const loadMediaLibrary = async () => {
+  try {
+    const response = await $fetch('https://trainingsplaner-strapi.onrender.com/api/upload/files', {
+      method: 'GET'
+    })
+    mediaItems.value = response
+  } catch (error) {
+    console.error('Error loading media library:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Fehler beim Laden der Mediathek',
+      life: 3000
+    })
   }
-  
-  if (imageData) {
-    let image;
+}
+
+const openMediaLibrary = (stepIndex) => {
+  currentStepIndex.value = stepIndex
+  selectedMediaItem.value = null
+  loadMediaLibrary()
+  showMediaLibrary.value = true
+}
+
+const selectMediaItem = (item) => {
+  selectedMediaItem.value = item
+}
+
+const confirmMediaSelection = () => {
+  if (selectedMediaItem.value && currentStepIndex.value !== null) {
+    formData.value.Steps[currentStepIndex.value].Image = {
+      id: selectedMediaItem.value.id,
+      formats: selectedMediaItem.value.formats,
+      url: selectedMediaItem.value.url
+    }
+    showMediaLibrary.value = false
+    currentStepIndex.value = null
+    selectedMediaItem.value = null
+  }
+}
+
+// Angepasste uploadStepImage Funktion
+const uploadStepImage = async (event, stepIndex) => {
+  try {
+    const uploadFormData = new FormData()
+    uploadFormData.append('files', event.files[0])
+
+    const response = await fetch('https://trainingsplaner-strapi.onrender.com/api/upload', {
+      method: 'POST',
+      body: uploadFormData
+    })
+
+    if (!response.ok) throw new Error('Upload fehlgeschlagen')
+
+    const data = await response.json()
     
-    if (Array.isArray(imageData)) {
-      image = imageData[0];
-      console.log('Array case - image:', image);
-    } else if (typeof imageData === 'object') {
-      image = imageData;
-      console.log('Object case - image:', image);
+    formData.value.Steps[stepIndex].Image = {
+      id: data[0].id,
+      formats: data[0].formats,
+      url: data[0].url
     }
     
-    if (image) {
-      console.log('Final image data:', {
-        id: image.id,
-        url: image.url,
-        formats: image.formats,
-        name: image.name
-      });
-      
-      formData.value.Steps[stepIndex].Image = {
-        id: image.id,
-        url: image.url,
-        formats: image.formats,
-        name: image.name
-      };
-    }
+    event.options.clear()
+    
+    toast.add({
+      severity: 'success',
+      summary: 'Erfolg',
+      detail: 'Bild wurde hochgeladen',
+      life: 3000
+    })
+  } catch (error) {
+    console.error('Upload error:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Bildupload fehlgeschlagen',
+      life: 3000
+    })
   }
-};
+}
 
 const onUploadError = () => {
   toast.add({
@@ -397,122 +568,111 @@ const onUploadError = () => {
 
 // Submit Handler
 const handleSubmit = async () => {
+  if (isSaving.value || !validateForm()) return
+
+  isSaving.value = true
+
   try {
-    loading.value = true
-    
-    // Daten für API vorbereiten
-    const submitData = {
+    // Payload vorbereiten
+    const payload = {
       data: {
         Name: formData.value.Name,
-        Description: formData.value.Description,
-        Minutes: formData.value.Minutes,
-        Hint: formData.value.Hint,
-        Steps: formData.value.Steps,
-        categories: formData.value.categories?.map(cat => cat.id) || [],
-        focusareas: formData.value.focusareas?.map(focus => focus.id) || [],
-        playerlevels: formData.value.playerlevels?.map(level => level.id) || []
+        Description: formData.value.Description || '',
+        Minutes: formData.value.Minutes || 0,
+        Hint: formData.value.Hint || '',
+        // Steps ohne id wenn neu
+        Steps: formData.value.Steps.map(step => {
+          const stepData = {
+            __component: 'irre.step',
+            Name: step.Name || '',
+            Description: step.Description || ''
+          }
+          
+          // ID nur hinzufügen wenn vorhanden
+          if (step.id) {
+            stepData.id = step.id
+          }
+          
+          // Bild nur hinzufügen wenn vorhanden
+          if (step.Image?.id) {
+            stepData.Image = step.Image.id
+          }
+          
+          return stepData
+        }),
+        // Relationen
+        categories: formData.value.categories?.map(cat => cat.documentId) || [],
+        focusareas: formData.value.focusareas?.map(focus => focus.documentId) || [],
+        playerlevels: formData.value.playerlevels?.map(level => level.documentId) || []
       }
     }
 
-    let response
-    
-    if (props.mode === 'edit' && documentId.value) {
-      // Update existierende Übung
-      response = await $fetch(`https://trainingsplaner-strapi.onrender.com/api/exercises/${documentId.value}`, {
-        method: 'PUT',
-        body: submitData
-      })
-    } else {
-      // Neue Übung erstellen
-      response = await $fetch('https://trainingsplaner-strapi.onrender.com/api/exercises', {
-        method: 'POST',
-        body: submitData
-      })
+    console.log('Final payload:', JSON.stringify(payload, null, 2))
+
+    let url = 'https://trainingsplaner-strapi.onrender.com/api/exercises'
+    let method = 'POST'
+
+    if (isEditMode.value && formData.value.documentId) {
+      url = `${url}/${formData.value.documentId}`
+      method = 'PUT'
     }
 
-    if (response.data) {
-      // Erfolgreiche Speicherung
-      toast.add({
-        severity: 'success',
-        summary: 'Gespeichert',
-        detail: 'Die Übung wurde erfolgreich gespeichert',
-        life: 3000
-      })
+    console.log(`${method} request to ${url}`)
 
-      // Zurück zur Übersicht navigieren
-      navigateTo('/exercises')
-    } else {
-      throw new Error('Keine Daten in der API-Antwort')
+    const response = await fetch(url, {
+      method: method,
+      headers: { 
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    })
+
+    const responseData = await response.json()
+    console.log('API Response:', responseData)
+
+    if (!response.ok) {
+      console.error('API Error:', responseData)
+      throw new Error(responseData?.error?.message || 'Speichern fehlgeschlagen')
     }
+
+    toast.add({
+      severity: 'success',
+      summary: 'Erfolg',
+      detail: 'Übung wurde gespeichert',
+      life: 3000
+    })
+
+    // Neu laden nach erfolgreichem Speichern
+    if (isEditMode.value) {
+      await loadExercise(formData.value.documentId)
+    } else {
+      await navigateTo(`/exercises/edit/${responseData.data.attributes.documentId}`)
+    }
+
   } catch (error) {
-    console.error('Full API Error Response:', error)
+    console.error('Save error:', error)
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Fehler beim Speichern der Übung',
+      detail: error.message || 'Beim Speichern ist ein Fehler aufgetreten',
       life: 3000
     })
   } finally {
-    loading.value = false
+    isSaving.value = false
   }
 }
 const navigateBack = () => {
   router.push('/exercises')
 }
 
-// Lade-Funktion für eine einzelne Übung
-const loadExercise = async (id) => {
-  loading.value = true
-  try {
-    const response = await $fetch(
-      `https://trainingsplaner-strapi.onrender.com/api/exercises/${id}?populate=*`
-    )
-
-    if (response.data) {
-      const exercise = response.data
-      
-      // Wenn es ein Template ist, setze id zurück und ändere den Namen
-      if (props.mode === 'create' && props.templateId) {
-        exercise.id = null
-        exercise.documentId = null
-        exercise.Name = `${exercise.Name} (Kopie)`
-      }
-
-      formData.value = {
-        Name: exercise.Name,
-        Description: exercise.Description,
-        Minutes: exercise.Minutes,
-        Hint: exercise.Hint,
-        Steps: exercise.Steps?.map(step => ({
-          ...step,
-          id: props.mode === 'create' ? null : step.id // Neue IDs für Kopien
-        })) || [],
-        categories: exercise.categories || [],
-        focusareas: exercise.focusareas || [],
-        playerlevels: exercise.playerlevels || []
-      }
-    }
-  } catch (error) {
-    console.error('Error loading exercise:', error)
-  } finally {
-    loading.value = false
-  }
-}
-
-// Füge diese watch hinzu
-watch(() => props.templateId, (newTemplateId) => {
-  if (newTemplateId) {
-    loadExercise(newTemplateId)
-  }
-}, { immediate: true })
-
-// Initialisierung beim Mounting
+// Initialisierung
 onMounted(async () => {
-  await loadOptions();
+  await loadOptions()
   if (isEditMode.value && route.params.id) {
-    await loadExercise(route.params.id);
+    console.log('Edit mode, loading exercise with documentId:', route.params.id)
+    await loadExercise(route.params.id)
   }
-});
+})
 </script>
 
 <style scoped>
@@ -886,4 +1046,58 @@ onMounted(async () => {
   border: 1px dashed var(--blue-500);
   color: var(--blue-700);
 }
-</style>  
+
+.upload-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.media-library-dialog {
+  .media-library-content {
+    height: calc(100% - 120px);
+    overflow-y: auto;
+    padding: 1rem;
+  }
+
+  .media-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  .media-item {
+    cursor: pointer;
+    border: 2px solid transparent;
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    transition: all 0.2s ease;
+
+    &:hover {
+      border-color: var(--primary-200);
+    }
+
+    &.selected {
+      border-color: var(--primary-500);
+    }
+
+    img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+    }
+  }
+}
+
+:deep(.p-dialog-content) {
+  height: calc(100% - 120px);
+  padding: 0 !important;
+}
+
+.upload-hint {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-color-secondary);
+}
+</style>
