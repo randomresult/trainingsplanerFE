@@ -57,8 +57,8 @@
           stripedRows
           showGridlines
           :paginator="true"
-          :rows="25"
-          :rowsPerPageOptions="[10,25,50]"
+          :rows="1000"
+          :rowsPerPageOptions="[25,50,100,1000]"
           tableStyle="min-width: 50rem"
           class="exercise-table"
       >
@@ -136,6 +136,13 @@
                   @click="deleteExercise(data.documentId)"
                   v-tooltip.top="'Löschen'"
               />
+              <Button
+                  v-if="data.VideoUrl"
+                  icon="pi pi-play"
+                  class="p-button-success p-button-sm"
+                  @click="showVideo(data)"
+                  v-tooltip.top="'Video abspielen'"
+              />
             </div>
           </template>
         </Column>
@@ -165,6 +172,24 @@
           Keine Beschreibung verfügbar
         </div>
       </template>
+    </Dialog>
+
+    <Dialog
+        v-model:visible="showVideoDialog"
+        modal
+        header="Übungsvideo"
+        :style="{ width: '80vw' }"
+        :breakpoints="{ '960px': '75vw', '641px': '90vw' }"
+    >
+      <div v-if="selectedExercise?.VideoUrl" class="video-container">
+        <iframe
+            :src="selectedExercise.VideoUrl.replace('watch?v=', 'embed/')"
+            frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+            style="width: 100%; aspect-ratio: 16/9;"
+        ></iframe>
+      </div>
     </Dialog>
   </div>
 </template>
@@ -334,6 +359,13 @@ const selectedExercise = ref(null)
 const showDescription = (exercise) => {
   selectedExercise.value = exercise
   showDescriptionDialog.value = true
+}
+
+const showVideoDialog = ref(false)
+
+const showVideo = (exercise) => {
+  selectedExercise.value = exercise
+  showVideoDialog.value = true
 }
 </script>
 
