@@ -194,18 +194,17 @@
                         />
                       </ClientOnly>
                     </div>
-                  </div>
 
-                  <!-- Neue Bildupload-Sektion -->
-                  <div class="step-image-section">
-                    <label class="field-label">Bild</label>
-                    <div class="image-upload-container">
-                      <ImageUpload
-                        v-model="step.Image"
-                        upload-path="api::exercise.exercise"
-                        @upload-success="handleStepImageUpload($event, index)"
-                        @upload-error="handleUploadError"
-                      />
+                    <div class="form-field">
+                      <label class="field-label">Bild</label>
+                      <div class="image-upload-container">
+                        <ImageUpload
+                          v-model="step.Image"
+                          upload-path="api::exercise.exercise"
+                          @upload-success="handleStepImageUpload($event, index)"
+                          @upload-error="handleUploadError"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -382,6 +381,13 @@ const loadExercise = async (documentId) => {
     
     if (data.data) {
       const exercise = data.data
+      
+      // Wenn es ein Template ist, setze documentId zurück und ändere den Namen
+      if (!isEditMode.value && isTemplateMode.value) {
+        exercise.documentId = null
+        exercise.Name = `${exercise.Name} (Kopie)`
+      }
+
       formData.value = {
         documentId: exercise.documentId,
         Name: exercise.Name || '',
@@ -390,7 +396,7 @@ const loadExercise = async (documentId) => {
         VideoUrl: exercise.VideoUrl || '',
         Hint: exercise.Hint || '',
         Steps: (exercise.Steps || []).map(step => ({
-          documentId: step.documentId,
+          documentId: !isTemplateMode.value ? step.documentId : null,
           __component: 'irre.step',
           Name: step.Name || '',
           Description: step.Description || '',
@@ -529,7 +535,6 @@ const handleSubmit = async () => {
   isSaving.value = true
 
   try {
-    // Payload vorbereiten
     const payload = {
       data: {
         Name: formData.value.Name,
@@ -537,7 +542,6 @@ const handleSubmit = async () => {
         Minutes: formData.value.Minutes || 0,
         VideoUrl: formData.value.VideoUrl || '',
         Hint: formData.value.Hint || '',
-        // Steps ohne id wenn neu
         Steps: formData.value.Steps.map(step => {
           const stepData = {
             __component: 'irre.step',
@@ -545,22 +549,19 @@ const handleSubmit = async () => {
             Description: step.Description || ''
           }
           
-          // ID nur hinzufügen wenn vorhanden
           if (step.id) {
             stepData.id = step.id
           }
           
-          // Bild nur hinzufügen wenn vorhanden
           if (step.Image?.id) {
             stepData.Image = step.Image.id
           }
           
           return stepData
         }),
-        // Relationen
-        categories: formData.value.categories?.map(cat => cat.documentId) || [],
-        focusareas: formData.value.focusareas?.map(focus => focus.documentId) || [],
-        playerlevels: formData.value.playerlevels?.map(level => level.documentId) || []
+        categories: formData.value.categories?.filter(cat => cat?.documentId).map(cat => cat.documentId) || [],
+        focusareas: formData.value.focusareas?.filter(focus => focus?.documentId).map(focus => focus.documentId) || [],
+        playerlevels: formData.value.playerlevels?.filter(level => level?.documentId).map(level => level.documentId) || []
       }
     }
 
@@ -628,6 +629,9 @@ onMounted(async () => {
   if (isEditMode.value && route.params.id) {
     console.log('Edit mode, loading exercise with documentId:', route.params.id)
     await loadExercise(route.params.id)
+  } else if (isTemplateMode.value) {
+    console.log('Template mode, loading exercise with documentId:', route.query.template)
+    await loadExercise(route.query.template)
   }
 })
 </script>
