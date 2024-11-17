@@ -462,11 +462,7 @@ const moveStep = (fromIndex, toIndex) => {
 
 // Neue Methoden für Bildhandling
 const handleStepImageUpload = (imageData, stepIndex) => {
-  formData.value.Steps[stepIndex].Image = {
-    id: imageData.id,
-    formats: imageData.formats,
-    url: imageData.url
-  }
+  formData.value.Steps[stepIndex].Image = imageData.id
   
   toast.add({
     severity: 'success',
@@ -553,8 +549,13 @@ const handleSubmit = async () => {
             stepData.id = step.id
           }
           
-          if (step.Image?.id) {
-            stepData.Image = step.Image.id
+          if (step.Image) {
+            if (step.Image.id) {
+              stepData.Image = step.Image.id
+            } 
+            else if (typeof step.Image === 'number') {
+              stepData.Image = step.Image
+            }
           }
           
           return stepData
@@ -565,6 +566,10 @@ const handleSubmit = async () => {
       }
     }
 
+    console.log('Steps with images:', formData.value.Steps.map(step => ({
+      stepName: step.Name,
+      imageData: step.Image
+    })))
     console.log('Final payload:', JSON.stringify(payload, null, 2))
 
     let url = 'https://trainingsplaner-strapi.onrender.com/api/exercises'
