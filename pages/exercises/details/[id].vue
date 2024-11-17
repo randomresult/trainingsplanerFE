@@ -55,8 +55,9 @@
               <VideoModal 
                 :url="exercise.VideoUrl"
                 :title="exercise.Name"
-                buttonLabel="Video"
+                buttonLabel="Video ansehen"
                 :useButton="true"
+                class="video-badge"
               />
             </div>
           </section>
@@ -500,5 +501,30 @@ const openImageModal = (step) => {
 
 .ml-2 {
   margin-left: 0.5rem;
+}
+
+.video-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--primary-color);
+  color: var(--surface-0);
+  border-radius: 2rem;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.video-badge:hover {
+  opacity: 0.9;
+}
+
+.video-badge i {
+  font-size: 1.2rem;
+}
+
+.video-hint {
+  margin-top: 1rem;
 }
 </style>

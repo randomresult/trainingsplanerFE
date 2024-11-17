@@ -1,10 +1,9 @@
 <template>
   <div class="video-modal-trigger">
-    <i class="pi pi-youtube cursor-pointer" 
-       @click="openModal"
-       :title="'Video ansehen'"
-       :class="iconClass"
-    />
+    <div class="video-badge" @click="openModal">
+      <i class="pi pi-youtube" :title="'Video ansehen'"></i>
+      <span>Video</span>
+    </div>
     
     <Dialog 
       v-model:visible="showModal"
