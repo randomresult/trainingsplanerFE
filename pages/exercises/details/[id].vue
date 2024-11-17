@@ -115,6 +115,16 @@
               </span>
             </div>
           </section>
+
+          <!-- Video URL -->
+          <div v-if="exercise.VideoUrl" class="video-section">
+            <VideoModal 
+              :url="exercise.VideoUrl"
+              :title="exercise.Name"
+              icon-class="text-xl"
+            />
+            <span class="ml-2">Video verfügbar</span>
+          </div>
         </div>
       </template>
 
@@ -148,6 +158,7 @@ import Card from 'primevue/card'
 import Button from 'primevue/button'
 import ExerciseForm from '~/components/exercises/ExerciseForm.vue'
 import ImageModal from '~/components/common/ImageModal.vue'
+import VideoModal from '~/components/VideoModal.vue'
 
 
 const route = useRoute()
@@ -168,7 +179,8 @@ const exercise = ref({
   Minutes: null,
   Steps: [],
   categories: [],
-  focusareas: []
+  focusareas: [],
+  VideoUrl: ''
 })
 
 // Watch auf exerciseData und verarbeite die Daten
@@ -190,7 +202,8 @@ watch(exerciseData, (newData) => {
         Image: step.Image
       })) || [],
       categories: data.categories || [],
-      focusareas: data.focusareas || []
+      focusareas: data.focusareas || [],
+      VideoUrl: data.VideoUrl
     }
   }
 }, { immediate: true })
@@ -458,5 +471,28 @@ const openImageModal = (step) => {
 
 .step-thumbnail:hover {
   transform: scale(1.05);
+}
+
+.video-section {
+  display: flex;
+  align-items: center;
+  margin: 1rem 0;
+}
+
+.video-link {
+  color: var(--primary-color);
+  text-decoration: none;
+}
+
+.video-link:hover {
+  text-decoration: underline;
+}
+
+.text-xl {
+  font-size: 1.25rem;
+}
+
+.ml-2 {
+  margin-left: 0.5rem;
 }
 </style>
