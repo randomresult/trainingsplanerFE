@@ -189,42 +189,12 @@
                   <div class="step-image-section">
                     <label class="field-label">Bild</label>
                     <div class="image-upload-container">
-                      <!-- Vorschau des vorhandenen Bildes -->
-                      <div v-if="step.Image" class="image-preview">
-                        <img 
-                          :src="`https://trainingsplaner-strapi.onrender.com${step.Image.formats?.thumbnail?.url}`"
-                          :alt="step.Name"
-                          class="preview-image"
-                        />
-                        <Button
-                          type="button"
-                          icon="pi pi-trash"
-                          class="p-button-danger p-button-sm remove-image"
-                          @click="removeStepImage(index)"
-                        />
-                      </div>
-                      
-                      <!-- Upload-Buttons -->
-                      <div class="upload-actions">
-                        <FileUpload
-                          mode="basic"
-                          accept="image/*"
-                          :auto="true"
-                          @upload="onStepImageUpload($event, index)"
-                          @error="onUploadError"
-                          :customUpload="true"
-                          @uploader="uploadStepImage($event, index)"
-                          chooseLabel="Bild hochladen"
-                          class="image-upload"
-                        />
-                        <Button
-                          type="button"
-                          icon="pi pi-images"
-                          label="Aus Mediathek wählen"
-                          class="p-button-secondary"
-                          @click="openMediaLibrary(index)"
-                        />
-                      </div>
+                      <ImageUpload
+                        v-model="step.Image"
+                        upload-path="api::exercise.exercise"
+                        @upload-success="handleStepImageUpload($event, index)"
+                        @upload-error="handleUploadError"
+                      />
                     </div>
                   </div>
                 </div>
@@ -272,6 +242,7 @@ import RichTextEditor from '~/components/RichTextEditor.client.vue'
 import FileUpload from 'primevue/fileupload'
 import Dialog from 'primevue/dialog'
 import Image from 'primevue/image'
+import ImageUpload from '~/components/ImageUpload.client.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -471,8 +442,29 @@ const moveStep = (fromIndex, toIndex) => {
 }
 
 // Neue Methoden für Bildhandling
-const removeStepImage = (stepIndex) => {
-  formData.value.Steps[stepIndex].Image = null
+const handleStepImageUpload = (imageData, stepIndex) => {
+  formData.value.Steps[stepIndex].Image = {
+    id: imageData.id,
+    formats: imageData.formats,
+    url: imageData.url
+  }
+  
+  toast.add({
+    severity: 'success',
+    summary: 'Erfolg',
+    detail: 'Bild wurde hochgeladen',
+    life: 3000
+  })
+}
+
+const handleUploadError = (error) => {
+  console.error('Upload error:', error)
+  toast.add({
+    severity: 'error',
+    summary: 'Fehler',
+    detail: 'Bildupload fehlgeschlagen',
+    life: 3000
+  })
 }
 
 // Neue Funktionen für Media handling
@@ -515,55 +507,6 @@ const confirmMediaSelection = () => {
     currentStepIndex.value = null
     selectedMediaItem.value = null
   }
-}
-
-// Angepasste uploadStepImage Funktion
-const uploadStepImage = async (event, stepIndex) => {
-  try {
-    const uploadFormData = new FormData()
-    uploadFormData.append('files', event.files[0])
-
-    const response = await fetch('https://trainingsplaner-strapi.onrender.com/api/upload', {
-      method: 'POST',
-      body: uploadFormData
-    })
-
-    if (!response.ok) throw new Error('Upload fehlgeschlagen')
-
-    const data = await response.json()
-    
-    formData.value.Steps[stepIndex].Image = {
-      id: data[0].id,
-      formats: data[0].formats,
-      url: data[0].url
-    }
-    
-    event.options.clear()
-    
-    toast.add({
-      severity: 'success',
-      summary: 'Erfolg',
-      detail: 'Bild wurde hochgeladen',
-      life: 3000
-    })
-  } catch (error) {
-    console.error('Upload error:', error)
-    toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Bildupload fehlgeschlagen',
-      life: 3000
-    })
-  }
-}
-
-const onUploadError = () => {
-  toast.add({
-    severity: 'error',
-    summary: 'Fehler',
-    detail: 'Bildupload fehlgeschlagen',
-    life: 3000
-  })
 }
 
 // Submit Handler
