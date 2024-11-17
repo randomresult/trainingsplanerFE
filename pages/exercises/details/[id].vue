@@ -81,7 +81,11 @@
                 <!-- Thumbnail rechts -->
                 <div v-if="step.Image" class="step-image-container">
                   <img
-                    :src="`https://trainingsplaner-strapi.onrender.com${step.Image.formats.thumbnail.url}`"
+                    :src="step.Image?.formats?.thumbnail?.url 
+                      ? `https://trainingsplaner-strapi.onrender.com${step.Image.formats.thumbnail.url}`
+                      : step.Image?.url 
+                      ? `https://trainingsplaner-strapi.onrender.com${step.Image.url}`
+                      : ''"
                     :alt="step.Name"
                     class="step-thumbnail"
                     @click="openImageModal(step)"
@@ -227,8 +231,13 @@ const selectedImageUrl = ref('')
 const selectedImageTitle = ref('')
 
 const openImageModal = (step) => {
-  if (step.Image) {
+  if (step.Image?.formats?.medium?.url) {
     selectedImageUrl.value = `https://trainingsplaner-strapi.onrender.com${step.Image.formats.medium.url}`
+    selectedImageTitle.value = step.Name
+    showImageModal.value = true
+  } else if (step.Image?.url) {
+    // Fallback auf die Original-URL, falls keine Formate verfügbar sind
+    selectedImageUrl.value = `https://trainingsplaner-strapi.onrender.com${step.Image.url}`
     selectedImageTitle.value = step.Name
     showImageModal.value = true
   }
@@ -463,12 +472,11 @@ const openImageModal = (step) => {
   height: auto;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s ease;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  transition: opacity 0.2s ease;
 }
 
 .step-thumbnail:hover {
-  transform: scale(1.05);
+  opacity: 0.9;
 }
 
 .video-section {
