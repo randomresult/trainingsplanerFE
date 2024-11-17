@@ -58,6 +58,17 @@
             />
           </div>
 
+          <!-- Video URL Field -->
+          <div class="form-field">
+            <label for="videoUrl" class="field-label">Video URL</label>
+            <InputText
+              id="videoUrl"
+              v-model="formData.VideoUrl"
+              placeholder="https://vimeo.com/... oder https://youtube.com/..."
+              class="w-full"
+            />
+          </div>
+
           <!-- Categories MultiSelect -->
           <!-- Categories MultiSelect -->
           <div class="form-field">
@@ -261,6 +272,7 @@ const formData = ref({
   Name: '',
   Description: '',
   Minutes: 0,
+  VideoUrl: '',
   Hint: '',
   categories: [],
   focusareas: [],
@@ -375,6 +387,7 @@ const loadExercise = async (documentId) => {
         Name: exercise.Name || '',
         Description: exercise.Description || '',
         Minutes: exercise.Minutes || 0,
+        VideoUrl: exercise.VideoUrl || '',
         Hint: exercise.Hint || '',
         Steps: (exercise.Steps || []).map(step => ({
           documentId: step.documentId,
@@ -522,6 +535,7 @@ const handleSubmit = async () => {
         Name: formData.value.Name,
         Description: formData.value.Description || '',
         Minutes: formData.value.Minutes || 0,
+        VideoUrl: formData.value.VideoUrl || '',
         Hint: formData.value.Hint || '',
         // Steps ohne id wenn neu
         Steps: formData.value.Steps.map(step => {
