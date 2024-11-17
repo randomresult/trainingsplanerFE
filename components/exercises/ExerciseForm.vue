@@ -118,12 +118,12 @@
           <!-- Hint Field -->
           <div class="form-field">
             <label for="hint" class="field-label">Hinweise</label>
-            <Textarea
+            <ClientOnly>
+              <RichTextEditor
                 id="hint"
                 v-model="formData.Hint"
-                autoResize
-                rows="3"
-            />
+              />
+            </ClientOnly>
           </div>
 
           <!-- Steps Section -->
