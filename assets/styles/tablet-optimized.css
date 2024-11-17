@@ -1,0 +1,116 @@
+:root {
+  /* Größere Touch-Targets */
+  --touch-target-size: 44px;
+  
+  /* Angepasste Schriftgrößen */
+  --font-size-base: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 20px;
+  
+  /* Erweiterte Abstände */
+  --spacing-touch: 1rem;
+  --border-radius-touch: 8px;
+}
+
+/* Grundlegende Touch-Optimierungen */
+button,
+.p-button,
+.p-link,
+.clickable {
+  min-height: var(--touch-target-size);
+  min-width: var(--touch-target-size);
+  padding: 0.75rem 1.25rem;
+}
+
+/* Verbesserte Lesbarkeit */
+body {
+  font-size: var(--font-size-base);
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Touch-optimierte Inputs */
+.p-inputtext,
+.p-dropdown,
+.p-multiselect,
+.p-calendar input {
+  height: var(--touch-target-size);
+  font-size: var(--font-size-base);
+  padding: 0.75rem;
+}
+
+/* Tablet-optimierte Cards */
+.p-card {
+  padding: var(--spacing-touch);
+  border-radius: var(--border-radius-touch);
+  margin-bottom: var(--spacing-touch);
+}
+
+/* Verbesserte Scrolling-Performance */
+* {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Optimierte Modals für Tablets */
+.p-dialog {
+  max-width: 90vw !important;
+  margin: 2rem auto;
+}
+
+/* Touch-optimierte Listen und Tabellen */
+.p-datatable .p-datatable-tbody > tr > td {
+  padding: 1rem;
+}
+
+/* Optimierte Abstände für Touch */
+.p-accordion .p-accordion-header .p-accordion-header-link {
+  padding: 1rem;
+}
+
+/* Verbesserte Touch-Targets für Icons */
+.p-button-icon,
+.pi {
+  font-size: 1.5rem;
+}
+
+/* Media Queries für iPad */
+@media (min-width: 768px) and (max-width: 1024px) {
+  :root {
+    --font-size-base: 18px;
+    --font-size-lg: 20px;
+    --font-size-xl: 24px;
+  }
+  
+  .container {
+    padding: 1.5rem;
+  }
+  
+  .grid {
+    gap: 1.5rem;
+  }
+}
+
+/* Dark Theme Optimierungen */
+.p-component {
+  background: var(--surface-900);
+  color: var(--surface-0);
+}
+
+.p-card,
+.p-panel,
+.p-dialog {
+  background: var(--surface-800);
+}
+
+/* Touch-optimierte Hover-States */
+@media (hover: none) {
+  .p-button:hover,
+  .p-link:hover {
+    opacity: 1;
+  }
+  
+  .touch-feedback:active {
+    opacity: 0.7;
+    transition: opacity 0.1s;
+  }
+} 

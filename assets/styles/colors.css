@@ -1,0 +1,124 @@
+:root {
+  /* Primärfarben */
+  --primary-50: #e3f2fd;
+  --primary-100: #bbdefb;
+  --primary-200: #90caf9;
+  --primary-300: #64b5f6;
+  --primary-400: #42a5f5;
+  --primary-500: #2196f3;  /* Hauptfarbe */
+  --primary-600: #1e88e5;
+  --primary-700: #1976d2;
+  --primary-800: #1565c0;
+  --primary-900: #0d47a1;
+
+  /* Oberflächenfarben */
+  --surface-0: #ffffff;
+  --surface-50: #FAFAFA;
+  --surface-100: #F5F5F5;
+  --surface-200: #EEEEEE;
+  --surface-300: #E0E0E0;
+  --surface-400: #BDBDBD;
+  --surface-500: #9E9E9E;
+  --surface-600: #757575;
+  --surface-700: #616161;
+  --surface-800: #424242;
+  --surface-900: #212121;
+
+  /* Statusfarben */
+  --success-100: #C8E6C9;
+  --success-500: #4CAF50;
+  --success-900: #1B5E20;
+  
+  --warning-100: #FFECB3;
+  --warning-500: #FFC107;
+  --warning-900: #FF6F00;
+  
+  --danger-100: #FFCDD2;
+  --danger-500: #F44336;
+  --danger-900: #B71C1C;
+
+  /* Dunkles Theme Spezifisch */
+  --dark-bg: #121212;
+  --dark-surface: #1e1e1e;
+  --dark-border: #383838;
+  
+  /* Schriftfarben */
+  --text-primary: var(--surface-0);
+  --text-secondary: var(--surface-200);
+  --text-disabled: var(--surface-500);
+
+  /* Interaktionsfarben */
+  --hover-opacity: 0.8;
+  --active-opacity: 0.7;
+  --disabled-opacity: 0.5;
+
+  /* Schatten */
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.1);
+  --shadow-md: 0 2px 4px rgba(0,0,0,0.2);
+  --shadow-lg: 0 4px 8px rgba(0,0,0,0.3);
+}
+
+/* Dark Theme Basis-Styles */
+body {
+  background-color: var(--dark-bg);
+  color: var(--text-primary);
+}
+
+/* PrimeVue Komponenten Anpassungen */
+.p-component {
+  background-color: var(--dark-surface);
+  color: var(--text-primary);
+}
+
+.p-button {
+  background: var(--primary-500);
+  border-color: var(--primary-600);
+}
+
+.p-button:hover {
+  background: var(--primary-400);
+  border-color: var(--primary-500);
+}
+
+/* Input Styles */
+.p-inputtext,
+.p-dropdown,
+.p-multiselect {
+  background: var(--dark-surface);
+  border-color: var(--dark-border);
+  color: var(--text-primary);
+}
+
+/* Card Styles */
+.p-card {
+  background: var(--dark-surface);
+  border: 1px solid var(--dark-border);
+}
+
+/* Dialog Styles */
+.p-dialog {
+  background: var(--dark-surface);
+  border: 1px solid var(--dark-border);
+}
+
+/* Status-Badges */
+.status-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+  font-weight: 500;
+}
+
+.status-success {
+  background: var(--success-500);
+  color: var(--surface-0);
+}
+
+.status-warning {
+  background: var(--warning-500);
+  color: var(--surface-900);
+}
+
+.status-danger {
+  background: var(--danger-500);
+  color: var(--surface-0);
+} 
