@@ -51,6 +51,14 @@
           <section v-if="exercise.Description" class="description-section">
             <h3 class="section-title">Beschreibung</h3>
             <div class="exercise-description" v-html="exercise.Description"></div>
+            <div v-if="exercise.VideoUrl" class="video-hint">
+              <VideoModal 
+                :url="exercise.VideoUrl"
+                :title="exercise.Name"
+                buttonLabel="Video"
+                :useButton="true"
+              />
+            </div>
           </section>
 
           <!-- Exercise Steps -->
@@ -115,16 +123,6 @@
               </span>
             </div>
           </section>
-
-          <!-- Video URL -->
-          <div v-if="exercise.VideoUrl" class="video-section">
-            <VideoModal 
-              :url="exercise.VideoUrl"
-              :title="exercise.Name"
-              icon-class="text-xl"
-            />
-            <span class="ml-2">Video verfügbar</span>
-          </div>
         </div>
       </template>
 
