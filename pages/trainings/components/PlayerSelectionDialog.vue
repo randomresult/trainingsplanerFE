@@ -32,12 +32,10 @@
       <div class="player-list">
         <div v-for="player in filteredPlayers"
              :key="player.id"
-             class="player-item">
-          <Checkbox
-              v-model="selectedPlayers"
-              :value="player.documentId"
-              :binary="false"
-          />
+             class="player-item"
+             :class="{ 'selected': isPlayerSelected(player.documentId) }"
+             @click="togglePlayer(player.documentId)"
+        >
           <label class="player-label">
             {{ player.firstname }} {{ player.Name }}
             <span v-if="player.QTTR" class="ttr-info">(TTR: {{ player.QTTR }})</span>
@@ -97,7 +95,8 @@ const props = defineProps({
   },
   documentId: {
     type: String,
-    required: true
+    required: true,
+    default: ''
   }
 })
 
@@ -183,6 +182,18 @@ const onCancel = () => {
   selectedPlayers.value = []
   emit('cancel')
   emit('update:modelValue', false)
+}
+
+const isPlayerSelected = (documentId) => {
+  return selectedPlayers.value.includes(documentId)
+}
+
+const togglePlayer = (documentId) => {
+  if (isPlayerSelected(documentId)) {
+    selectedPlayers.value = selectedPlayers.value.filter(id => id !== documentId)
+  } else {
+    selectedPlayers.value = [...selectedPlayers.value, documentId]
+  }
 }
 </script>
 
@@ -270,22 +281,46 @@ const onCancel = () => {
 .player-item {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  border-radius: 4px;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
   background: var(--surface-800);
-  border: 1px solid var(--surface-700);
-  transition: background-color 0.2s;
+  border: 2px solid var(--surface-700);
+  transition: all 0.2s ease;
+  cursor: pointer;
+  position: relative;
 }
 
 .player-item:hover {
   background: var(--surface-700);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.player-item.selected {
+  background: var(--blue-600);
+  border-color: var(--blue-400);
+  box-shadow: 0 0 0 1px var(--blue-400);
+}
+
+.player-item.selected:hover {
+  background: var(--blue-500);
+  border-color: var(--blue-300);
+}
+
+.player-item.selected .player-label {
+  color: white;
+}
+
+.player-item.selected .ttr-info {
+  color: var(--blue-100);
+  opacity: 0.9;
 }
 
 .player-label {
   color: var(--surface-0);
   cursor: pointer;
   flex: 1;
+  user-select: none;
 }
 
 .ttr-info {
@@ -314,11 +349,17 @@ const onCancel = () => {
 
 /* Checkbox Overrides */
 :deep(.p-checkbox) {
-  width: 1.25rem;
-  height: 1.25rem;
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  z-index: 1;
 }
 
 :deep(.p-checkbox .p-checkbox-box) {
+  width: 1.5rem;
+  height: 1.5rem;
   background: var(--surface-900);
   border: 2px solid var(--surface-400);
 }
@@ -371,21 +412,49 @@ const onCancel = () => {
 /* Responsive Adjustments */
 @media (max-width: 640px) {
   :deep(.p-dialog) {
-    width: 90vw !important;
-    margin: 0 1rem;
+    width: 95vw !important;
+    margin: 0;
+    max-height: 90vh;
+  }
+
+  .player-selection {
+    max-height: 70vh;
   }
 
   .player-item {
-    padding: 0.5rem;
+    padding: 1rem;
+    min-height: 3.5rem;
+  }
+
+  .player-label {
+    padding-left: 0;
+  }
+
+  .ttr-info {
+    display: block;
+    margin-left: 0;
+    font-size: 0.8rem;
   }
 
   .dialog-footer {
-    flex-direction: column;
-    gap: 0.5rem;
+    flex-direction: column-reverse;
+    gap: 0.75rem;
   }
 
   :deep(.p-button) {
     width: 100%;
+    padding: 0.75rem;
+    font-size: 1rem;
+  }
+
+  :deep(.p-checkbox) {
+    width: 24px;
+    height: 24px;
+  }
+
+  :deep(.p-checkbox .p-checkbox-box) {
+    width: 24px;
+    height: 24px;
   }
 }
 </style>
