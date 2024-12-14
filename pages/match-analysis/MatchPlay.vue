@@ -14,7 +14,7 @@
         </div>
       </div>
       <div class="set-score">
-        Satz {{ currentSet }}/5 - Sätze: {{ setScore.player }}:{{ setScore.opponent }}
+        Satz {{ currentSet }} - Sätze: {{ setScore.player }}:{{ setScore.opponent }}
       </div>
     </div>
 
