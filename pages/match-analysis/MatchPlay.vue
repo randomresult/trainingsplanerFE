@@ -18,6 +18,27 @@
       </div>
     </div>
 
+    <!-- Spielball-Anzeige -->
+    <div class="rally-history">
+      <h3>Spielverlauf - Satz {{ currentSet }}</h3>
+      <div class="rallies-container">
+        <div v-for="rally in currentSetRallies" :key="rally.index" class="rally-row">
+          <div class="rally-number">#{{ rally.index }}</div>
+          <div class="rally-sequence">
+            <div v-for="(action, actionIndex) in rally.sequence" 
+                 :key="actionIndex"
+                 :class="['action-icon', { 'error': action.type === 'error' }]"
+                 :title="getActionTitle(action)">
+              {{ action.code }}
+            </div>
+          </div>
+          <div v-if="rally.winner" :class="['rally-winner', rally.winner === 'player' ? 'player-point' : 'opponent-point']">
+            Punkt: {{ rally.winner === 'player' ? player.Name : opponent.Name }}
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Aktions-Buttons -->
     <div class="action-buttons">
       <!-- Aufschläge -->
@@ -106,6 +127,8 @@
 <script setup>
 import { ref, computed } from 'vue'
 import Button from 'primevue/button'
+import DataTable from 'primevue/datatable'
+import Column from 'primevue/column'
 
 const props = defineProps({
   player: {
@@ -123,12 +146,79 @@ const currentScore = ref({ player: 0, opponent: 0 })
 const setScore = ref({ player: 0, opponent: 0 })
 const currentSet = ref(1)
 const matchHistory = ref([])
+const setHistory = ref([])
+
+// Aktueller Satz-Verlauf mit Sequenzen
+const currentSetRallies = computed(() => {
+  const rallies = []
+  let currentRally = null
+
+  matchHistory.value
+    .filter(action => action.set === currentSet.value)
+    .forEach((action, index) => {
+      if (!currentRally) {
+        currentRally = {
+          index: rallies.length + 1,
+          sequence: [],
+          winner: null
+        }
+      }
+
+      if (action.type === 'action') {
+        currentRally.sequence.push({
+          type: 'action',
+          code: action.action
+        })
+      } else if (action.type === 'error') {
+        currentRally.sequence.push({
+          type: 'error',
+          code: `${action.error}${action.player === 'player' ? 'S' : 'G'}`
+        })
+        currentRally.winner = action.player === 'player' ? 'opponent' : 'player'
+        rallies.push(currentRally)
+        currentRally = null
+      }
+    })
+
+  if (currentRally && currentRally.sequence.length > 0) {
+    rallies.push(currentRally)
+  }
+
+  return rallies
+})
+
+const getActionTitle = (action) => {
+  const actionDescriptions = {
+    'AUSF': 'Aufschlag Unterschnitt Vorhand',
+    'AUSR': 'Aufschlag Unterschnitt Rückhand',
+    'AÜSF': 'Aufschlag Überschnitt Vorhand',
+    'AÜSR': 'Aufschlag Überschnitt Rückhand',
+    'ASF': 'Aufschlag Spin Vorhand',
+    'ASR': 'Aufschlag Spin Rückhand',
+    'TVH': 'Topspin Vorhand',
+    'TRH': 'Topspin Rückhand',
+    'BVH': 'Block Vorhand',
+    'BRH': 'Block Rückhand',
+    'SVH': 'Schupf Vorhand',
+    'SRH': 'Schupf Rückhand',
+    'LVH': 'Leerer Ball Vorhand',
+    'LRH': 'Leerer Ball Rückhand',
+    'FNS': 'Fehler Netz Spieler',
+    'FNG': 'Fehler Netz Gegner',
+    'FPS': 'Fehler Platte Spieler',
+    'FPG': 'Fehler Platte Gegner',
+    'FTS': 'Fehler Tisch Spieler',
+    'FTG': 'Fehler Tisch Gegner'
+  }
+  return actionDescriptions[action.code] || action.code
+}
 
 // Aktionen aufzeichnen
 const recordAction = (action) => {
   matchHistory.value.push({
     type: 'action',
     action,
+    set: currentSet.value,
     timestamp: new Date()
   })
 }
@@ -139,6 +229,7 @@ const recordError = (player, error) => {
     type: 'error',
     player,
     error,
+    set: currentSet.value,
     timestamp: new Date()
   })
 
@@ -171,15 +262,28 @@ const checkSetWin = () => {
 
 // Neuen Satz starten
 const startNewSet = () => {
+  // Aktuellen Satz in der Historie speichern
+  setHistory.value.push({
+    set: currentSet.value,
+    rallies: currentSetRallies.value,
+    score: { ...currentScore.value }
+  })
+  
   currentScore.value = { player: 0, opponent: 0 }
   currentSet.value++
   
   // Prüfen ob Match gewonnen wurde
   if (setScore.value.player === 3 || setScore.value.opponent === 3) {
-    // TODO: Match beenden und zur Analyse navigieren
-    console.log('Match beendet')
+    const matchData = {
+      sets: setHistory.value,
+      winner: setScore.value.player === 3 ? 'player' : 'opponent',
+      finalScore: { ...setScore.value }
+    }
+    emit('match-end', matchData)
   }
 }
+
+const emit = defineEmits(['match-end'])
 </script>
 
 <style scoped>
@@ -296,5 +400,67 @@ h4 {
 
 .p-button {
   width: 100%;
+}
+
+.rally-history {
+  background: var(--surface-800);
+  padding: 1.5rem;
+  border-radius: 8px;
+  margin-bottom: 2rem;
+}
+
+.rallies-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.rally-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem;
+  background: var(--surface-700);
+  border-radius: 4px;
+}
+
+.rally-number {
+  min-width: 3rem;
+  font-weight: bold;
+  color: var(--surface-200);
+}
+
+.rally-sequence {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.action-icon {
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-weight: bold;
+  background: var(--surface-600);
+  color: var(--surface-0);
+  cursor: help;
+
+  &.error {
+    background: var(--red-900);
+    color: var(--red-100);
+  }
+}
+
+.rally-winner {
+  margin-left: auto;
+  font-weight: bold;
+
+  &.player-point {
+    color: var(--green-400);
+  }
+  
+  &.opponent-point {
+    color: var(--red-400);
+  }
 }
 </style> 
