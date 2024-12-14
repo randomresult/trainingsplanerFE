@@ -273,6 +273,7 @@ import Accordion from 'primevue/accordion'
 import AccordionTab from 'primevue/accordiontab'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
+import { useToast } from 'primevue/usetoast'
 
 const props = defineProps({
   player: {
@@ -467,16 +468,58 @@ const matchWinner = computed(() => {
   return setScore.value.player === 3 ? `${props.player.firstname} ${props.player.Name}` : `${props.opponent.firstname} ${props.opponent.Name}`
 })
 
-const saveMatch = () => {
-  const matchData = {
-    sets: setHistory.value,
-    winner: setScore.value.player === 3 ? 'player' : 'opponent',
-    finalScore: { ...setScore.value },
-    player: props.player,
-    opponent: props.opponent,
-    timestamp: new Date()
+const toast = useToast()
+
+const API_URL = 'https://trainingsplaner-strapi.onrender.com'
+
+const saveMatch = async () => {
+  try {
+    const matchData = {
+      data: {
+        player: props.player.documentId,
+        opponent: props.opponent.documentId,
+        sets: setHistory.value,
+        winner: setScore.value.player === 3 ? 'player' : 'opponent',
+        finalScore: setScore.value,
+        timestamp: new Date().toISOString(),
+        matchHistory: matchHistory.value
+      }
+    }
+
+    const response = await fetch(`${API_URL}/api/match-analyses`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(matchData)
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json()
+      console.error('API Error:', errorData)
+      throw new Error(`Fehler beim Speichern: ${JSON.stringify(errorData)}`)
+    }
+
+    const savedData = await response.json()
+    console.log('Erfolgreich gespeichert:', savedData)
+
+    toast.add({
+      severity: 'success',
+      summary: 'Gespeichert',
+      detail: 'Die Match-Analyse wurde erfolgreich gespeichert',
+      life: 3000
+    })
+
+    emit('match-end', matchData.data)
+  } catch (error) {
+    console.error('Speichern fehlgeschlagen:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: `Beim Speichern ist ein Fehler aufgetreten: ${error.message}`,
+      life: 3000
+    })
   }
-  emit('match-end', matchData)
 }
 
 const emit = defineEmits(['match-end'])
