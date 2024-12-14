@@ -1,6 +1,14 @@
 <template>
   <div class="page-container">
-    <h1 class="page-title">Tischtennisspieler</h1>
+    <div class="page-header">
+      <h1 class="page-title">Tischtennisspieler</h1>
+      <Button
+        icon="pi pi-plus"
+        label="Spieler erstellen"
+        class="p-button-success create-button"
+        @click="navigateToCreatePlayer"
+      />
+    </div>
 
     <div class="player-grid">
       <Card v-for="player in players"
@@ -85,6 +93,10 @@ const openTrainerTable = (player) => {
 
 const onTrainerTableSaved = () => {
   // Optional: Aktualisieren Sie die Spielerliste
+}
+
+const navigateToCreatePlayer = () => {
+  router.push('/player/create')
 }
 
 onMounted(async () => {
@@ -258,5 +270,16 @@ onMounted(async () => {
   .player-grid {
     gap: 1.5rem; /* Kleinerer Abstand auf mobilen Geräten */
   }
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.create-button {
+  font-weight: 600;
 }
 </style>
