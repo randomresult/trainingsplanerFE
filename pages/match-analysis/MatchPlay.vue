@@ -16,6 +16,22 @@
       <div class="set-score">
         Satz {{ currentSet }} - Sätze: {{ setScore.player }}:{{ setScore.opponent }}
       </div>
+      <div class="score-actions">
+        <Button 
+          label="Satz für Spieler" 
+          icon="pi pi-check" 
+          class="p-button-success p-button-outlined"
+          @click="finishSetForPlayer('player')"
+          :disabled="setScore.player === 3 || setScore.opponent === 3"
+        />
+        <Button 
+          label="Satz für Gegner" 
+          icon="pi pi-check" 
+          class="p-button-danger p-button-outlined"
+          @click="finishSetForPlayer('opponent')"
+          :disabled="setScore.player === 3 || setScore.opponent === 3"
+        />
+      </div>
     </div>
 
     <!-- Spielball-Anzeige -->
@@ -326,6 +342,37 @@ const startNewSet = () => {
   }
 }
 
+// Satz manuell abschließen
+const finishSetForPlayer = (winner) => {
+  // Aktuellen Satz in der Historie speichern
+  setHistory.value.push({
+    set: currentSet.value,
+    rallies: currentSetRallies.value,
+    score: { ...currentScore.value }
+  })
+  
+  // Satzpunkt dem Gewinner zuweisen
+  if (winner === 'player') {
+    setScore.value.player++
+  } else {
+    setScore.value.opponent++
+  }
+  
+  // Neuen Satz starten
+  currentScore.value = { player: 0, opponent: 0 }
+  currentSet.value++
+  
+  // Prüfen ob Match gewonnen wurde
+  if (setScore.value.player === 3 || setScore.value.opponent === 3) {
+    const matchData = {
+      sets: setHistory.value,
+      winner: setScore.value.player === 3 ? 'player' : 'opponent',
+      finalScore: { ...setScore.value }
+    }
+    emit('match-end', matchData)
+  }
+}
+
 const emit = defineEmits(['match-end'])
 </script>
 
@@ -549,5 +596,16 @@ h4 {
   .p-accordion-tab {
     margin-bottom: 0.25rem;
   }
+}
+
+.score-actions {
+  margin-top: 1rem;
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.score-actions .p-button {
+  width: auto;
 }
 </style> 
