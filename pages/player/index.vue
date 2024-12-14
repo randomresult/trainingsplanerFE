@@ -11,7 +11,7 @@
     </div>
 
     <div class="player-grid">
-      <Card v-for="player in players"
+      <Card v-for="player in displayedPlayers"
             :key="player.documentId"
             class="player-card">
         <template #header>
@@ -62,6 +62,19 @@
       </Card>
     </div>
 
+    <Paginator
+      v-if="totalPlayers > itemsPerPage"
+      :rows="itemsPerPage"
+      :total-records="totalPlayers"
+      :rows-per-page-options="[12, 24, 48]"
+      v-model:first="first"
+      v-model:rows="itemsPerPage"
+      template="FirstPageLink PrevPageLink CurrentPageReport NextPageLink LastPageLink RowsPerPageDropdown"
+      current-page-report-template="{first} - {last} von {totalRecords} Spielern"
+      class="paginator"
+      @page="onPageChange"
+    />
+
     <TrainerTableModal
       v-model="showTrainerTable"
       :player-id="selectedPlayerId"
@@ -71,16 +84,26 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
 import TrainerTableModal from '~/components/players/TrainerTableModal.vue'
+import Paginator from 'primevue/paginator'
 
 const players = ref([])
+const totalPlayers = ref(0)
+const first = ref(0)
+const itemsPerPage = ref(12)
 const router = useRouter()
 const showTrainerTable = ref(false)
 const selectedPlayerId = ref(null)
+
+const displayedPlayers = computed(() => {
+  const start = first.value
+  const end = start + itemsPerPage.value
+  return players.value.slice(start, end)
+})
 
 const navigateToPlayer = (documentId) => {
   router.push(`/player/${documentId}`)
@@ -99,11 +122,17 @@ const navigateToCreatePlayer = () => {
   router.push('/player/create')
 }
 
+const onPageChange = (event) => {
+  first.value = event.first
+  itemsPerPage.value = event.rows
+}
+
 onMounted(async () => {
   try {
-    const response = await fetch('https://trainingsplaner-strapi.onrender.com/api/players?populate=*')
+    const response = await fetch('https://trainingsplaner-strapi.onrender.com/api/players?populate=*&pagination[pageSize]=100')
     const result = await response.json()
     players.value = result.data
+    totalPlayers.value = result.meta.pagination.total
   } catch (error) {
     console.error('Error fetching players:', error)
   }
@@ -281,5 +310,34 @@ onMounted(async () => {
 
 .create-button {
   font-weight: 600;
+}
+
+.paginator {
+  margin-top: 2rem;
+  background: var(--surface-800);
+  border: 1px solid var(--surface-700);
+  border-radius: 8px;
+  padding: 0.5rem;
+}
+
+:deep(.p-paginator) {
+  background: transparent;
+}
+
+:deep(.p-paginator .p-paginator-pages .p-paginator-page) {
+  color: var(--surface-0);
+}
+
+:deep(.p-paginator .p-paginator-current) {
+  color: var(--surface-0);
+}
+
+:deep(.p-dropdown-panel) {
+  background: var(--surface-800);
+  border: 1px solid var(--surface-700);
+}
+
+:deep(.p-dropdown-item) {
+  color: var(--surface-0);
 }
 </style>
