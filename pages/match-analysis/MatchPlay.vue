@@ -60,7 +60,17 @@
                 </ul>
               </div>
               <div class="stat-group">
-                <h5>Erfolgreiche Aktionen:</h5>
+                <h5>Erfolgreiche Punktgewinne:</h5>
+                <ul>
+                  <li v-for="(count, action) in playerStats.winningShots" 
+                      :key="action"
+                      v-show="count > 0">
+                    {{ getActionTitle({ code: action }) }}: {{ count }}
+                  </li>
+                </ul>
+              </div>
+              <div class="stat-group">
+                <h5>Alle Aktionen:</h5>
                 <ul>
                   <li v-for="(count, action) in playerStats.successfulActions" 
                       :key="action"
@@ -84,7 +94,17 @@
                 </ul>
               </div>
               <div class="stat-group">
-                <h5>Erfolgreiche Aktionen:</h5>
+                <h5>Erfolgreiche Punktgewinne:</h5>
+                <ul>
+                  <li v-for="(count, action) in opponentStats.winningShots" 
+                      :key="action"
+                      v-show="count > 0">
+                    {{ getActionTitle({ code: action }) }}: {{ count }}
+                  </li>
+                </ul>
+              </div>
+              <div class="stat-group">
+                <h5>Alle Aktionen:</h5>
                 <ul>
                   <li v-for="(count, action) in opponentStats.successfulActions" 
                       :key="action"
@@ -469,19 +489,38 @@ const playerStats = computed(() => {
       table: 0,
       out: 0
     },
-    successfulActions: {}
+    successfulActions: {},
+    winningShots: {}
   }
+
+  // Temporärer Speicher für den aktuellen Ballwechsel
+  let currentRally = []
 
   matchHistory.value.forEach(action => {
     if (action.type === 'error' && action.player === 'player') {
+      // Fehler des Spielers
       if (action.error === 'FN') stats.errors.net++
       if (action.error === 'FP') stats.errors.table++
       if (action.error === 'FT') stats.errors.out++
+      currentRally = []
+    } else if (action.type === 'error' && action.player === 'opponent') {
+      // Fehler des Gegners = Punkt für Spieler
+      // Der letzte Schlag des Spielers war erfolgreich
+      if (currentRally.length > 0) {
+        const lastPlayerShot = currentRally[currentRally.length - 1]
+        if (!stats.winningShots[lastPlayerShot]) {
+          stats.winningShots[lastPlayerShot] = 0
+        }
+        stats.winningShots[lastPlayerShot]++
+      }
+      currentRally = []
     } else if (action.type === 'action') {
+      // Aktion aufzeichnen
       if (!stats.successfulActions[action.action]) {
         stats.successfulActions[action.action] = 0
       }
       stats.successfulActions[action.action]++
+      currentRally.push(action.action)
     }
   })
 
@@ -495,19 +534,38 @@ const opponentStats = computed(() => {
       table: 0,
       out: 0
     },
-    successfulActions: {}
+    successfulActions: {},
+    winningShots: {}
   }
+
+  // Temporärer Speicher für den aktuellen Ballwechsel
+  let currentRally = []
 
   matchHistory.value.forEach(action => {
     if (action.type === 'error' && action.player === 'opponent') {
+      // Fehler des Gegners
       if (action.error === 'FN') stats.errors.net++
       if (action.error === 'FP') stats.errors.table++
       if (action.error === 'FT') stats.errors.out++
+      currentRally = []
+    } else if (action.type === 'error' && action.player === 'player') {
+      // Fehler des Spielers = Punkt für Gegner
+      // Der letzte Schlag des Gegners war erfolgreich
+      if (currentRally.length > 0) {
+        const lastOpponentShot = currentRally[currentRally.length - 1]
+        if (!stats.winningShots[lastOpponentShot]) {
+          stats.winningShots[lastOpponentShot] = 0
+        }
+        stats.winningShots[lastOpponentShot]++
+      }
+      currentRally = []
     } else if (action.type === 'action') {
+      // Aktion aufzeichnen
       if (!stats.successfulActions[action.action]) {
         stats.successfulActions[action.action] = 0
       }
       stats.successfulActions[action.action]++
+      currentRally.push(action.action)
     }
   })
 
