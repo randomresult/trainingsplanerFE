@@ -20,20 +20,53 @@
 
     <!-- Spielball-Anzeige -->
     <div class="rally-history">
-      <h3>Spielverlauf - Satz {{ currentSet }}</h3>
-      <div class="rallies-container">
-        <div v-for="rally in currentSetRallies" :key="rally.index" class="rally-row">
-          <div class="rally-number">#{{ rally.index }}</div>
-          <div class="rally-sequence">
-            <div v-for="(action, actionIndex) in rally.sequence" 
-                 :key="actionIndex"
-                 :class="['action-icon', { 'error': action.type === 'error' }]"
-                 :title="getActionTitle(action)">
-              {{ action.code }}
+      <h3>Spielverlauf</h3>
+      
+      <!-- Satzhistorie -->
+      <div v-if="setHistory.length > 0" class="set-history">
+        <h4>Gespielte Sätze</h4>
+        <div class="collapse-panels">
+          <Accordion>
+            <AccordionTab v-for="(set, index) in setHistory" :key="index" 
+                         :header="`Satz ${set.set} (${set.score.player}:${set.score.opponent})`">
+              <div class="rallies-container">
+                <div v-for="rally in set.rallies" :key="rally.index" class="rally-row">
+                  <div class="rally-number">#{{ rally.index }}</div>
+                  <div class="rally-sequence">
+                    <div v-for="(action, actionIndex) in rally.sequence" 
+                         :key="actionIndex"
+                         :class="['action-icon', { 'error': action.type === 'error' }]"
+                         :title="getActionTitle(action)">
+                      {{ action.code }}
+                    </div>
+                  </div>
+                  <div v-if="rally.winner" :class="['rally-winner', rally.winner === 'player' ? 'player-point' : 'opponent-point']">
+                    Punkt: {{ rally.winner === 'player' ? player.Name : opponent.Name }}
+                  </div>
+                </div>
+              </div>
+            </AccordionTab>
+          </Accordion>
+        </div>
+      </div>
+
+      <!-- Aktueller Satz -->
+      <div class="current-set">
+        <h4>Aktueller Satz {{ currentSet }}</h4>
+        <div class="rallies-container">
+          <div v-for="rally in currentSetRallies" :key="rally.index" class="rally-row">
+            <div class="rally-number">#{{ rally.index }}</div>
+            <div class="rally-sequence">
+              <div v-for="(action, actionIndex) in rally.sequence" 
+                   :key="actionIndex"
+                   :class="['action-icon', { 'error': action.type === 'error' }]"
+                   :title="getActionTitle(action)">
+                {{ action.code }}
+              </div>
             </div>
-          </div>
-          <div v-if="rally.winner" :class="['rally-winner', rally.winner === 'player' ? 'player-point' : 'opponent-point']">
-            Punkt: {{ rally.winner === 'player' ? player.Name : opponent.Name }}
+            <div v-if="rally.winner" :class="['rally-winner', rally.winner === 'player' ? 'player-point' : 'opponent-point']">
+              Punkt: {{ rally.winner === 'player' ? player.Name : opponent.Name }}
+            </div>
           </div>
         </div>
       </div>
@@ -127,6 +160,8 @@
 <script setup>
 import { ref, computed } from 'vue'
 import Button from 'primevue/button'
+import Accordion from 'primevue/accordion'
+import AccordionTab from 'primevue/accordiontab'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 
@@ -461,6 +496,43 @@ h4 {
   
   &.opponent-point {
     color: var(--red-400);
+  }
+}
+
+.set-history {
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--surface-600);
+  padding-bottom: 1.5rem;
+}
+
+.current-set {
+  margin-top: 1.5rem;
+}
+
+.collapse-panels {
+  margin-top: 1rem;
+}
+
+:deep(.p-accordion) {
+  .p-accordion-header-link {
+    background: var(--surface-700) !important;
+    border: none !important;
+    color: var(--surface-0) !important;
+    
+    &:hover {
+      background: var(--surface-600) !important;
+    }
+  }
+
+  .p-accordion-content {
+    background: var(--surface-800) !important;
+    border: none !important;
+    padding: 1rem !important;
+  }
+
+  .p-accordion-tab {
+    margin-bottom: 0.5rem;
+    border: none !important;
   }
 }
 </style> 
