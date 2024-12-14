@@ -35,7 +35,11 @@
                   <div class="rally-sequence">
                     <div v-for="(action, actionIndex) in rally.sequence" 
                          :key="actionIndex"
-                         :class="['action-icon', { 'error': action.type === 'error' }]"
+                         :class="['action-icon', 
+                                 { 'error': action.type === 'error',
+                                   'player-error': action.type === 'error' && action.code.endsWith('S'),
+                                   'opponent-error': action.type === 'error' && action.code.endsWith('G')
+                                 }]"
                          :title="getActionTitle(action)">
                       {{ action.code }}
                     </div>
@@ -59,7 +63,11 @@
             <div class="rally-sequence">
               <div v-for="(action, actionIndex) in rally.sequence" 
                    :key="actionIndex"
-                   :class="['action-icon', { 'error': action.type === 'error' }]"
+                   :class="['action-icon', 
+                           { 'error': action.type === 'error',
+                             'player-error': action.type === 'error' && action.code.endsWith('S'),
+                             'opponent-error': action.type === 'error' && action.code.endsWith('G')
+                           }]"
                    :title="getActionTitle(action)">
                 {{ action.code }}
               </div>
@@ -447,48 +455,58 @@ h4 {
 .rallies-container {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.25rem;
 }
 
 .rally-row {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0.5rem;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
   background: var(--surface-700);
   border-radius: 4px;
+  font-size: 0.9rem;
 }
 
 .rally-number {
-  min-width: 3rem;
+  min-width: 2rem;
   font-weight: bold;
   color: var(--surface-200);
+  font-size: 0.8rem;
 }
 
 .rally-sequence {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.25rem;
   flex-wrap: wrap;
   align-items: center;
 }
 
 .action-icon {
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
+  padding: 0.15rem 0.3rem;
+  border-radius: 3px;
   font-weight: bold;
   background: var(--surface-600);
   color: var(--surface-0);
   cursor: help;
+  font-size: 0.85rem;
 
   &.error {
-    background: var(--red-900);
-    color: var(--red-100);
+    &.opponent-error {
+      background: var(--green-900);
+      color: var(--green-100);
+    }
+    &.player-error {
+      background: var(--red-900);
+      color: var(--red-100);
+    }
   }
 }
 
 .rally-winner {
   margin-left: auto;
   font-weight: bold;
+  font-size: 0.85rem;
 
   &.player-point {
     color: var(--green-400);
@@ -500,13 +518,18 @@ h4 {
 }
 
 .set-history {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
   border-bottom: 1px solid var(--surface-600);
-  padding-bottom: 1.5rem;
+  padding-bottom: 1rem;
 }
 
 .current-set {
-  margin-top: 1.5rem;
+  margin-top: 1rem;
+
+  h4 {
+    font-size: 0.95rem;
+    margin-bottom: 0.25rem;
+  }
 }
 
 .collapse-panels {
@@ -515,24 +538,16 @@ h4 {
 
 :deep(.p-accordion) {
   .p-accordion-header-link {
-    background: var(--surface-700) !important;
-    border: none !important;
-    color: var(--surface-0) !important;
-    
-    &:hover {
-      background: var(--surface-600) !important;
-    }
+    padding: 0.5rem 1rem !important;
+    font-size: 0.9rem !important;
   }
 
   .p-accordion-content {
-    background: var(--surface-800) !important;
-    border: none !important;
-    padding: 1rem !important;
+    padding: 0.5rem !important;
   }
 
   .p-accordion-tab {
-    margin-bottom: 0.5rem;
-    border: none !important;
+    margin-bottom: 0.25rem;
   }
 }
 </style> 
