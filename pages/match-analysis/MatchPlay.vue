@@ -18,6 +18,7 @@
       </div>
       <div class="score-actions">
         <Button 
+          v-if="!isMatchFinished"
           label="Satz für Spieler" 
           icon="pi pi-check" 
           class="p-button-success p-button-outlined"
@@ -25,12 +26,76 @@
           :disabled="setScore.player === 3 || setScore.opponent === 3"
         />
         <Button 
+          v-if="!isMatchFinished"
           label="Satz für Gegner" 
           icon="pi pi-check" 
           class="p-button-danger p-button-outlined"
           @click="finishSetForPlayer('opponent')"
           :disabled="setScore.player === 3 || setScore.opponent === 3"
         />
+        <Button
+          v-if="isMatchFinished"
+          label="Spiel beenden und speichern"
+          icon="pi pi-save"
+          class="p-button-primary"
+          @click="saveMatch"
+        />
+      </div>
+      <div v-if="isMatchFinished" class="match-result">
+        <h3>Spiel beendet!</h3>
+        <p>{{ matchWinner }} hat das Spiel gewonnen</p>
+        <p class="final-score">Endstand: {{ setScore.player }}:{{ setScore.opponent }}</p>
+
+        <!-- Spielanalyse -->
+        <div class="match-analysis">
+          <div class="analysis-section">
+            <h4>{{ player.firstname }} {{ player.Name }}</h4>
+            <div class="analysis-stats">
+              <div class="stat-group">
+                <h5>Fehler:</h5>
+                <ul>
+                  <li>Netz: {{ playerStats.errors.net }}</li>
+                  <li>Platte: {{ playerStats.errors.table }}</li>
+                  <li>Aus: {{ playerStats.errors.out }}</li>
+                </ul>
+              </div>
+              <div class="stat-group">
+                <h5>Erfolgreiche Aktionen:</h5>
+                <ul>
+                  <li v-for="(count, action) in playerStats.successfulActions" 
+                      :key="action"
+                      v-show="count > 0">
+                    {{ getActionTitle({ code: action }) }}: {{ count }}
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="analysis-section">
+            <h4>{{ opponent.firstname }} {{ opponent.Name }}</h4>
+            <div class="analysis-stats">
+              <div class="stat-group">
+                <h5>Fehler:</h5>
+                <ul>
+                  <li>Netz: {{ opponentStats.errors.net }}</li>
+                  <li>Platte: {{ opponentStats.errors.table }}</li>
+                  <li>Aus: {{ opponentStats.errors.out }}</li>
+                </ul>
+              </div>
+              <div class="stat-group">
+                <h5>Erfolgreiche Aktionen:</h5>
+                <ul>
+                  <li v-for="(count, action) in opponentStats.successfulActions" 
+                      :key="action"
+                      v-show="count > 0">
+                    {{ getActionTitle({ code: action }) }}: {{ count }}
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -373,7 +438,81 @@ const finishSetForPlayer = (winner) => {
   }
 }
 
+const isMatchFinished = computed(() => {
+  return setScore.value.player === 3 || setScore.value.opponent === 3
+})
+
+const matchWinner = computed(() => {
+  if (!isMatchFinished.value) return null
+  return setScore.value.player === 3 ? `${props.player.firstname} ${props.player.Name}` : `${props.opponent.firstname} ${props.opponent.Name}`
+})
+
+const saveMatch = () => {
+  const matchData = {
+    sets: setHistory.value,
+    winner: setScore.value.player === 3 ? 'player' : 'opponent',
+    finalScore: { ...setScore.value },
+    player: props.player,
+    opponent: props.opponent,
+    timestamp: new Date()
+  }
+  emit('match-end', matchData)
+}
+
 const emit = defineEmits(['match-end'])
+
+// Statistiken berechnen
+const playerStats = computed(() => {
+  const stats = {
+    errors: {
+      net: 0,
+      table: 0,
+      out: 0
+    },
+    successfulActions: {}
+  }
+
+  matchHistory.value.forEach(action => {
+    if (action.type === 'error' && action.player === 'player') {
+      if (action.error === 'FN') stats.errors.net++
+      if (action.error === 'FP') stats.errors.table++
+      if (action.error === 'FT') stats.errors.out++
+    } else if (action.type === 'action') {
+      if (!stats.successfulActions[action.action]) {
+        stats.successfulActions[action.action] = 0
+      }
+      stats.successfulActions[action.action]++
+    }
+  })
+
+  return stats
+})
+
+const opponentStats = computed(() => {
+  const stats = {
+    errors: {
+      net: 0,
+      table: 0,
+      out: 0
+    },
+    successfulActions: {}
+  }
+
+  matchHistory.value.forEach(action => {
+    if (action.type === 'error' && action.player === 'opponent') {
+      if (action.error === 'FN') stats.errors.net++
+      if (action.error === 'FP') stats.errors.table++
+      if (action.error === 'FT') stats.errors.out++
+    } else if (action.type === 'action') {
+      if (!stats.successfulActions[action.action]) {
+        stats.successfulActions[action.action] = 0
+      }
+      stats.successfulActions[action.action]++
+    }
+  })
+
+  return stats
+})
 </script>
 
 <style scoped>
@@ -607,5 +746,73 @@ h4 {
 
 .score-actions .p-button {
   width: auto;
+}
+
+.match-result {
+  margin-top: 1rem;
+  text-align: center;
+  color: var(--surface-0);
+
+  h3 {
+    color: var(--primary-color);
+    margin-bottom: 0.5rem;
+  }
+
+  .final-score {
+    font-size: 1.2rem;
+    font-weight: bold;
+    margin-top: 0.5rem;
+  }
+}
+
+.match-analysis {
+  margin-top: 2rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  text-align: left;
+  background: var(--surface-700);
+  padding: 1.5rem;
+  border-radius: 8px;
+}
+
+.analysis-section {
+  h4 {
+    color: var(--primary-color);
+    margin-bottom: 1rem;
+    text-align: center;
+  }
+}
+
+.analysis-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.stat-group {
+  h5 {
+    color: var(--surface-200);
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+
+    li {
+      margin: 0.25rem 0;
+      font-size: 0.9rem;
+      color: var(--surface-0);
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .match-analysis {
+    grid-template-columns: 1fr;
+  }
 }
 </style> 
