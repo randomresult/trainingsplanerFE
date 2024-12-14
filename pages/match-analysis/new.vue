@@ -80,10 +80,12 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useToast } from 'primevue/usetoast'
+import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import PlayerSelectionDialog from '@/components/PlayerSelectionDialog.vue'
 import OpponentSelectionDialog from '@/components/OpponentSelectionDialog.vue'
 
+const router = useRouter()
 const toast = useToast()
 const showPlayerDialog = ref(false)
 const showPlayerDialog2 = ref(false)
@@ -132,11 +134,24 @@ const onOpponentPlayerSelect = (players) => {
 }
 
 const startMatch = () => {
-  // TODO: Match-Start-Logik implementieren
-  console.log('Match gestartet mit:', {
-    player: selectedPlayer.value,
-    opponent: selectedOpponent.value,
-    opponentType: opponentType.value
+  if (!selectedPlayer.value || !selectedOpponent.value) {
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Bitte wählen Sie einen Spieler und einen Gegner aus',
+      life: 3000
+    })
+    return
+  }
+
+  // Zur Match-Play-Ansicht navigieren
+  router.push({
+    path: '/match-analysis/play',
+    query: {
+      player: encodeURIComponent(JSON.stringify(selectedPlayer.value)),
+      opponent: encodeURIComponent(JSON.stringify(selectedOpponent.value)),
+      opponentType: opponentType.value
+    }
   })
 }
 </script>

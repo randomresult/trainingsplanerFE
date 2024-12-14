@@ -1,0 +1,300 @@
+<template>
+  <div class="match-play-container">
+    <!-- Spielstand-Anzeige -->
+    <div class="score-display">
+      <div class="current-score">
+        <div class="player-score">
+          <span class="player-name">{{ player.firstname }} {{ player.Name }}</span>
+          <span class="score">{{ currentScore.player }}</span>
+        </div>
+        <div class="score-divider">:</div>
+        <div class="opponent-score">
+          <span class="score">{{ currentScore.opponent }}</span>
+          <span class="player-name">{{ opponent.firstname }} {{ opponent.Name }}</span>
+        </div>
+      </div>
+      <div class="set-score">
+        Satz {{ currentSet }}/5 - Sätze: {{ setScore.player }}:{{ setScore.opponent }}
+      </div>
+    </div>
+
+    <!-- Aktions-Buttons -->
+    <div class="action-buttons">
+      <!-- Aufschläge -->
+      <div class="action-group">
+        <h3>Aufschläge</h3>
+        <div class="button-grid">
+          <Button class="p-button-primary" @click="recordAction('AUSF')">AUSF</Button>
+          <Button class="p-button-primary" @click="recordAction('AUSR')">AUSR</Button>
+          <Button class="p-button-primary" @click="recordAction('AÜSF')">AÜSF</Button>
+          <Button class="p-button-primary" @click="recordAction('AÜSR')">AÜSR</Button>
+          <Button class="p-button-primary" @click="recordAction('ASF')">ASF</Button>
+          <Button class="p-button-primary" @click="recordAction('ASR')">ASR</Button>
+        </div>
+      </div>
+
+      <!-- Rückschläge -->
+      <div class="action-group">
+        <h3>Rückschläge</h3>
+        <div class="button-grid">
+          <Button class="p-button-secondary" @click="recordAction('TVH')">TVH</Button>
+          <Button class="p-button-secondary" @click="recordAction('TRH')">TRH</Button>
+          <Button class="p-button-secondary" @click="recordAction('BVH')">BVH</Button>
+          <Button class="p-button-secondary" @click="recordAction('BRH')">BRH</Button>
+          <Button class="p-button-secondary" @click="recordAction('SVH')">SVH</Button>
+          <Button class="p-button-secondary" @click="recordAction('SRH')">SRH</Button>
+          <Button class="p-button-secondary" @click="recordAction('LVH')">LVH</Button>
+          <Button class="p-button-secondary" @click="recordAction('LRH')">LRH</Button>
+        </div>
+      </div>
+
+      <!-- Fehler -->
+      <div class="action-group">
+        <h3>Fehler</h3>
+        <div class="error-buttons">
+          <div class="player-errors">
+            <h4>Spieler</h4>
+            <Button class="p-button-danger" @click="recordError('player', 'FN')">FNS</Button>
+            <Button class="p-button-danger" @click="recordError('player', 'FP')">FPS</Button>
+            <Button class="p-button-danger" @click="recordError('player', 'FT')">FTS</Button>
+          </div>
+          <div class="opponent-errors">
+            <h4>Gegner</h4>
+            <Button class="p-button-success" @click="recordError('opponent', 'FN')">FNG</Button>
+            <Button class="p-button-success" @click="recordError('opponent', 'FP')">FPG</Button>
+            <Button class="p-button-success" @click="recordError('opponent', 'FT')">FTG</Button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Legende -->
+    <div class="legend">
+      <h3>Legende</h3>
+      <div class="legend-content">
+        <div class="legend-group">
+          <h4>Aufschläge:</h4>
+          <p>AUSF: Aufschlag Unterschnitt Vorhand</p>
+          <p>AUSR: Aufschlag Unterschnitt Rückhand</p>
+          <p>AÜSF: Aufschlag Überschnitt Vorhand</p>
+          <p>AÜSR: Aufschlag Überschnitt Rückhand</p>
+          <p>ASF: Aufschlag Spin Vorhand</p>
+          <p>ASR: Aufschlag Spin Rückhand</p>
+        </div>
+        <div class="legend-group">
+          <h4>Rückschläge:</h4>
+          <p>TVH: Topspin Vorhand</p>
+          <p>TRH: Topspin Rückhand</p>
+          <p>BVH: Block Vorhand</p>
+          <p>BRH: Block Rückhand</p>
+          <p>SVH: Schupf Vorhand</p>
+          <p>SRH: Schupf Rückhand</p>
+          <p>LVH: Leerer Ball Vorhand</p>
+          <p>LRH: Leerer Ball Rückhand</p>
+        </div>
+        <div class="legend-group">
+          <h4>Fehler:</h4>
+          <p>FNS/FNG: Fehler Netz</p>
+          <p>FPS/FPG: Fehler Platte</p>
+          <p>FTS/FTG: Fehler Tisch</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed } from 'vue'
+import Button from 'primevue/button'
+
+const props = defineProps({
+  player: {
+    type: Object,
+    required: true
+  },
+  opponent: {
+    type: Object,
+    required: true
+  }
+})
+
+// Spielstand
+const currentScore = ref({ player: 0, opponent: 0 })
+const setScore = ref({ player: 0, opponent: 0 })
+const currentSet = ref(1)
+const matchHistory = ref([])
+
+// Aktionen aufzeichnen
+const recordAction = (action) => {
+  matchHistory.value.push({
+    type: 'action',
+    action,
+    timestamp: new Date()
+  })
+}
+
+// Fehler aufzeichnen und Punkt vergeben
+const recordError = (player, error) => {
+  matchHistory.value.push({
+    type: 'error',
+    player,
+    error,
+    timestamp: new Date()
+  })
+
+  // Punkt vergeben
+  if (player === 'player') {
+    currentScore.value.opponent++
+  } else {
+    currentScore.value.player++
+  }
+
+  // Prüfen ob Satz gewonnen
+  checkSetWin()
+}
+
+// Prüfen ob Satz gewonnen wurde
+const checkSetWin = () => {
+  const playerScore = currentScore.value.player
+  const opponentScore = currentScore.value.opponent
+
+  if (playerScore >= 11 && playerScore - opponentScore >= 2) {
+    // Spieler gewinnt Satz
+    setScore.value.player++
+    startNewSet()
+  } else if (opponentScore >= 11 && opponentScore - playerScore >= 2) {
+    // Gegner gewinnt Satz
+    setScore.value.opponent++
+    startNewSet()
+  }
+}
+
+// Neuen Satz starten
+const startNewSet = () => {
+  currentScore.value = { player: 0, opponent: 0 }
+  currentSet.value++
+  
+  // Prüfen ob Match gewonnen wurde
+  if (setScore.value.player === 3 || setScore.value.opponent === 3) {
+    // TODO: Match beenden und zur Analyse navigieren
+    console.log('Match beendet')
+  }
+}
+</script>
+
+<style scoped>
+.match-play-container {
+  padding: 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.score-display {
+  background: var(--surface-800);
+  padding: 1.5rem;
+  border-radius: 8px;
+  margin-bottom: 2rem;
+  text-align: center;
+}
+
+.current-score {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2rem;
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
+
+.player-score,
+.opponent-score {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.score {
+  font-weight: bold;
+  font-size: 2.5rem;
+}
+
+.score-divider {
+  font-size: 2.5rem;
+  font-weight: bold;
+}
+
+.set-score {
+  font-size: 1.2rem;
+  color: var(--surface-200);
+}
+
+.action-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
+
+.action-group {
+  background: var(--surface-800);
+  padding: 1.5rem;
+  border-radius: 8px;
+}
+
+.button-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  gap: 0.5rem;
+}
+
+.error-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.player-errors,
+.opponent-errors {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.legend {
+  background: var(--surface-800);
+  padding: 1.5rem;
+  border-radius: 8px;
+}
+
+.legend-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 2rem;
+}
+
+.legend-group {
+  h4 {
+    margin-bottom: 0.5rem;
+    color: var(--primary-color);
+  }
+
+  p {
+    margin: 0.25rem 0;
+    color: var(--surface-200);
+  }
+}
+
+h3 {
+  margin-bottom: 1rem;
+  color: var(--surface-0);
+}
+
+h4 {
+  color: var(--surface-200);
+  margin-bottom: 0.5rem;
+}
+
+.p-button {
+  width: 100%;
+}
+</style> 
