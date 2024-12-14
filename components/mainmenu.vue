@@ -51,12 +51,37 @@ const isMenuOpen = ref(false);
 const isMobile = ref(false);
 
 const menuItems = [
-  { label: 'Home', path: '/' },
-  { label: 'List Player', path: '/player' },
-  { label: 'Training', path: '/trainings/' },
-  { label: 'Opponents', path: '/opponent/' },
-  { label: 'Exercises', path: '/exercises/' }
-];
+  {
+    label: 'Dashboard',
+    icon: 'pi pi-home',
+    path: '/'
+  },
+  {
+    label: 'Spieler',
+    icon: 'pi pi-user',
+    path: '/player'
+  },
+  {
+    label: 'Gegner',
+    icon: 'pi pi-users',
+    path: '/opponent/'
+  },
+  {
+    label: 'Trainings',
+    icon: 'pi pi-table',
+    path: '/trainings/'
+  },
+  {
+    label: 'Exercises',
+    icon: 'pi pi-list',
+    path: '/exercises/'
+  },
+  {
+    label: 'Match-Analyse',
+    icon: 'pi pi-chart-bar',
+    path: '/match-analysis/'
+  }
+]
 
 const isActivePath = (path: string) => {
   return route.path === path;
