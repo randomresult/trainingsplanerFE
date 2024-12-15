@@ -189,7 +189,7 @@ const loadMatches = async () => {
 
 // Match Details anzeigen
 const viewMatch = (match) => {
-  router.push(`/match-analysis/${match.id}`)
+  router.push(`/match-analysis/${match.documentId}`)
 }
 
 onMounted(() => {
