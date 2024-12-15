@@ -176,6 +176,12 @@
             <div v-if="rally.winner" :class="['rally-winner', rally.winner === 'player' ? 'player-point' : 'opponent-point']">
               Punkt: {{ rally.winner === 'player' ? player.Name : opponent.Name }}
             </div>
+            <Button
+              icon="pi pi-trash"
+              class="p-button-rounded p-button-danger p-button-text delete-rally"
+              @click="deleteRally(rally.index)"
+              v-if="!isMatchFinished"
+            />
           </div>
         </div>
       </div>
@@ -614,6 +620,42 @@ const opponentStats = computed(() => {
 
   return stats
 })
+
+const deleteRally = (rallyIndex) => {
+  // Finde den Start- und Endindex der zu löschenden Aktionen im matchHistory
+  const rallyActions = []
+  let startIndex = -1
+  let endIndex = -1
+  
+  matchHistory.value.forEach((action, index) => {
+    if (action.set === currentSet.value) {
+      const currentRallyIndex = currentSetRallies.value.findIndex(r => r.index === rallyIndex)
+      if (currentRallyIndex !== -1) {
+        const rally = currentSetRallies.value[currentRallyIndex]
+        const isPartOfRally = rally.sequence.some(s => 
+          (action.type === 'action' && s.code === action.action) ||
+          (action.type === 'error' && s.code.startsWith(action.error))
+        )
+        if (isPartOfRally) {
+          if (startIndex === -1) startIndex = index
+          endIndex = index
+        }
+      }
+    }
+  })
+
+  if (startIndex !== -1 && endIndex !== -1) {
+    // Entferne die Aktionen aus der Historie
+    matchHistory.value.splice(startIndex, endIndex - startIndex + 1)
+    
+    // Aktualisiere den Spielstand wenn nötig
+    if (currentSetRallies.value[rallyIndex - 1]?.winner === 'player') {
+      currentScore.value.player--
+    } else if (currentSetRallies.value[rallyIndex - 1]?.winner === 'opponent') {
+      currentScore.value.opponent--
+    }
+  }
+}
 </script>
 
 <style scoped>
@@ -753,6 +795,12 @@ h4 {
   background: var(--surface-700);
   border-radius: 4px;
   font-size: 0.9rem;
+
+  .delete-rally {
+    padding: 0.25rem;
+    width: 2rem;
+    height: 2rem;
+  }
 }
 
 .rally-number {
