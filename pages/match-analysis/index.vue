@@ -31,7 +31,13 @@
         :showFilterMenu="false"
       >
         <template #body="{ data }">
-          {{ new Date(data.timestamp).toLocaleDateString() }}
+          {{ data.timestamp ? new Date(data.timestamp).toLocaleString('de-DE', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          }) : '-' }}
         </template>
       </Column>
 
@@ -42,7 +48,8 @@
         :showFilterMenu="false"
       >
         <template #body="{ data }">
-          {{ data.player?.firstname }} {{ data.player?.Name }}
+          {{ data.player?.firstname && data.player?.Name ? 
+             `${data.player.firstname} ${data.player.Name}`.trim() : '-' }}
         </template>
       </Column>
 
@@ -53,7 +60,8 @@
         :showFilterMenu="false"
       >
         <template #body="{ data }">
-          {{ data.opponent?.Name }}
+          {{ data.opponent?.Name ? 
+             `${data.opponent.Name}${data.opponent.club ? ` (${data.opponent.club})` : ''}` : '-' }}
         </template>
       </Column>
 
@@ -63,7 +71,8 @@
         :showFilterMenu="false"
       >
         <template #body="{ data }">
-          {{ data.finalScore.player }}:{{ data.finalScore.opponent }}
+          {{ data.finalScore?.player !== undefined && data.finalScore?.opponent !== undefined ? 
+             `${data.finalScore.player}:${data.finalScore.opponent}` : '-' }}
         </template>
       </Column>
 
@@ -75,7 +84,11 @@
       >
         <template #body="{ data }">
           <Tag :severity="data.winner === 'player' ? 'success' : 'danger'">
-            {{ data.winner === 'player' ? data.player?.Name : data.opponent?.Name }}
+            {{ data.winner === 'player' 
+               ? (data.player?.firstname && data.player?.Name ? 
+                  `${data.player.firstname} ${data.player.Name}`.trim() : '-')
+               : (data.opponent?.firstname && data.opponent?.Name ? 
+                  `${data.opponent.firstname} ${data.opponent.Name}`.trim() : '-') }}
           </Tag>
         </template>
       </Column>
@@ -121,16 +134,48 @@ const filters = ref({
 // Matches laden
 const loadMatches = async () => {
   try {
-    const response = await fetch(`${API_URL}/api/match-analyses?populate=*`)
+    const response = await fetch(`${API_URL}/api/match-analyses?populate=*`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      }
+    })
     if (!response.ok) throw new Error('Fehler beim Laden der Matches')
     
     const data = await response.json()
-    matches.value = data.data.map(match => ({
-      ...match.attributes,
-      id: match.id
-    }))
+    console.log('Rohe API-Antwort:', JSON.stringify(data, null, 2))
+    
+    if (!data.data || !Array.isArray(data.data)) {
+      console.error('Keine gültigen Daten von der API erhalten')
+      matches.value = []
+      return
+    }
+
+    matches.value = data.data.map(match => {
+      if (!match) return null
+      
+      return {
+        id: match.id,
+        documentId: match.documentId,
+        timestamp: match.timestamp,
+        finalScore: match.finalScore,
+        winner: match.winner,
+        player: {
+          firstname: match.player?.firstname || '',
+          Name: match.player?.Name || ''
+        },
+        opponent: {
+          Name: match.opponent?.Name || '',
+          firstname: match.opponent?.firstname || '',
+          club: match.opponent?.club || ''
+        }
+      }
+    }).filter(match => match !== null)
+    
+    console.log('Verarbeitete Matches:', matches.value)
   } catch (error) {
     console.error('Fehler beim Laden:', error)
+    matches.value = []
     toast.add({
       severity: 'error',
       summary: 'Fehler',
