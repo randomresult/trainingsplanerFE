@@ -130,6 +130,39 @@
           <Accordion>
             <AccordionTab v-for="(set, index) in setHistory" :key="index" 
                          :header="`Satz ${set.set} (${set.score.player}:${set.score.opponent})`">
+              <div class="set-analysis">
+                <h5>Kurzanalyse:</h5>
+                <div class="analysis-grid">
+                  <div class="analysis-player">
+                    <h6>{{ player.firstname }} {{ player.Name }}</h6>
+                    <ul>
+                      <li v-if="getSetStats(set, 'player').mostSuccessfulAction">
+                        Erfolgreichste Aktion: {{ getActionTitle(getSetStats(set, 'player').mostSuccessfulAction) }}
+                      </li>
+                      <li v-if="getSetStats(set, 'player').mostCommonError">
+                        Häufigster Fehler: {{ getSetStats(set, 'player').mostCommonError }}
+                      </li>
+                      <li>
+                        Fehlerquote: {{ getSetStats(set, 'player').errorRate }}%
+                      </li>
+                    </ul>
+                  </div>
+                  <div class="analysis-opponent">
+                    <h6>{{ opponent.firstname }} {{ opponent.Name }}</h6>
+                    <ul>
+                      <li v-if="getSetStats(set, 'opponent').mostSuccessfulAction">
+                        Erfolgreichste Aktion: {{ getActionTitle(getSetStats(set, 'opponent').mostSuccessfulAction) }}
+                      </li>
+                      <li v-if="getSetStats(set, 'opponent').mostCommonError">
+                        Häufigster Fehler: {{ getSetStats(set, 'opponent').mostCommonError }}
+                      </li>
+                      <li>
+                        Fehlerquote: {{ getSetStats(set, 'opponent').errorRate }}%
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
               <div class="rallies-container">
                 <div v-for="rally in set.rallies" :key="rally.index" class="rally-row">
                   <div class="rally-number">#{{ rally.index }}</div>
@@ -622,39 +655,148 @@ const opponentStats = computed(() => {
 })
 
 const deleteRally = (rallyIndex) => {
-  // Finde den Start- und Endindex der zu löschenden Aktionen im matchHistory
-  const rallyActions = []
-  let startIndex = -1
-  let endIndex = -1
+  // Finde alle Aktionen des aktuellen Satzes
+  const currentSetActions = matchHistory.value.filter(action => action.set === currentSet.value)
   
-  matchHistory.value.forEach((action, index) => {
-    if (action.set === currentSet.value) {
-      const currentRallyIndex = currentSetRallies.value.findIndex(r => r.index === rallyIndex)
-      if (currentRallyIndex !== -1) {
-        const rally = currentSetRallies.value[currentRallyIndex]
-        const isPartOfRally = rally.sequence.some(s => 
-          (action.type === 'action' && s.code === action.action) ||
-          (action.type === 'error' && s.code.startsWith(action.error))
-        )
-        if (isPartOfRally) {
-          if (startIndex === -1) startIndex = index
-          endIndex = index
-        }
-      }
+  // Gruppiere die Aktionen in Ballwechsel
+  const rallies = []
+  let currentRally = []
+  
+  currentSetActions.forEach(action => {
+    currentRally.push(action)
+    if (action.type === 'error') {
+      rallies.push(currentRally)
+      currentRally = []
     }
   })
-
-  if (startIndex !== -1 && endIndex !== -1) {
-    // Entferne die Aktionen aus der Historie
-    matchHistory.value.splice(startIndex, endIndex - startIndex + 1)
+  
+  // Wenn der zu löschende Ballwechsel gefunden wurde
+  if (rallies[rallyIndex - 1]) {
+    const rallyToDelete = rallies[rallyIndex - 1]
     
-    // Aktualisiere den Spielstand wenn nötig
-    if (currentSetRallies.value[rallyIndex - 1]?.winner === 'player') {
-      currentScore.value.player--
-    } else if (currentSetRallies.value[rallyIndex - 1]?.winner === 'opponent') {
-      currentScore.value.opponent--
+    // Finde die Indizes der zu löschenden Aktionen in der Gesamt-Historie
+    const startIndex = matchHistory.value.indexOf(rallyToDelete[0])
+    const endIndex = matchHistory.value.indexOf(rallyToDelete[rallyToDelete.length - 1])
+    
+    if (startIndex !== -1 && endIndex !== -1) {
+      // Bestimme den Gewinner des Ballwechsels anhand der letzten Aktion (Fehler)
+      const lastAction = rallyToDelete[rallyToDelete.length - 1]
+      const isPlayerError = lastAction.type === 'error' && lastAction.player === 'player'
+      
+      // Aktualisiere den Spielstand
+      if (isPlayerError) {
+        currentScore.value.opponent--
+      } else {
+        currentScore.value.player--
+      }
+      
+      // Lösche den kompletten Ballwechsel
+      matchHistory.value.splice(startIndex, endIndex - startIndex + 1)
     }
   }
+}
+
+const getSetStats = (set, playerType) => {
+  const stats = {
+    actions: {},
+    errors: {
+      FN: 0,
+      FP: 0,
+      FT: 0
+    },
+    totalActions: 0,
+    totalErrors: 0,
+    winningShots: {}
+  }
+
+  // Analysiere alle Ballwechsel des Satzes
+  set.rallies.forEach(rally => {
+    let lastAction = null
+    let lastActionPlayer = null
+    let isPlayerServing = (Math.floor((rally.index - 1) / 2) % 2 === 0) // Berücksichtigt 2-Aufschlag-Regel
+    
+    // Bei 10:10 wechselt der Aufschlag nach jedem Punkt
+    if (set.score.player >= 10 && set.score.opponent >= 10) {
+      isPlayerServing = ((rally.index - 1) % 2 === 0)
+    }
+
+    rally.sequence.forEach(action => {
+      if (action.type === 'action') {
+        // Bestimme den Spieler basierend auf der Sequenz
+        if (action.code.startsWith('A')) {
+          // Aufschlag muss vom korrekten Spieler kommen
+          lastActionPlayer = isPlayerServing ? 'player' : 'opponent'
+        } else {
+          // Wechsle den Spieler nach jedem Schlag
+          lastActionPlayer = lastActionPlayer === 'player' ? 'opponent' : 'player'
+        }
+        
+        lastAction = action.code
+        if (!stats.actions[action.code]) {
+          stats.actions[action.code] = 0
+        }
+        stats.actions[action.code]++
+        stats.totalActions++
+      } else if (action.type === 'error') {
+        const errorCode = action.code.slice(0, 2) // FN, FP, FT
+        const isPlayerError = action.code.endsWith('S')
+        
+        if ((playerType === 'player' && isPlayerError) ||
+            (playerType === 'opponent' && !isPlayerError)) {
+          // Fehler des aktuellen Spielers
+          stats.errors[errorCode]++
+          stats.totalErrors++
+        } else if (lastAction && lastActionPlayer === playerType) {
+          // Wenn der letzte Schlag vom aktuellen Spieler war und der Gegner einen Fehler macht,
+          // war es ein Gewinnschlag
+          if (!stats.winningShots[lastAction]) {
+            stats.winningShots[lastAction] = 0
+          }
+          stats.winningShots[lastAction]++
+        }
+      }
+    })
+  })
+
+  return {
+    mostSuccessfulAction: findMostSuccessfulAction(stats.winningShots),
+    mostCommonError: findMostCommonError(stats.errors),
+    errorRate: calculateErrorRate(stats),
+    winningShots: stats.winningShots,
+    errors: stats.errors,
+    successfulActions: stats.actions
+  }
+}
+
+// Hilfsfunktionen für die Statistikberechnung
+const findMostSuccessfulAction = (winningShots) => {
+  let mostSuccessfulAction = null
+  let maxCount = 0
+  Object.entries(winningShots).forEach(([action, count]) => {
+    if (count > maxCount) {
+      maxCount = count
+      mostSuccessfulAction = { code: action, type: 'action' }
+    }
+  })
+  return mostSuccessfulAction
+}
+
+const findMostCommonError = (errors) => {
+  let mostCommonError = null
+  let maxCount = 0
+  Object.entries(errors).forEach(([error, count]) => {
+    if (count > maxCount) {
+      maxCount = count
+      mostCommonError = error === 'FN' ? 'Netz' : error === 'FP' ? 'Platte' : 'Tisch'
+    }
+  })
+  return mostCommonError
+}
+
+const calculateErrorRate = (stats) => {
+  return stats.totalActions > 0 
+    ? Math.round((stats.totalErrors / (stats.totalActions + stats.totalErrors)) * 100)
+    : 0
 }
 </script>
 
@@ -959,9 +1101,54 @@ h4 {
   }
 }
 
+.set-analysis {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  background: var(--surface-700);
+  border-radius: 6px;
+
+  h5 {
+    color: var(--primary-color);
+    margin-bottom: 0.75rem;
+    font-size: 1rem;
+  }
+
+  .analysis-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+
+  .analysis-player,
+  .analysis-opponent {
+    h6 {
+      color: var(--surface-0);
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+
+      li {
+        color: var(--surface-200);
+        font-size: 0.85rem;
+        margin-bottom: 0.25rem;
+      }
+    }
+  }
+}
+
 @media (max-width: 768px) {
   .match-analysis {
     grid-template-columns: 1fr;
+  }
+
+  .analysis-grid {
+    grid-template-columns: 1fr !important;
+    gap: 1rem !important;
   }
 }
 </style> 
