@@ -1,76 +1,108 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 
-export const useAuthStore = defineStore('auth', () => {
-  const user = ref(null)
-  const token = ref(null)
-  const isAuthenticated = ref(false)
+export const useAuthStore = defineStore('auth', {
+  state: () => ({
+    user: null,
+    token: null,
+    role: null,
+  }),
 
-  const isAdmin = computed(() => user.value?.role?.type === 'admin')
-  const isPlayer = computed(() => user.value?.role?.type === 'player')
-
-  function setAuth(userData, tokenValue) {
-    user.value = userData
-    token.value = tokenValue
-    isAuthenticated.value = true
-    localStorage.setItem('jwt', tokenValue)
-    localStorage.setItem('user', JSON.stringify(userData))
-  }
-
-  function clearAuth() {
-    user.value = null
-    token.value = null
-    isAuthenticated.value = false
-    localStorage.removeItem('jwt')
-    localStorage.removeItem('user')
-  }
-
-  async function initAuth() {
-    const storedToken = localStorage.getItem('jwt')
-    const storedUser = localStorage.getItem('user')
-    
-    if (storedToken && storedUser) {
-      token.value = storedToken
-      user.value = JSON.parse(storedUser)
-      isAuthenticated.value = true
-    }
-  }
-
-  async function checkAuth() {
-    const currentToken = localStorage.getItem('jwt')
-    if (!currentToken) return false
-
-    try {
-      const response = await fetch('https://trainingsplaner-strapi.onrender.com/api/users/me', {
-        headers: {
-          Authorization: `Bearer ${currentToken}`
-        }
+  getters: {
+    isAuthenticated: (state) => !!state.token && !!state.user,
+    isAdmin: (state) => {
+      console.log('Checking admin role:', {
+        role: state.role,
+        matches: state.role === 'Admin' || state.role === 'admin' || state.role === 'Authenticated'
       })
+      return state.role === 'Admin' || state.role === 'admin' || state.role === 'Authenticated'
+    },
+    isUser: (state) => state.role === 'User' || state.role === 'user',
+  },
 
-      if (!response.ok) {
-        clearAuth()
-        return false
+  actions: {
+    async login(email, password) {
+      try {
+        const response = await $fetch('https://trainingsplaner-strapi.onrender.com/api/auth/local', {
+          method: 'POST',
+          body: JSON.stringify({
+            identifier: email,
+            password: password,
+          }),
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        })
+
+        if (response.jwt && response.user) {
+          this.token = response.jwt
+          this.user = response.user
+          
+          console.log('User response:', {
+            user: response.user,
+            role: response.user.role,
+            roles: response.user.roles
+          })
+          
+          // Strapi v5 stores roles differently
+          if (response.user.role) {
+            this.role = response.user.role.name
+            console.log('Setting role from user.role:', this.role)
+          } 
+          else if (response.user.roles && response.user.roles.length > 0) {
+            this.role = response.user.roles[0].name
+            console.log('Setting role from user.roles:', this.role)
+          } 
+          else {
+            this.role = 'Authenticated'
+            console.log('Setting default role:', this.role)
+          }
+          
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('auth_token', response.jwt)
+            localStorage.setItem('auth_user', JSON.stringify(response.user))
+            localStorage.setItem('auth_role', this.role)
+          }
+        }
+
+        return response
+      } catch (error) {
+        console.error('Login error:', error)
+        throw error
       }
+    },
 
-      const userData = await response.json()
-      setAuth(userData, currentToken)
-      return true
-    } catch (error) {
-      console.error('Auth check failed:', error)
-      clearAuth()
-      return false
-    }
-  }
+    logout() {
+      this.token = null
+      this.user = null
+      this.role = null
+      
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('auth_token')
+        localStorage.removeItem('auth_user')
+        localStorage.removeItem('auth_role')
+      }
+      
+      navigateTo('/login')
+    },
 
-  return {
-    user,
-    token,
-    isAuthenticated,
-    isAdmin,
-    isPlayer,
-    setAuth,
-    clearAuth,
-    initAuth,
-    checkAuth
-  }
+    initializeFromStorage() {
+      if (typeof window !== 'undefined') {
+        const token = localStorage.getItem('auth_token')
+        const user = localStorage.getItem('auth_user')
+        const role = localStorage.getItem('auth_role')
+
+        if (token && user) {
+          this.token = token
+          this.user = JSON.parse(user)
+          this.role = role
+          console.log('Initialized from storage:', {
+            token: !!this.token,
+            user: this.user,
+            role: this.role
+          })
+        }
+      }
+    },
+  },
 }) 

@@ -132,8 +132,31 @@ const filters = ref({
 
 const loadMatches = async () => {
   try {
-    const response = await api.get('/matches?populate=*')
-    matches.value = response.data
+    const response = await api.get('/match-analyses?populate[player][populate]=*&populate[opponent][populate]=*')
+    console.log('Match-Analyse Antwort:', response)
+    
+    if (response.data) {
+      matches.value = response.data.map(match => ({
+        id: match.id,
+        documentId: match.documentId,
+        timestamp: match.timestamp,
+        finalScore: match.finalScore,
+        winner: match.winner,
+        player: {
+          id: match.player?.id,
+          firstname: match.player?.firstname || '',
+          Name: match.player?.Name || '',
+          documentId: match.player?.documentId
+        },
+        opponent: {
+          id: match.opponent?.id,
+          Name: match.opponent?.Name || '',
+          firstname: match.opponent?.firstname || '',
+          club: match.opponent?.club || '',
+          documentId: match.opponent?.documentId
+        }
+      }))
+    }
   } catch (error) {
     console.error('Error loading matches:', error)
     toast.add({
@@ -149,7 +172,7 @@ const loadMatches = async () => {
 
 const deleteMatch = async (documentId) => {
   try {
-    await api.delete(`/matches/${documentId}`)
+    await api.delete(`/match-analyses/${documentId}`)
     await loadMatches()
     toast.add({
       severity: 'success',
@@ -169,7 +192,7 @@ const deleteMatch = async (documentId) => {
 }
 
 const viewMatch = (match) => {
-  router.push(`/match-analysis/${match.documentId}`)
+  router.push(`/match-analysis/details/${match.documentId}`)
 }
 
 onMounted(() => {

@@ -258,6 +258,74 @@ const confirmDelete = (training) => {
   });
 };
 
+const loadTraining = async (documentId) => {
+  try {
+    loading.value = true
+    const response = await api.get(
+      `/trainings/${documentId}?populate[exercises][populate][0]=Steps&populate[exercises][populate][1]=Steps.Image&populate[exercises][populate][2]=categories&populate[exercises][populate][3]=focusareas&populate[players]=*`
+    )
+    console.log('Training Details Response:', response)
+    
+    if (response.data) {
+      selectedTraining.value = {
+        ...response.data,
+        exercises: response.data.exercises || [],
+        players: response.data.players || []
+      }
+    } else {
+      throw new Error('Training nicht gefunden')
+    }
+  } catch (err) {
+    console.error('Error loading training:', err)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Training konnte nicht geladen werden. Bitte überprüfen Sie die Berechtigungen in Strapi.',
+      life: 5000
+    })
+  } finally {
+    loading.value = false
+  }
+}
+
+const loadExercises = async () => {
+  try {
+    const response = await api.get('/exercises?populate=*')
+    console.log('Exercises Response:', response)
+    
+    if (response.data) {
+      exercises.value = response.data
+    }
+  } catch (err) {
+    console.error('Error loading exercises:', err)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Übungen konnten nicht geladen werden. Bitte überprüfen Sie die Berechtigungen in Strapi.',
+      life: 5000
+    })
+  }
+}
+
+const loadPlayers = async () => {
+  try {
+    const response = await api.get('/players')
+    console.log('Players Response:', response)
+    
+    if (response.data) {
+      players.value = response.data
+    }
+  } catch (err) {
+    console.error('Error loading players:', err)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Spieler konnten nicht geladen werden. Bitte überprüfen Sie die Berechtigungen in Strapi.',
+      life: 5000
+    })
+  }
+}
+
 onMounted(() => {
   loadTrainings()
 })

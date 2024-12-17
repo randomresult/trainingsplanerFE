@@ -1,24 +1,23 @@
 export default defineNuxtRouteMiddleware(async (to) => {
-  // Öffentliche Routen, die ohne Authentifizierung zugänglich sind
-  const publicRoutes = ['/login']
-  
+  // Nur im Client-Kontext ausführen
   if (process.client) {
     const authStore = useAuthStore()
-    const isAuthenticated = await authStore.checkAuth()
+    
+    // Initialize auth state from localStorage if not already done
+    if (!authStore.isAuthenticated) {
+      authStore.initializeFromStorage()
+    }
 
-    if (!isAuthenticated && !publicRoutes.includes(to.path)) {
+    // Wenn wir auf der Login-Seite sind und bereits authentifiziert sind,
+    // leiten wir zum Dashboard weiter
+    if (to.path === '/login' && authStore.isAuthenticated) {
+      return navigateTo('/')
+    }
+
+    // Wenn wir nicht auf der Login-Seite sind und nicht authentifiziert sind,
+    // leiten wir zur Login-Seite weiter
+    if (to.path !== '/login' && !authStore.isAuthenticated) {
       return navigateTo('/login')
-    }
-
-    // Prüfen Sie Admin-Routen
-    const adminRoutes = ['/admin']
-    if (adminRoutes.includes(to.path) && !authStore.isAdmin) {
-      return navigateTo('/')
-    }
-
-    // Wenn der Benutzer bereits eingeloggt ist und versucht, die Login-Seite aufzurufen
-    if (isAuthenticated && to.path === '/login') {
-      return navigateTo('/')
     }
   }
 }) 

@@ -8,12 +8,12 @@
       </template>
 
       <template #content>
-        <form @submit.prevent="handleLogin" class="login-form">
+        <form @submit.prevent="handleSubmit" class="login-form">
           <div class="form-field">
             <label for="email" class="field-label required">E-Mail</label>
             <InputText
               id="email"
-              v-model="formData.email"
+              v-model="email"
               type="email"
               :class="{ 'p-invalid': errors.email }"
               aria-describedby="email-error"
@@ -27,7 +27,7 @@
             <label for="password" class="field-label required">Passwort</label>
             <Password
               id="password"
-              v-model="formData.password"
+              v-model="password"
               :feedback="false"
               :toggleMask="true"
               :class="{ 'p-invalid': errors.password }"
@@ -47,7 +47,7 @@
             label="Anmelden"
             icon="pi pi-sign-in"
             :loading="loading"
-            @click="handleLogin"
+            @click="handleSubmit"
           />
         </div>
       </template>
@@ -69,89 +69,44 @@ const router = useRouter()
 const toast = useToast()
 const authStore = useAuthStore()
 const loading = ref(false)
+const error = ref(null)
 const errors = ref({})
 
-const formData = ref({
-  email: '',
-  password: ''
-})
+const email = ref('')
+const password = ref('')
 
-const validateForm = () => {
+const handleSubmit = async () => {
+  loading.value = true
   errors.value = {}
   
-  if (!formData.value.email?.trim()) {
-    errors.value.email = 'E-Mail ist erforderlich'
-    return false
-  }
-  
-  if (!formData.value.password?.trim()) {
-    errors.value.password = 'Passwort ist erforderlich'
-    return false
-  }
-  
-  return true
-}
-
-const handleLogin = async () => {
-  if (!validateForm()) return
-
-  loading.value = true
   try {
-    const loginData = {
-      identifier: formData.value.email,
-      password: formData.value.password
+    if (!email.value?.trim()) {
+      errors.value.email = 'E-Mail ist erforderlich'
+      return
     }
+    if (!password.value?.trim()) {
+      errors.value.password = 'Passwort ist erforderlich'
+      return
+    }
+
+    const response = await authStore.login(email.value, password.value)
+    console.log('Login response:', response)
     
-    console.log('Sende Login-Anfrage mit:', loginData)
-
-    const response = await fetch('https://trainingsplaner-strapi.onrender.com/api/auth/local', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify(loginData),
-    })
-
-    const data = await response.json()
-    console.log('Server Antwort:', data)
-
-    if (!response.ok || data.error) {
-      console.log('Response Status:', response.status)
-      console.log('Response Headers:', Object.fromEntries(response.headers))
-      console.log('Error Details:', data.error)
-      
-      if (data.error?.details?.errors) {
-        throw new Error(data.error.details.errors[0].message)
-      } else if (data.error?.message) {
-        throw new Error(data.error.message)
-      } else {
-        throw new Error('Anmeldung fehlgeschlagen')
-      }
+    if (response.jwt) {
+      toast.add({
+        severity: 'success',
+        summary: 'Erfolg',
+        detail: 'Sie wurden erfolgreich angemeldet',
+        life: 3000
+      })
+      router.push('/')
     }
-
-    if (!data.jwt || !data.user) {
-      throw new Error('Ungültige Server-Antwort')
-    }
-
-    // Auth Store aktualisieren
-    authStore.setAuth(data.user, data.jwt)
-
-    toast.add({
-      severity: 'success',
-      summary: 'Erfolg',
-      detail: 'Erfolgreich angemeldet',
-      life: 3000
-    })
-
-    // Weiterleitung zur Hauptseite
-    router.push('/')
-  } catch (error) {
-    console.error('Login error:', error)
+  } catch (err) {
+    console.error('Login error:', err)
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: error.message || 'Anmeldung fehlgeschlagen. Bitte überprüfen Sie Ihre Eingaben.',
+      detail: 'Anmeldung fehlgeschlagen. Bitte überprüfen Sie Ihre Eingaben.',
       life: 3000
     })
   } finally {
