@@ -1,19 +1,19 @@
 import { useAuthStore } from '~/stores/auth'
 
-const API_BASE_URL = 'https://trainingsplaner-strapi.onrender.com/api'
+const BASE_URL = 'https://trainingsplaner-strapi.onrender.com/api'
 
 export const api = {
   async get(endpoint: string) {
     const authStore = useAuthStore()
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    const response = await fetch(`${BASE_URL}${endpoint}`, {
       headers: {
         'Authorization': `Bearer ${authStore.token}`,
-        'Content-Type': 'application/json',
-      },
+        'Content-Type': 'application/json'
+      }
     })
     
     if (!response.ok) {
-      throw new Error(`API Error: ${response.status}`)
+      throw new Error(`[GET] "${BASE_URL}${endpoint}": ${response.status}`)
     }
     
     return response.json()
@@ -21,17 +21,17 @@ export const api = {
 
   async post(endpoint: string, data: any) {
     const authStore = useAuthStore()
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    const response = await fetch(`${BASE_URL}${endpoint}`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${authStore.token}`,
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/json'
       },
-      body: JSON.stringify(data),
+      body: JSON.stringify(data)
     })
     
     if (!response.ok) {
-      throw new Error(`API Error: ${response.status}`)
+      throw new Error(`[POST] "${BASE_URL}${endpoint}": ${response.status}`)
     }
     
     return response.json()
@@ -39,17 +39,17 @@ export const api = {
 
   async put(endpoint: string, data: any) {
     const authStore = useAuthStore()
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    const response = await fetch(`${BASE_URL}${endpoint}`, {
       method: 'PUT',
       headers: {
         'Authorization': `Bearer ${authStore.token}`,
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/json'
       },
-      body: JSON.stringify(data),
+      body: JSON.stringify(data)
     })
     
     if (!response.ok) {
-      throw new Error(`API Error: ${response.status}`)
+      throw new Error(`[PUT] "${BASE_URL}${endpoint}": ${response.status}`)
     }
     
     return response.json()
@@ -57,16 +57,16 @@ export const api = {
 
   async delete(endpoint: string) {
     const authStore = useAuthStore()
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    const response = await fetch(`${BASE_URL}${endpoint}`, {
       method: 'DELETE',
       headers: {
         'Authorization': `Bearer ${authStore.token}`,
-        'Content-Type': 'application/json',
-      },
+        'Content-Type': 'application/json'
+      }
     })
     
     if (!response.ok) {
-      throw new Error(`API Error: ${response.status}`)
+      throw new Error(`[DELETE] "${BASE_URL}${endpoint}": ${response.status}`)
     }
     
     return response.json()

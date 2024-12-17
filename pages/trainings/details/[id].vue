@@ -203,10 +203,11 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import Accordion from 'primevue/accordion'
 import AccordionTab from 'primevue/accordiontab'
+import { api } from '~/services/api'
 
 const route = useRoute()
 const documentId = route.params.id
@@ -214,20 +215,31 @@ const toast = useToast()
 const showConfirmDialog = ref(false)
 const showImagePreview = ref(false)
 const selectedImage = ref('')
-const loading = ref(false)
+const loading = ref(true)
+const error = ref(null)
+const trainingData = ref(null)
 
-// Training mit allen Übungen laden
-const { data: trainingData, pending, error } = await useFetch(
-    `https://trainingsplaner-strapi.onrender.com/api/trainings/${documentId}?populate[exercises][populate][0]=Steps&populate[exercises][populate][1]=Steps.Image&populate[exercises][populate][2]=categories&populate[exercises][populate][3]=focusareas&populate[players]=*`,
-    {
-      onResponse: (response) => {
-        console.log('API Response:', response._data)
-      },
-      onError: (error) => {
-        console.error('API Error:', error)
-      }
-    }
-)
+// Training laden
+const loadTraining = async () => {
+  try {
+    loading.value = true
+    const response = await api.get(
+      `/trainings/${documentId}?populate[exercises][populate][0]=Steps&populate[exercises][populate][1]=Steps.Image&populate[exercises][populate][2]=categories&populate[exercises][populate][3]=focusareas&populate[players]=*`
+    )
+    trainingData.value = response
+    console.log('API Response:', response)
+  } catch (err) {
+    console.error('API Error:', err)
+    error.value = err.message
+  } finally {
+    loading.value = false
+  }
+}
+
+// Initial laden
+onMounted(() => {
+  loadTraining()
+})
 
 // Training ref
 const training = ref({
@@ -241,7 +253,6 @@ const training = ref({
   players: []
 })
 
-// Watch auf trainingData und verarbeite die Daten
 // Watch auf trainingData und verarbeite die Daten
 watch(trainingData, async (newData) => {
   console.log('Received new training data:', newData)
@@ -287,7 +298,9 @@ watch(trainingData, async (newData) => {
 
     console.log('Processed training value:', training.value)
   }
-}, { immediate: true })// Status Text formatieren
+}, { immediate: true })
+
+// Status Text formatieren
 const getStatusText = (status) => {
   switch (status) {
     case 'completed':
@@ -344,20 +357,11 @@ const completeTraining = () => {
 // Training abschließen bestätigen
 const confirmComplete = async () => {
   try {
-    const response = await useFetch(
-        `https://trainingsplaner-strapi.onrender.com/api/trainings/${documentId}`,
-        {
-          method: 'PUT',
-          body: {
-            data: {
-              training_status: 'completed'
-            }
-          },
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        }
-    )
+    const response = await api.put(`/trainings/${documentId}`, {
+      data: {
+        training_status: 'completed'
+      }
+    })
 
     if (response) {
       toast.add({
@@ -367,7 +371,7 @@ const confirmComplete = async () => {
         life: 3000
       })
       showConfirmDialog.value = false
-      window.location.reload()
+      loadTraining() // Lade die Daten neu statt die Seite neu zu laden
     }
   } catch (error) {
     console.error('Error completing training:', error)
