@@ -85,6 +85,7 @@ import { useRouter } from 'vue-router'
 import { useConfirm } from "primevue/useconfirm"
 import { useToast } from "primevue/usetoast"
 import ConfirmDialog from 'primevue/confirmdialog'
+import { api } from '~/services/api'
 
 const router = useRouter()
 const confirm = useConfirm()
@@ -112,44 +113,31 @@ const navigateToCreate = () => {
 
 // Delete functions
 
-const deleteOpponent = async (opponent) => {
+const deleteOpponent = async (documentId) => {
   try {
-    const response = await fetch(`${API_URL}/api/opponents/${opponent.documentId}`, {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json'
-      }
+    await api.delete(`/opponents/${documentId}`)
+    await loadOpponents()
+    toast.add({
+      severity: 'success',
+      summary: 'Erfolg',
+      detail: 'Gegner erfolgreich gelöscht',
+      life: 3000
     })
-
-    if (response.status === 204) {
-      opponents.value = opponents.value.filter(o => o.documentId !== opponent.documentId)
-
-      toast.add({
-        severity: 'success',
-        summary: 'Gelöscht',
-        detail: `${opponent.Name} wurde erfolgreich gelöscht`,
-        life: 3000
-      })
-    } else {
-      throw new Error(`Unerwarteter Status: ${response.status}`)
-    }
-
   } catch (error) {
-    console.error('Delete error:', error)
+    console.error('Error deleting opponent:', error)
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Beim Löschen ist ein Fehler aufgetreten',
+      detail: 'Fehler beim Löschen des Gegners',
       life: 3000
     })
   }
 }
 
-
 const confirmDelete = (opponent) => {
   opponentToDelete.value = opponent
   confirm.require({
-    accept: () => deleteOpponent(opponent),
+    accept: () => deleteOpponent(opponent.documentId),
     reject: () => {
       opponentToDelete.value = null
     },
@@ -182,14 +170,23 @@ const getPlayerImage = (opponent) => {
   return `https://www.gravatar.com/avatar/${opponent.documentId}?d=mp`
 }
 
-onMounted(async () => {
+const loadOpponents = async () => {
   try {
-    const response = await fetch(`${API_URL}/api/opponents?populate=*`)
-    const result = await response.json()
-    opponents.value = result.data
+    const response = await api.get('/opponents?populate=*')
+    opponents.value = response.data
   } catch (error) {
-    console.error('Error fetching opponents:', error)
+    console.error('Error loading opponents:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Fehler beim Laden der Gegner',
+      life: 3000
+    })
   }
+}
+
+onMounted(() => {
+  loadOpponents()
 })
 </script>
 

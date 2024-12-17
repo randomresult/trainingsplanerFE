@@ -144,6 +144,7 @@ import Calendar from 'primevue/calendar'
 import Dropdown from 'primevue/dropdown'
 import MultiSelect from 'primevue/multiselect'
 import ProgressSpinner from 'primevue/progressspinner'
+import { api } from '~/services/api'
 
 const props = defineProps({
   documentId: {
@@ -198,9 +199,9 @@ const validateForm = () => {
 const loadOptions = async () => {
   try {
     const [playerLevelsData, teamsData, trainingGroupsData] = await Promise.all([
-      $fetch('https://trainingsplaner-strapi.onrender.com/api/playerlevels?populate=*'),
-      $fetch('https://trainingsplaner-strapi.onrender.com/api/teams?populate=*'),
-      $fetch('https://trainingsplaner-strapi.onrender.com/api/traininggroups?populate=*')
+      api.get('/playerlevels?populate=*'),
+      api.get('/teams?populate=*'),
+      api.get('/traininggroups?populate=*')
     ])
 
     playerLevelsOptions.value = playerLevelsData.data.map(level => ({
@@ -238,14 +239,12 @@ const loadPlayer = async (documentId) => {
   try {
     console.log('Starting to load player with ID:', documentId)
     
-    const response = await $fetch(
-      `https://trainingsplaner-strapi.onrender.com/api/players/${documentId}?populate=*`
-    )
+    const response = await api.get(`/players/${documentId}?populate=*`)
     
     console.log('Complete API Response:', response)
 
     if (response.data) {
-      const player = response.data  // Die Daten liegen direkt in response.data
+      const player = response.data
       console.log('Player data:', player)
 
       formData.value = {
@@ -276,6 +275,12 @@ const loadPlayer = async (documentId) => {
     }
   } catch (error) {
     console.error('Error in loadPlayer:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Fehler beim Laden des Spielers',
+      life: 3000
+    })
   } finally {
     loading.value = false
   }
@@ -299,17 +304,7 @@ const handleSubmit = async () => {
       }
     }
 
-    const url = `https://trainingsplaner-strapi.onrender.com/api/players/${formData.value.documentId}`
-    const response = await fetch(url, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    })
-
-    if (!response.ok) {
-      const errorData = await response.json()
-      throw new Error(errorData?.error?.message || 'Server Error')
-    }
+    await api.put(`/players/${formData.value.documentId}`, payload)
 
     toast.add({
       severity: 'success',

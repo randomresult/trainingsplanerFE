@@ -90,7 +90,10 @@ import Card from 'primevue/card'
 import Button from 'primevue/button'
 import TrainerTableModal from '~/components/players/TrainerTableModal.vue'
 import Paginator from 'primevue/paginator'
+import { useToast } from 'primevue/usetoast'
+import { api } from '~/services/api'
 
+const toast = useToast()
 const players = ref([])
 const totalPlayers = ref(0)
 const first = ref(0)
@@ -98,6 +101,7 @@ const itemsPerPage = ref(12)
 const router = useRouter()
 const showTrainerTable = ref(false)
 const selectedPlayerId = ref(null)
+const loading = ref(true)
 
 const displayedPlayers = computed(() => {
   const start = first.value
@@ -127,15 +131,47 @@ const onPageChange = (event) => {
   itemsPerPage.value = event.rows
 }
 
-onMounted(async () => {
+const loadPlayers = async () => {
   try {
-    const response = await fetch('https://trainingsplaner-strapi.onrender.com/api/players?populate=*&pagination[pageSize]=100')
-    const result = await response.json()
-    players.value = result.data
-    totalPlayers.value = result.meta.pagination.total
+    const response = await api.get('/players?populate=*')
+    players.value = response.data
+    totalPlayers.value = response.meta.pagination.total
   } catch (error) {
-    console.error('Error fetching players:', error)
+    console.error('Error loading players:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Fehler beim Laden der Spieler',
+      life: 3000
+    })
+  } finally {
+    loading.value = false
   }
+}
+
+const deletePlayer = async (documentId) => {
+  try {
+    await api.delete(`/players/${documentId}`)
+    await loadPlayers()
+    toast.add({
+      severity: 'success',
+      summary: 'Erfolg',
+      detail: 'Spieler erfolgreich gelöscht',
+      life: 3000
+    })
+  } catch (error) {
+    console.error('Error deleting player:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Fehler beim Löschen des Spielers',
+      life: 3000
+    })
+  }
+}
+
+onMounted(() => {
+  loadPlayers()
 })
 </script>
 

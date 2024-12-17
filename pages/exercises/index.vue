@@ -195,7 +195,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
 import Panel from 'primevue/panel'
@@ -209,13 +209,14 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import Dialog from 'primevue/dialog'
+import { useToast } from 'primevue/usetoast'
+import { api } from '~/services/api'
 
 const confirm = useConfirm()
-
-// Daten laden
-const { data: exercisesData, pending, error } = await useFetch(
-    'https://trainingsplaner-strapi.onrender.com/api/exercises?populate[categories][populate]=*&populate[focusareas][populate]=*'
-)
+const toast = useToast()
+const exercises = ref([])
+const loading = ref(true)
+const error = ref(null)
 
 // Filter State
 const activeFilters = ref({
@@ -224,17 +225,29 @@ const activeFilters = ref({
   levels: []
 })
 
-// Basis Exercises computed
-const exercises = computed(() => {
-  if (!exercisesData.value?.data) return []
-  return exercisesData.value.data
-    .filter(exercise => !exercise.deleted)
-    .map(exercise => ({
+const searchQuery = ref('')
+
+const loadExercises = async () => {
+  try {
+    const response = await api.get('/exercises?populate=*')
+    exercises.value = response.data.map(exercise => ({
       ...exercise,
       categories: exercise.categories || [],
       focusareas: exercise.focusareas || []
-    }))
-})
+    })).filter(exercise => !exercise.deleted)
+  } catch (error) {
+    console.error('Error loading exercises:', error)
+    error.value = error.message
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Fehler beim Laden der Übungen',
+      life: 3000
+    })
+  } finally {
+    loading.value = false
+  }
+}
 
 // Gefilterte Exercises
 const filteredExercises = computed(() => {
@@ -281,6 +294,27 @@ const filteredExercises = computed(() => {
   return filtered
 })
 
+const deleteExercise = async (documentId) => {
+  try {
+    await api.delete(`/exercises/${documentId}`)
+    await loadExercises()
+    toast.add({
+      severity: 'success',
+      summary: 'Erfolg',
+      detail: 'Übung erfolgreich gelöscht',
+      life: 3000
+    })
+  } catch (error) {
+    console.error('Error deleting exercise:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Fehler beim Löschen der Übung',
+      life: 3000
+    })
+  }
+}
+
 // Filter Change Handler
 const handleFilterChange = (filters) => {
   console.log('Filter Changed:', filters)
@@ -305,53 +339,15 @@ const navigateToDetails = (documentId) => navigateTo(`/exercises/details/${docum
 const navigateToEdit = (documentId) => navigateTo(`/exercises/edit/${documentId}`)
 const copyExercise = (documentId) => navigateTo(`/exercises/create?template=${documentId}`)
 
-const searchQuery = ref('')
-
-const deleteExercise = async (exerciseId) => {
-  confirm.require({
-    message: 'Möchten Sie diese Übung wirklich löschen?',
-    header: 'Übung löschen',
-    icon: 'pi pi-exclamation-triangle',
-    acceptLabel: 'Ja, löschen',
-    rejectLabel: 'Abbrechen',
-    accept: async () => {
-      try {
-        console.log('Starte Löschvorgang für ID:', exerciseId)
-        const response = await useFetch(`https://trainingsplaner-strapi.onrender.com/api/exercises/${exerciseId}`, {
-          method: 'PUT',
-          body: JSON.stringify({
-            data: {
-              deleted: true
-            }
-          }),
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        })
-        
-        if (response.error.value) {
-          console.error('Fehler beim Löschen:', response.error.value)
-          return
-        }
-        
-        console.log('Löschvorgang erfolgreich:', response)
-        await refreshNuxtData()
-      } catch (error) {
-        console.error('Fehler beim Löschen:', error)
-      }
-    }
-  })
-}
-
 const duplicateExercise = (exercise) => {
-  const duplicatedExercise = { ...exercise };
-  delete duplicatedExercise.documentId;
-  duplicatedExercise.Name = `Kopie von ${exercise.Name}`;
+  const duplicatedExercise = { ...exercise }
+  delete duplicatedExercise.documentId
+  duplicatedExercise.Name = `Kopie von ${exercise.Name}`
   
-  console.log('Saving to localStorage:', duplicatedExercise);
-  localStorage.setItem('duplicatedExercise', JSON.stringify(duplicatedExercise));
-  navigateTo('/exercises/create');
-};
+  console.log('Saving to localStorage:', duplicatedExercise)
+  localStorage.setItem('duplicatedExercise', JSON.stringify(duplicatedExercise))
+  navigateTo('/exercises/create')
+}
 
 const showDescriptionDialog = ref(false)
 const selectedExercise = ref(null)
@@ -367,6 +363,10 @@ const showVideo = (exercise) => {
   selectedExercise.value = exercise
   showVideoDialog.value = true
 }
+
+onMounted(() => {
+  loadExercises()
+})
 </script>
 
 <style scoped>

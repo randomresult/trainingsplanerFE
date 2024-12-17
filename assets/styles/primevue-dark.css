@@ -1,0 +1,492 @@
+/* PrimeVue Dark Theme Anpassungen */
+
+/* Dropdowns */
+.p-dropdown {
+  background: var(--surface-800) !important;
+  border: 1px solid var(--surface-600) !important;
+}
+
+.p-dropdown:not(.p-disabled):hover {
+  border-color: var(--primary-color) !important;
+}
+
+.p-dropdown:not(.p-disabled).p-focus {
+  border-color: var(--primary-color) !important;
+  box-shadow: 0 0 0 1px var(--primary-color) !important;
+}
+
+.p-dropdown .p-dropdown-label {
+  color: var(--surface-0) !important;
+}
+
+.p-dropdown .p-dropdown-trigger {
+  color: var(--surface-0) !important;
+}
+
+.p-dropdown-panel {
+  background: var(--surface-800) !important;
+  border: 1px solid var(--surface-600) !important;
+}
+
+.p-dropdown-panel .p-dropdown-header {
+  background: var(--surface-700) !important;
+  border-bottom: 1px solid var(--surface-600) !important;
+  color: var(--surface-0) !important;
+}
+
+.p-dropdown-panel .p-dropdown-items {
+  padding: 0 !important;
+}
+
+.p-dropdown-panel .p-dropdown-item {
+  color: var(--surface-0) !important;
+  padding: 0.75rem 1.25rem !important;
+  transition: background-color 0.2s !important;
+}
+
+.p-dropdown-panel .p-dropdown-item:hover {
+  background: var(--surface-700) !important;
+}
+
+.p-dropdown-panel .p-dropdown-item.p-highlight {
+  background: var(--primary-color) !important;
+  color: var(--primary-color-text) !important;
+}
+
+/* Dialoge */
+.p-dialog {
+  background: var(--surface-800) !important;
+}
+
+.p-dialog .p-dialog-header {
+  background: var(--surface-700) !important;
+  color: var(--surface-0) !important;
+}
+
+.p-dialog .p-dialog-content {
+  background: var(--surface-800) !important;
+  color: var(--surface-0) !important;
+}
+
+/* Input Felder */
+.p-inputtext {
+  background: var(--surface-800) !important;
+  border: 1px solid var(--surface-600) !important;
+  color: var(--surface-0) !important;
+}
+
+.p-inputtext:enabled:hover {
+  border-color: var(--primary-color) !important;
+}
+
+.p-inputtext:enabled:focus {
+  border-color: var(--primary-color) !important;
+  box-shadow: 0 0 0 1px var(--primary-color) !important;
+}
+
+/* Buttons */
+.p-button.p-button-text {
+  color: var(--primary-color) !important;
+}
+
+.p-button.p-button-text:enabled:hover {
+  background: var(--surface-700) !important;
+  color: var(--primary-color) !important;
+}
+
+/* MultiSelect */
+.p-multiselect {
+  background: var(--surface-800) !important;
+  border: 1px solid var(--surface-600) !important;
+}
+
+.p-multiselect:not(.p-disabled):hover {
+  border-color: var(--primary-color) !important;
+}
+
+.p-multiselect:not(.p-disabled).p-focus {
+  border-color: var(--primary-color) !important;
+  box-shadow: 0 0 0 1px var(--primary-color) !important;
+}
+
+.p-multiselect-panel {
+  background: var(--surface-800) !important;
+  border: 1px solid var(--surface-600) !important;
+}
+
+.p-multiselect-panel .p-multiselect-items {
+  padding: 0 !important;
+}
+
+.p-multiselect-panel .p-multiselect-item {
+  color: var(--surface-0) !important;
+  padding: 0.75rem 1.25rem !important;
+}
+
+.p-multiselect-panel .p-multiselect-item:hover {
+  background: var(--surface-700) !important;
+}
+
+.p-multiselect-panel .p-multiselect-item.p-highlight {
+  background: var(--primary-color) !important;
+  color: var(--primary-color-text) !important;
+}
+
+/* Calendar */
+.p-calendar .p-inputtext {
+  background: var(--surface-800) !important;
+  border: 1px solid var(--surface-600) !important;
+  color: var(--surface-0) !important;
+}
+
+.p-calendar-panel {
+  background: var(--surface-800) !important;
+  border: 1px solid var(--surface-600) !important;
+}
+
+.p-calendar-panel .p-datepicker-header {
+  background: var(--surface-700) !important;
+  color: var(--surface-0) !important;
+}
+
+.p-calendar-panel .p-datepicker-calendar td > span {
+  color: var(--surface-0) !important;
+}
+
+.p-calendar-panel .p-datepicker-calendar td > span:hover {
+  background: var(--surface-700) !important;
+}
+
+.p-calendar-panel .p-datepicker-calendar td.p-datepicker-today > span {
+  background: var(--surface-600) !important;
+}
+
+.p-calendar-panel .p-datepicker-calendar td.p-datepicker-today > span.p-highlight {
+  background: var(--primary-color) !important;
+  color: var(--primary-color-text) !important;
+}
+
+/* Accordion */
+.p-accordion .p-accordion-header .p-accordion-header-link {
+  background: var(--surface-800) !important;
+  border: 1px solid var(--surface-600) !important;
+  color: var(--surface-0) !important;
+}
+
+.p-accordion .p-accordion-header:not(.p-disabled).p-highlight .p-accordion-header-link {
+  background: var(--surface-700) !important;
+  border-color: var(--surface-600) !important;
+  color: var(--surface-0) !important;
+}
+
+.p-accordion .p-accordion-header:not(.p-disabled) .p-accordion-header-link:hover {
+  background: var(--surface-700) !important;
+  border-color: var(--primary-color) !important;
+}
+
+.p-accordion .p-accordion-content {
+  background: var(--surface-800) !important;
+  color: var(--surface-0) !important;
+  border: 1px solid var(--surface-600) !important;
+  border-top: 0 !important;
+  padding: 1.25rem !important;
+}
+
+.p-accordion .p-accordion-tab {
+  margin-bottom: 0.5rem !important;
+}
+
+/* Card */
+.p-card {
+  background: var(--surface-800) !important;
+  border: 1px solid var(--surface-600) !important;
+  color: var(--surface-0) !important;
+}
+
+.p-card .p-card-title {
+  color: var(--surface-0) !important;
+}
+
+.p-card .p-card-subtitle {
+  color: var(--surface-200) !important;
+}
+
+.p-card .p-card-content {
+  padding: 1.25rem !important;
+  color: var(--surface-0) !important;
+}
+
+.p-card .p-card-footer {
+  padding: 1.25rem !important;
+  background: var(--surface-900) !important;
+  border-top: 1px solid var(--surface-600) !important;
+}
+
+/* Exercise Card Styles */
+.exercise-card {
+  background: var(--surface-900) !important;
+  border: 1px solid var(--surface-600) !important;
+  color: var(--surface-0) !important;
+}
+
+.exercise-title {
+  color: var(--surface-0) !important;
+}
+
+.exercise-description {
+  color: var(--surface-0) !important;
+}
+
+.category-badge {
+  background: var(--surface-700) !important;
+  color: var(--surface-0) !important;
+}
+
+.step-name {
+  color: var(--surface-0) !important;
+}
+
+.step-description {
+  color: var(--surface-0) !important;
+}
+
+.exercise-hint {
+  background: var(--surface-700) !important;
+  color: var(--surface-0) !important;
+}
+
+.focus-badge {
+  background: var(--primary-900) !important;
+  color: var(--primary-100) !important;
+}
+
+/* Status Badge */
+.status-badge {
+  padding: 0.5rem 1rem !important;
+  border-radius: 4px !important;
+  font-weight: 600 !important;
+}
+
+.status-badge.draft {
+  background: var(--blue-900) !important;
+  color: var(--blue-100) !important;
+}
+
+.status-badge.in_progress {
+  background: var(--orange-900) !important;
+  color: var(--orange-100) !important;
+}
+
+.status-badge.completed {
+  background: var(--green-900) !important;
+  color: var(--green-100) !important;
+}
+
+/* Player Card */
+.player-card {
+  background: var(--surface-900) !important;
+  border: 1px solid var(--surface-600) !important;
+  color: var(--surface-0) !important;
+  padding: 1rem !important;
+  border-radius: 4px !important;
+}
+
+.player-name {
+  color: var(--surface-0) !important;
+}
+
+.player-qttr {
+  color: var(--surface-200) !important;
+}
+
+/* Section Titles */
+.section-title {
+  color: var(--primary-color) !important;
+  border-bottom: 1px solid var(--surface-600) !important;
+  padding-bottom: 0.5rem !important;
+  margin-bottom: 1rem !important;
+}
+
+/* Exercise Steps */
+.exercise-steps {
+  background: var(--surface-900) !important;
+  border: 1px solid var(--surface-600) !important;
+  border-radius: 6px !important;
+  padding: 1.25rem !important;
+  color: var(--surface-0) !important;
+}
+
+.steps-title {
+  color: var(--primary-color) !important;
+  font-size: 1.1rem !important;
+  margin-bottom: 1.25rem !important;
+  padding-bottom: 0.5rem !important;
+  border-bottom: 1px solid var(--surface-600) !important;
+}
+
+.step-item {
+  padding: 1rem !important;
+  margin-bottom: 1rem !important;
+  background: var(--surface-800) !important;
+  border: 1px solid var(--surface-600) !important;
+  border-radius: 4px !important;
+}
+
+.step-header {
+  display: flex !important;
+  align-items: center !important;
+  gap: 1rem !important;
+  margin-bottom: 0.75rem !important;
+}
+
+.step-number {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 24px !important;
+  height: 24px !important;
+  background: var(--primary-color) !important;
+  color: var(--primary-color-text) !important;
+  border-radius: 50% !important;
+  font-weight: 600 !important;
+}
+
+.step-name {
+  color: var(--surface-0) !important;
+  font-weight: 600 !important;
+}
+
+.step-content {
+  color: var(--surface-0) !important;
+}
+
+.step-description {
+  color: var(--surface-200) !important;
+  line-height: 1.6 !important;
+}
+
+/* Player Page Styles */
+.page-container {
+  padding: 2rem !important;
+  background: var(--surface-900) !important;
+  min-height: 100vh !important;
+}
+
+.page-header {
+  margin-bottom: 2rem !important;
+}
+
+.page-title {
+  color: var(--surface-0) !important;
+  margin-bottom: 1rem !important;
+}
+
+.player-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important;
+  gap: 1.5rem !important;
+  margin-bottom: 2rem !important;
+}
+
+/* Player Card Specific Styles */
+.player-card.p-card {
+  background: var(--surface-800) !important;
+  border: 1px solid var(--surface-600) !important;
+  transition: transform 0.2s ease-in-out !important;
+}
+
+.player-card.p-card:hover {
+  transform: translateY(-3px) !important;
+  border-color: var(--primary-color) !important;
+}
+
+.player-card .p-card-header {
+  padding: 1rem !important;
+  background: var(--surface-900) !important;
+  border-bottom: 1px solid var(--surface-600) !important;
+}
+
+.player-image-container {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  padding: 1rem !important;
+}
+
+.player-image {
+  width: 100px !important;
+  height: 100px !important;
+  border-radius: 50% !important;
+  border: 2px solid var(--primary-color) !important;
+}
+
+.player-name {
+  color: var(--surface-0) !important;
+  font-size: 1.25rem !important;
+  font-weight: 600 !important;
+  text-align: center !important;
+}
+
+.player-details {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.5rem !important;
+  padding: 1rem !important;
+}
+
+.detail-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  color: var(--surface-200) !important;
+}
+
+.detail-item i {
+  color: var(--primary-color) !important;
+}
+
+.card-footer {
+  display: flex !important;
+  gap: 0.5rem !important;
+  justify-content: space-between !important;
+  padding: 1rem !important;
+  background: var(--surface-900) !important;
+  border-top: 1px solid var(--surface-600) !important;
+}
+
+/* Paginator Styles */
+.paginator {
+  background: var(--surface-800) !important;
+  border: 1px solid var(--surface-600) !important;
+  border-radius: 6px !important;
+  padding: 0.5rem !important;
+}
+
+.paginator .p-paginator-current {
+  color: var(--surface-0) !important;
+}
+
+.paginator .p-paginator-page {
+  color: var(--surface-0) !important;
+}
+
+.paginator .p-paginator-page.p-highlight {
+  background: var(--primary-color) !important;
+  color: var(--primary-color-text) !important;
+}
+
+.paginator .p-paginator-first,
+.paginator .p-paginator-prev,
+.paginator .p-paginator-next,
+.paginator .p-paginator-last {
+  color: var(--surface-0) !important;
+}
+
+.paginator .p-paginator-first:not(.p-disabled):hover,
+.paginator .p-paginator-prev:not(.p-disabled):hover,
+.paginator .p-paginator-next:not(.p-disabled):hover,
+.paginator .p-paginator-last:not(.p-disabled):hover {
+  background: var(--surface-700) !important;
+  color: var(--surface-0) !important;
+}
+ 

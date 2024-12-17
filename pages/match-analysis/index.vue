@@ -120,66 +120,26 @@ import Column from 'primevue/column'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import { FilterMatchMode } from 'primevue/api'
+import { api } from '~/services/api'
 
 const router = useRouter()
 const toast = useToast()
-const API_URL = 'https://trainingsplaner-strapi.onrender.com'
-
 const matches = ref([])
 const loading = ref(true)
 const filters = ref({
   global: { value: null, matchMode: FilterMatchMode.CONTAINS }
 })
 
-// Matches laden
 const loadMatches = async () => {
   try {
-    const response = await fetch(`${API_URL}/api/match-analyses?populate=*`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      }
-    })
-    if (!response.ok) throw new Error('Fehler beim Laden der Matches')
-    
-    const data = await response.json()
-    console.log('Rohe API-Antwort:', JSON.stringify(data, null, 2))
-    
-    if (!data.data || !Array.isArray(data.data)) {
-      console.error('Keine gültigen Daten von der API erhalten')
-      matches.value = []
-      return
-    }
-
-    matches.value = data.data.map(match => {
-      if (!match) return null
-      
-      return {
-        id: match.id,
-        documentId: match.documentId,
-        timestamp: match.timestamp,
-        finalScore: match.finalScore,
-        winner: match.winner,
-        player: {
-          firstname: match.player?.firstname || '',
-          Name: match.player?.Name || ''
-        },
-        opponent: {
-          Name: match.opponent?.Name || '',
-          firstname: match.opponent?.firstname || '',
-          club: match.opponent?.club || ''
-        }
-      }
-    }).filter(match => match !== null)
-    
-    console.log('Verarbeitete Matches:', matches.value)
+    const response = await api.get('/matches?populate=*')
+    matches.value = response.data
   } catch (error) {
-    console.error('Fehler beim Laden:', error)
-    matches.value = []
+    console.error('Error loading matches:', error)
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Die Match-Analysen konnten nicht geladen werden',
+      detail: 'Fehler beim Laden der Match-Analysen',
       life: 3000
     })
   } finally {
@@ -187,7 +147,27 @@ const loadMatches = async () => {
   }
 }
 
-// Match Details anzeigen
+const deleteMatch = async (documentId) => {
+  try {
+    await api.delete(`/matches/${documentId}`)
+    await loadMatches()
+    toast.add({
+      severity: 'success',
+      summary: 'Erfolg',
+      detail: 'Match-Analyse erfolgreich gelöscht',
+      life: 3000
+    })
+  } catch (error) {
+    console.error('Error deleting match:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Fehler beim Löschen der Match-Analyse',
+      life: 3000
+    })
+  }
+}
+
 const viewMatch = (match) => {
   router.push(`/match-analysis/${match.documentId}`)
 }

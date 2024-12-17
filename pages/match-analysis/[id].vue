@@ -447,8 +447,27 @@ h2 {
 .set-analysis {
   margin-bottom: 1.5rem;
   padding: 1rem;
-  background: var(--surface-700);
+  background: var(--surface-900);
   border-radius: 6px;
+  color: var(--surface-0);
+
+  h3 {
+    color: var(--primary-color);
+    margin-bottom: 1rem;
+  }
+
+  h4 {
+    color: var(--surface-0);
+    margin-bottom: 0.5rem;
+  }
+
+  .stats {
+    color: var(--surface-0);
+    
+    strong {
+      color: var(--surface-200);
+    }
+  }
 }
 
 .analysis-grid,
@@ -475,8 +494,9 @@ h2 {
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem;
-  background: var(--surface-700);
+  background: var(--surface-900);
   border-radius: 4px;
+  color: var(--surface-0);
 }
 
 .rally-number {
@@ -552,6 +572,100 @@ h2 {
   .statistics-grid {
     grid-template-columns: 1fr;
     gap: 1rem;
+  }
+}
+</style>
+
+<style>
+:deep(.p-dropdown) {
+  background: var(--surface-800);
+  border: 1px solid var(--surface-600);
+  
+  &:not(.p-disabled):hover {
+    border-color: var(--primary-color);
+  }
+  
+  &:not(.p-disabled).p-focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 1px var(--primary-color);
+  }
+  
+  .p-dropdown-label {
+    color: var(--surface-0);
+  }
+  
+  .p-dropdown-trigger {
+    color: var(--surface-0);
+  }
+}
+
+:deep(.p-dropdown-panel) {
+  background: var(--surface-800);
+  border: 1px solid var(--surface-600);
+  
+  .p-dropdown-header {
+    background: var(--surface-700);
+    border-bottom: 1px solid var(--surface-600);
+    color: var(--surface-0);
+  }
+  
+  .p-dropdown-items {
+    padding: 0;
+    
+    .p-dropdown-item {
+      color: var(--surface-0);
+      padding: 0.75rem 1.25rem;
+      transition: background-color 0.2s;
+      
+      &:hover {
+        background: var(--surface-700);
+      }
+      
+      &.p-highlight {
+        background: var(--primary-color);
+        color: var(--primary-color-text);
+      }
+    }
+  }
+}
+
+:deep(.p-dialog) {
+  background: var(--surface-800);
+  
+  .p-dialog-header {
+    background: var(--surface-700);
+    color: var(--surface-0);
+  }
+  
+  .p-dialog-content {
+    background: var(--surface-800);
+    color: var(--surface-0);
+  }
+}
+
+:deep(.p-inputtext) {
+  background: var(--surface-800);
+  border: 1px solid var(--surface-600);
+  color: var(--surface-0);
+  
+  &:enabled:hover {
+    border-color: var(--primary-color);
+  }
+  
+  &:enabled:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 1px var(--primary-color);
+  }
+}
+
+:deep(.p-button) {
+  &.p-button-text {
+    color: var(--primary-color);
+    
+    &:enabled:hover {
+      background: var(--surface-700);
+      color: var(--primary-color);
+    }
   }
 }
 </style> 

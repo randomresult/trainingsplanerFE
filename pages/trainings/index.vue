@@ -153,27 +153,55 @@ import Button from 'primevue/button'
 import ProgressSpinner from 'primevue/progressspinner'
 import ConfirmDialog from 'primevue/confirmdialog'
 import { useConfirm } from "primevue/useconfirm";
+import { useToast } from 'primevue/usetoast'
+import { api } from '~/services/api'
 
+const toast = useToast()
 const showPlayerSelection = ref(false)
 const selectedTrainingId = ref(null)
 const selectedDocumentId = ref(null)
-
 const confirm = useConfirm();
+const trainings = ref([])
+const loading = ref(true)
 
-// Daten laden mit Error und Loading Status
-const { data: trainingsData, pending, error } = await useFetch('https://trainingsplaner-strapi.onrender.com/api/trainings?populate=*')
+const loadTrainings = async () => {
+  try {
+    const response = await api.get('/trainings?populate=*')
+    trainings.value = response.data
+  } catch (error) {
+    console.error('Error loading trainings:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Fehler beim Laden der Trainings',
+      life: 3000
+    })
+  } finally {
+    loading.value = false
+  }
+}
 
-// Computed property für die Trainings mit Null-Check
-const trainings = computed(() => {
-  if (!trainingsData.value?.data) return []
-  return [...trainingsData.value.data].sort((a, b) => {
-    const dateA = a.date || a.Date || a.createdAt || new Date(0)
-    const dateB = b.date || b.Date || b.createdAt || new Date(0)
-    return new Date(dateB) - new Date(dateA)
-  })
-})
+const deleteTraining = async (documentId) => {
+  try {
+    await api.delete(`/trainings/${documentId}`)
+    await loadTrainings()
+    toast.add({
+      severity: 'success',
+      summary: 'Erfolg',
+      detail: 'Training erfolgreich gelöscht',
+      life: 3000
+    })
+  } catch (error) {
+    console.error('Error deleting training:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Fehler beim Löschen des Trainings',
+      life: 3000
+    })
+  }
+}
 
-// Datum formatieren mit Null-Check
 const formatDate = (dateString) => {
   if (!dateString) return '-'
   return new Date(dateString).toLocaleDateString('de-DE', {
@@ -183,7 +211,6 @@ const formatDate = (dateString) => {
   })
 }
 
-// Status Text formatieren
 const getStatusText = (status) => {
   switch (status) {
     case 'completed':
@@ -197,40 +224,28 @@ const getStatusText = (status) => {
   }
 };
 
-// Navigation zur Create-Seite
 const navigateToCreate = () => {
   navigateTo('/trainings/create')
 }
 
-// Navigation zur Detail-Seite
 const navigateToDetails = (documentId) => {
   navigateTo(`/trainings/details/${documentId}`)
 }
 
-// Training starten Dialog öffnen
 const openPlayerSelection = (training) => {
   selectedTrainingId.value = training.id
   selectedDocumentId.value = training.documentId
   showPlayerSelection.value = true
 }
 
-// Nach erfolgreichem Start
 const onTrainingStarted = (selectedPlayers) => {
   const documentId = selectedDocumentId.value
   navigateTo(`/trainings/details/${documentId}`)
 }
 
-// Training als Vorlage verwenden
 const useAsTemplate = (documentId) => {
   navigateTo(`/trainings/create?template=${documentId}`)
 }
-
-// Client-seitige Initialisierung der Tooltips
-onMounted(() => {
-  if (process.client) {
-    // Tooltips können hier initialisiert werden, falls nötig
-  }
-})
 
 const confirmDelete = (training) => {
   confirm.require({
@@ -239,27 +254,13 @@ const confirmDelete = (training) => {
     icon: 'pi pi-exclamation-triangle',
     acceptLabel: 'Ja, löschen',
     rejectLabel: 'Abbrechen',
-    accept: () => deleteTraining(training),
+    accept: () => deleteTraining(training.documentId),
   });
 };
 
-const deleteTraining = async (training) => {
-  try {
-    const response = await fetch(`https://trainingsplaner-strapi.onrender.com/api/trainings/${training.documentId}`, {
-      method: 'DELETE',
-    });
-
-    if (!response.ok) {
-      throw new Error('Fehler beim Löschen des Trainings');
-    }
-
-    // UI aktualisieren
-    trainingsData.value.data = trainingsData.value.data.filter(t => t.documentId !== training.documentId);
-    
-  } catch (error) {
-    console.error('Fehler beim Löschen:', error);
-  }
-};
+onMounted(() => {
+  loadTrainings()
+})
 </script>
 
 <style scoped>

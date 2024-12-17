@@ -11,9 +11,9 @@
 
         <!-- Mobile Menu Button -->
         <Button
-            class="menu-toggle p-button-text"
-            @click="isMenuOpen = !isMenuOpen"
-            v-show="isMobile"
+          class="menu-toggle p-button-text"
+          @click="isMenuOpen = !isMenuOpen"
+          v-show="isMobile"
         >
           <i class="pi" :class="isMenuOpen ? 'pi-times' : 'pi-bars'"></i>
         </Button>
@@ -21,14 +21,15 @@
         <!-- Navigation Links -->
         <div class="nav-links" :class="{ 'nav-open': isMenuOpen || !isMobile }">
           <NuxtLink
-              v-for="item in menuItems"
-              :key="item.path"
-              :to="item.path"
-              @click="isMenuOpen = false"
+            v-for="item in menuItems"
+            :key="item.path"
+            :to="item.path"
+            @click="isMenuOpen = false"
           >
             <Button
-                :label="item.label"
-                :class="[
+              :label="item.label"
+              :icon="item.icon"
+              :class="[
                 'nav-button',
                 {
                   'p-button-primary': isActivePath(item.path),
@@ -37,6 +38,16 @@
               ]"
             />
           </NuxtLink>
+          
+          <!-- Logout Button -->
+          <Button
+            icon="pi pi-power-off"
+            label="Abmelden"
+            severity="danger"
+            @click="handleLogout"
+            text
+            class="nav-button"
+          />
         </div>
       </div>
     </div>
@@ -44,11 +55,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '~/stores/auth'
 
-const route = useRoute();
-const isMenuOpen = ref(false);
-const isMobile = ref(false);
+const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
+const isMenuOpen = ref(false)
+const isMobile = ref(false)
 
 const menuItems = [
   {
@@ -64,42 +79,47 @@ const menuItems = [
   {
     label: 'Gegner',
     icon: 'pi pi-users',
-    path: '/opponent/'
+    path: '/opponent'
   },
   {
     label: 'Trainings',
     icon: 'pi pi-table',
-    path: '/trainings/'
+    path: '/trainings'
   },
   {
-    label: 'Exercises',
+    label: 'Übungen',
     icon: 'pi pi-list',
-    path: '/exercises/'
+    path: '/exercises'
   },
   {
     label: 'Match-Analyse',
     icon: 'pi pi-chart-bar',
-    path: '/match-analysis/'
+    path: '/match-analysis'
   }
 ]
 
 const isActivePath = (path: string) => {
-  return route.path === path;
-};
+  return route.path === path
+}
 
-const checkScreenSize = () => {
-  isMobile.value = window.innerWidth < 768;
-  if (!isMobile.value) isMenuOpen.value = false;
-};
+const handleResize = () => {
+  isMobile.value = window.innerWidth < 768
+  if (!isMobile.value) isMenuOpen.value = false
+}
+
+const handleLogout = async () => {
+  authStore.clearAuth()
+  router.push('/login')
+}
 
 onMounted(() => {
-  checkScreenSize();
-  window.addEventListener('resize', checkScreenSize);
-});
+  handleResize()
+  window.addEventListener('resize', handleResize)
+})
 
 onUnmounted(() => {
-  window.removeEventListener('resize', checkScreenSize);
-});
+  window.removeEventListener('resize', handleResize)
+})
 </script>
 
 <style scoped>
@@ -122,6 +142,7 @@ nav {
   justify-content: space-between;
   align-items: center;
   padding: 1rem 0;
+  position: relative;
 }
 
 .brand-section {
@@ -134,6 +155,7 @@ nav {
   display: flex;
   align-items: center;
   text-decoration: none;
+  color: inherit;
 }
 
 .brand-logo {
@@ -156,6 +178,7 @@ nav {
   border-radius: 4px;
   padding: 0.5rem 1rem;
   transition: all 0.2s ease;
+  min-width: 120px;
 }
 
 :deep(.nav-button:hover) {
@@ -201,6 +224,13 @@ nav {
     flex-direction: column;
     padding: 1.5rem 0 0.5rem;
     gap: 0.75rem;
+    background: var(--surface-card);
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
   }
 
   .nav-links.nav-open {
