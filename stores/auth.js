@@ -10,13 +10,7 @@ export const useAuthStore = defineStore('auth', {
 
   getters: {
     isAuthenticated: (state) => !!state.token && !!state.user,
-    isAdmin: (state) => {
-      console.log('Checking admin role:', {
-        role: state.role,
-        matches: state.role === 'Admin' || state.role === 'admin' || state.role === 'Authenticated'
-      })
-      return state.role === 'Admin' || state.role === 'admin' || state.role === 'Authenticated'
-    },
+    isAdmin: (state) => state.role === 'Admin' || state.role === 'admin' || state.role === 'Authenticated',
     isUser: (state) => state.role === 'User' || state.role === 'user',
   },
 
@@ -38,24 +32,15 @@ export const useAuthStore = defineStore('auth', {
           this.token = response.jwt
           this.user = response.user
           
-          console.log('User response:', {
-            user: response.user,
-            role: response.user.role,
-            roles: response.user.roles
-          })
-          
           // Strapi v5 stores roles differently
           if (response.user.role) {
             this.role = response.user.role.name
-            console.log('Setting role from user.role:', this.role)
           } 
           else if (response.user.roles && response.user.roles.length > 0) {
             this.role = response.user.roles[0].name
-            console.log('Setting role from user.roles:', this.role)
           } 
           else {
             this.role = 'Authenticated'
-            console.log('Setting default role:', this.role)
           }
           
           if (typeof window !== 'undefined') {
@@ -96,11 +81,6 @@ export const useAuthStore = defineStore('auth', {
           this.token = token
           this.user = JSON.parse(user)
           this.role = role
-          console.log('Initialized from storage:', {
-            token: !!this.token,
-            user: this.user,
-            role: this.role
-          })
         }
       }
     },

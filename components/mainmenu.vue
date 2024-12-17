@@ -1,16 +1,5 @@
 <template>
   <nav class="surface-ground border-bottom-1 surface-border">
-    <!-- Debug Info -->
-    <div v-if="debug" class="debug-info">
-      Debug:<br>
-      Auth: {{ authStore.isAuthenticated }}<br>
-      Role: {{ authStore.role }}<br>
-      Token: {{ !!authStore.token }}<br>
-      User: {{ !!authStore.user }}<br>
-      Items: {{ menuItems.length }}<br>
-      Path: {{ route.path }}
-    </div>
-
     <div class="container">
       <div class="nav-wrapper">
         <!-- Logo/Brand area -->
@@ -66,7 +55,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '~/stores/auth'
 
@@ -75,26 +64,8 @@ const router = useRouter()
 const authStore = useAuthStore()
 const isMenuOpen = ref(false)
 const isMobile = ref(false)
-const debug = ref(true) // Debug-Modus für Entwicklung
-
-// Debug-Watcher
-watch(() => authStore.isAuthenticated, (newValue) => {
-  console.log('Auth status changed:', newValue)
-})
-
-watch(() => authStore.role, (newValue) => {
-  console.log('Role changed:', newValue)
-})
 
 const menuItems = computed(() => {
-  // Debug-Ausgabe für die Rolle
-  console.log('Current role:', {
-    role: authStore.role,
-    isAdmin: authStore.role === 'Admin',
-    roleType: typeof authStore.role,
-    user: authStore.user
-  })
-
   const items = []
 
   // Dashboard für alle authentifizierten Benutzer
@@ -121,7 +92,6 @@ const menuItems = computed(() => {
 
     // Admin-spezifische Menüpunkte
     if (authStore.role === 'Admin' || authStore.role === 'admin' || authStore.role === 'Authenticated') {
-      console.log('Adding admin menu items')
       items.push(
         {
           label: 'Spieler',
@@ -142,7 +112,6 @@ const menuItems = computed(() => {
     }
   }
 
-  console.log('Final menu items:', items)
   return items
 })
 
@@ -157,20 +126,11 @@ const handleResize = () => {
 }
 
 const handleLogout = async () => {
-  console.log('Logging out...')
   await authStore.logout()
-  console.log('Logged out, redirecting to login')
   router.push('/login')
 }
 
 onMounted(() => {
-  console.log('MainMenu mounted, initial state:', {
-    isAuthenticated: authStore.isAuthenticated,
-    role: authStore.role,
-    token: !!authStore.token,
-    user: !!authStore.user,
-    path: route.path
-  })
   if (!process.client) return
   handleResize()
   window.addEventListener('resize', handleResize)
@@ -180,15 +140,6 @@ onUnmounted(() => {
   if (!process.client) return
   window.removeEventListener('resize', handleResize)
 })
-
-// Watcher für wichtige Zustandsänderungen
-watch(() => authStore.isAuthenticated, (newValue, oldValue) => {
-  console.log('Auth changed:', { old: oldValue, new: newValue })
-})
-
-watch(() => menuItems.value, (newValue) => {
-  console.log('Menu items changed:', newValue)
-}, { deep: true })
 </script>
 
 <style scoped>
@@ -238,20 +189,6 @@ nav {
 
 .auth-buttons {
   margin-left: auto;
-}
-
-.debug-info {
-  position: fixed;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1100;
-  padding: 10px;
-  background: rgba(0, 0, 0, 0.8);
-  color: white;
-  border-radius: 0 0 8px 8px;
-  font-size: 12px;
-  line-height: 1.4;
 }
 
 :deep(.nav-button) {
