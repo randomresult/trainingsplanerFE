@@ -70,17 +70,19 @@
         <template #content>
           <div class="flex flex-col gap-md p-md">
             <div class="text-sm text-secondary">
-              Teilnahme an Trainings in den letzten 3 Monaten
+              Teilnahme an allen Trainings
             </div>
-            <div class="flex flex-wrap gap-xs">
+            <div v-if="recentTrainings.length === 0" class="text-sm text-secondary text-center p-md">
+              Keine Trainings verfügbar
+            </div>
+            <div v-else class="flex flex-wrap gap-xs">
               <div v-for="training in recentTrainings"
                    :key="training.id"
-                   :class="[
-                     'w-4 h-4 rounded-full cursor-help transition-all hover:scale-125',
-                     hasParticipated(training)
-                       ? 'bg-primary-500 hover:bg-primary-400'
-                       : 'bg-surface-400 hover:bg-surface-300'
-                   ]"
+                   class="training-dot"
+                   :class="{
+                     'bg-primary-500 hover:bg-primary-400': hasParticipated(training),
+                     'bg-surface-100 hover:bg-surface-200': !hasParticipated(training)
+                   }"
                    :title="formatTrainingTooltip(training)">
               </div>
             </div>
@@ -363,32 +365,18 @@ const battlebookEntries = computed(() => {
 const participationRate = computed(() => {
   if (!allTrainings.value?.length) return 0;
   
-  // Nur Trainings der letzten 3 Monate berücksichtigen
-  const threeMonthsAgo = new Date();
-  threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
-  
-  const recentTrainings = allTrainings.value.filter(training => 
-    new Date(training.Date) >= threeMonthsAgo
-  );
-  
-  if (!recentTrainings.length) return 0;
-  
-  const participatedCount = recentTrainings.filter(training =>
+  const participatedCount = allTrainings.value.filter(training =>
     hasParticipated(training)
   ).length;
   
-  return Math.round((participatedCount / recentTrainings.length) * 100);
+  return Math.round((participatedCount / allTrainings.value.length) * 100);
 });
 
-// Computed für die letzten 3 Monate Trainings
+// Computed für alle Trainings
 const recentTrainings = computed(() => {
   if (!allTrainings.value?.length) return [];
   
-  const threeMonthsAgo = new Date();
-  threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
-  
   return allTrainings.value
-    .filter(training => new Date(training.Date) >= threeMonthsAgo)
     .sort((a, b) => new Date(a.Date) - new Date(b.Date));
 });
 
@@ -428,6 +416,7 @@ const processTrainingData = (training) => {
   if (!training) return null;
   return {
     id: training.id,
+    documentId: training.documentId,
     date: training.Date,
     name: training.Name,
     status: training.training_status,
@@ -476,12 +465,14 @@ const fetchOpponentDetails = async (name) => {
 
 const fetchAllTrainings = async () => {
   try {
-    const response = await api.get('/trainings?populate=*');
+    const response = await api.get('/trainings?populate=*&sort[0]=Date:desc');
     if (response?.data) {
       allTrainings.value = response.data.map(training => ({
         id: training.id,
+        documentId: training.documentId,
         Date: training.Date,
-        Name: training.Name
+        Name: training.Name,
+        training_status: training.training_status
       }));
     }
   } catch (error) {
@@ -604,12 +595,26 @@ const getParticipationSeverity = (rate) => {
 
 // Hilfsfunktion für Teilnahmeprüfung
 const hasParticipated = (training) => {
-  return playerTrainings.value?.some(pt => pt.id === training.id) || false;
+  if (!training || !playerTrainings.value) return false;
+  return playerTrainings.value.some(pt => 
+    pt.id === training.id || pt.documentId === training.documentId
+  );
 };
 </script>
 
 <style>
 /* Keine individuellen Styles mehr nötig, da alles über globale Klassen gesteuert wird */
+.training-dot {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 9999px;
+  cursor: help;
+  transition: all 0.2s ease;
+}
+
+.training-dot:hover {
+  transform: scale(1.25);
+}
 </style>
 
 
