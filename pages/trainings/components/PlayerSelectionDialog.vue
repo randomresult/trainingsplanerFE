@@ -33,8 +33,8 @@
         <div v-for="player in filteredPlayers"
              :key="player.id"
              class="player-item"
-             :class="{ 'selected': isPlayerSelected(player.documentId) }"
-             @click="togglePlayer(player.documentId)"
+             :class="{ 'selected': isPlayerSelected(player.id) }"
+             @click="togglePlayer(player.id)"
         >
           <label class="player-label">
             {{ player.firstname }} {{ player.Name }}
@@ -77,6 +77,7 @@ import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Checkbox from 'primevue/checkbox'
 import { useRouter } from 'vue-router'
+import { api } from '~/services/api'
 
 const router = useRouter()
 const searchInput = ref(null)
@@ -123,8 +124,30 @@ const onSearchBlur = () => {
 }
 
 // Spieler laden
-const { data: playersData } = await useFetch('https://trainingsplaner-strapi.onrender.com/api/players')
-const players = computed(() => playersData.value?.data || [])
+const loadPlayers = async () => {
+  try {
+    const response = await api.get('/players', {
+      params: {
+        'populate': '*'
+      }
+    })
+    console.log('Raw Players Response:', response)
+    // Extrahiere die Spielerdaten aus der Strapi v5 Antwort
+    return response.data.map(player => ({
+      id: player.id,
+      documentId: player.documentId || player.id,
+      firstname: player.firstname,
+      Name: player.Name,
+      QTTR: player.QTTR
+    }))
+  } catch (error) {
+    console.error('Error loading players:', error)
+    return []
+  }
+}
+
+const playersData = ref(await loadPlayers())
+const players = computed(() => playersData.value || [])
 
 // Gefilterte Spielerliste
 const filteredPlayers = computed(() => {
@@ -148,15 +171,9 @@ const onConfirm = async () => {
 
     console.log('Sending request data:', JSON.stringify(requestData, null, 2))
 
-    const { data } = await useFetch(`https://trainingsplaner-strapi.onrender.com/api/trainings/${props.documentId}`, {
-      method: 'PUT',
-      body: requestData,
-      headers: {
-        'Content-Type': 'application/json'
-      }
-    })
+    const response = await api.put(`/trainings/${props.documentId}`, requestData)
 
-    if (data.value) {
+    if (response) {
       toast.add({
         severity: 'success',
         summary: 'Training gestartet',
