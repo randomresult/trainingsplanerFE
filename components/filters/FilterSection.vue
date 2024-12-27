@@ -1,204 +1,208 @@
 <template>
   <div class="filter-section">
-    <!-- Kategorien -->
     <div class="filter-group">
-      <h3 class="filter-title">Kategorien</h3>
+      <h3>Kategorien</h3>
       <div class="filter-options">
-        <div v-for="category in categories"
-             :key="category.id"
-             class="filter-option">
-          <Checkbox
-              v-model="selectedCategories"
-              :value="category.id"
-              :binary="false"
-              @change="() => handleCategoryChange(category)"
+        <div v-for="category in categories" :key="category.documentId" class="filter-option">
+          <Checkbox 
+            :modelValue="selectedCategories.includes(category.documentId)"
+            @update:modelValue="(checked) => handleCategoryChange(category.documentId, checked)"
           />
-          <label class="filter-label" @click="() => handleCategoryChange(category)">
-            {{ category.Name }}
-          </label>
+          <label>{{ category.Name }}</label>
         </div>
       </div>
     </div>
 
-    <!-- Fokusgebiete -->
     <div class="filter-group">
-      <h3 class="filter-title">Fokusgebiete</h3>
+      <h3>Schwerpunkte</h3>
       <div class="filter-options">
-        <div v-for="focus in focusAreas"
-             :key="focus.id"
-             class="filter-option">
-          <Checkbox
-              v-model="selectedFocusAreas"
-              :value="focus.id"
-              :binary="false"
-              @change="() => handleFocusChange(focus)"
+        <div v-for="focus in focusAreas" :key="focus.documentId" class="filter-option">
+          <Checkbox 
+            :modelValue="selectedFocusAreas.includes(focus.documentId)"
+            @update:modelValue="(checked) => handleFocusAreaChange(focus.documentId, checked)"
           />
-          <label class="filter-label" @click="() => handleFocusChange(focus)">
-            {{ focus.Name }}
-          </label>
+          <label>{{ focus.Name }}</label>
         </div>
       </div>
     </div>
 
-    <!-- Spielerlevel -->
     <div class="filter-group">
-      <h3 class="filter-title">Spielerlevel</h3>
+      <h3>Spielerniveau</h3>
       <div class="filter-options">
-        <div v-for="level in playerLevels"
-             :key="level.id"
-             class="filter-option">
-          <Checkbox
-              v-model="selectedPlayerLevels"
-              :value="level.id"
-              :binary="false"
-              @change="() => handleLevelChange(level)"
+        <div v-for="level in playerLevels" :key="level.documentId" class="filter-option">
+          <Checkbox 
+            :modelValue="selectedLevels.includes(level.documentId)"
+            @update:modelValue="(checked) => handleLevelChange(level.documentId, checked)"
           />
-          <label class="filter-label" @click="() => handleLevelChange(level)">
-            {{ level.Name }}
-          </label>
+          <label>{{ level.Name }}</label>
         </div>
       </div>
     </div>
   </div>
 </template>
 
-
 <script setup>
-import { ref, watch, computed } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import Checkbox from 'primevue/checkbox'
-import { useAuthStore } from '~/stores/auth'
 import { api } from '~/services/api'
 
-// Props für mögliche externe Steuerung der Filter
-const props = defineProps({
-  initialCategories: {
-    type: Array,
-    default: () => []
-  },
-  initialFocusAreas: {
-    type: Array,
-    default: () => []
-  },
-  initialPlayerLevels: {
-    type: Array,
-    default: () => []
-  }
-})
+const categories = ref([])
+const focusAreas = ref([])
+const playerLevels = ref([])
 
-// Emits für ��nderungen
-const emit = defineEmits(['filter-change'])
+const selectedCategories = ref([])
+const selectedFocusAreas = ref([])
+const selectedLevels = ref([])
 
-// Auth Store
-const authStore = useAuthStore()
+const emit = defineEmits(['filterChange'])
 
-// Lokale Referenzen für die Auswahl
-const selectedCategories = ref(props.initialCategories)
-const selectedFocusAreas = ref(props.initialFocusAreas)
-const selectedPlayerLevels = ref(props.initialPlayerLevels)
-
-// Daten von API laden
-const categoriesData = ref(null)
-const focusAreasData = ref(null)
-const playerLevelsData = ref(null)
-
-const loadData = async () => {
+const loadCategories = async () => {
   try {
-    const [categoriesResponse, focusAreasResponse, playerLevelsResponse] = await Promise.all([
-      api.get('/categories?populate=*'),
-      api.get('/focusareas?populate=*'),
-      api.get('/playerlevels?populate=*')
-    ])
-    
-    console.log('Categories Raw Response:', JSON.stringify(categoriesResponse, null, 2))
-    console.log('Focus Areas Raw Response:', JSON.stringify(focusAreasResponse, null, 2))
-    console.log('Player Levels Raw Response:', JSON.stringify(playerLevelsResponse, null, 2))
-    
-    categoriesData.value = categoriesResponse
-    focusAreasData.value = focusAreasResponse
-    playerLevelsData.value = playerLevelsResponse
+    const response = await api.get('/categories')
+    console.log('Categories Raw Response:', response)
+    if (response?.data) {
+      categories.value = response.data.map(cat => ({
+        documentId: cat.documentId,
+        Name: cat.Name,
+        id: cat.id
+      }))
+    }
   } catch (error) {
-    console.error('Error loading filter data:', error)
+    console.error('Error loading categories:', error)
   }
 }
 
-// Daten initial laden
-await loadData()
-
-// Computed properties für die Daten
-const categories = computed(() => {
-  if (!categoriesData.value?.data) return []
-  return categoriesData.value.data.map(cat => ({
-    id: cat.id,
-    Name: cat.Name
-  }))
-})
-
-const focusAreas = computed(() => {
-  if (!focusAreasData.value?.data) return []
-  return focusAreasData.value.data.map(focus => ({
-    id: focus.id,
-    Name: focus.Name
-  }))
-})
-
-const playerLevels = computed(() => {
-  if (!playerLevelsData.value?.data) return []
-  return playerLevelsData.value.data.map(level => ({
-    id: level.id,
-    Name: level.Name
-  }))
-})
-
-// Event Handler für Filter-Änderungen
-const handleCategoryChange = (category) => {
-  const index = selectedCategories.value.indexOf(category.id)
-  if (index === -1) {
-    selectedCategories.value.push(category.id)
-  } else {
-    selectedCategories.value.splice(index, 1)
+const loadFocusAreas = async () => {
+  try {
+    const response = await api.get('/focusareas')
+    console.log('Focus Areas Raw Response:', response)
+    if (response?.data) {
+      focusAreas.value = response.data.map(focus => ({
+        documentId: focus.documentId,
+        Name: focus.Name,
+        id: focus.id
+      }))
+    }
+  } catch (error) {
+    console.error('Error loading focus areas:', error)
   }
-  emitFilterChange()
 }
 
-const handleFocusChange = (focus) => {
-  const index = selectedFocusAreas.value.indexOf(focus.id)
-  if (index === -1) {
-    selectedFocusAreas.value.push(focus.id)
+const loadPlayerLevels = async () => {
+  try {
+    const response = await api.get('/playerlevels')
+    console.log('Player Levels Raw Response:', response)
+    if (response?.data) {
+      playerLevels.value = response.data.map(level => ({
+        documentId: level.documentId,
+        Name: level.Name,
+        id: level.id
+      }))
+    }
+  } catch (error) {
+    console.error('Error loading player levels:', error)
+  }
+}
+
+const handleCategoryChange = (categoryId, checked) => {
+  if (checked) {
+    selectedCategories.value.push(categoryId)
   } else {
-    selectedFocusAreas.value.splice(index, 1)
+    const index = selectedCategories.value.indexOf(categoryId)
+    if (index !== -1) {
+      selectedCategories.value.splice(index, 1)
+    }
   }
   emitFilterChange()
 }
 
-const handleLevelChange = (level) => {
-  const index = selectedPlayerLevels.value.indexOf(level.id)
-  if (index === -1) {
-    selectedPlayerLevels.value.push(level.id)
+const handleFocusAreaChange = (focusAreaId, checked) => {
+  if (checked) {
+    selectedFocusAreas.value.push(focusAreaId)
   } else {
-    selectedPlayerLevels.value.splice(index, 1)
+    const index = selectedFocusAreas.value.indexOf(focusAreaId)
+    if (index !== -1) {
+      selectedFocusAreas.value.splice(index, 1)
+    }
+  }
+  emitFilterChange()
+}
+
+const handleLevelChange = (levelId, checked) => {
+  if (checked) {
+    selectedLevels.value.push(levelId)
+  } else {
+    const index = selectedLevels.value.indexOf(levelId)
+    if (index !== -1) {
+      selectedLevels.value.splice(index, 1)
+    }
   }
   emitFilterChange()
 }
 
 const emitFilterChange = () => {
-  console.log('Emitting filter change:', {
+  emit('filterChange', {
     categories: selectedCategories.value,
     focusAreas: selectedFocusAreas.value,
-    levels: selectedPlayerLevels.value
-  })
-  emit('filter-change', {
-    categories: selectedCategories.value,
-    focusAreas: selectedFocusAreas.value,
-    levels: selectedPlayerLevels.value
+    levels: selectedLevels.value
   })
 }
 
-// Watch für initiale Filteränderungen
-watch(
-    [selectedCategories, selectedFocusAreas, selectedPlayerLevels],
-    () => {
-      emitFilterChange()
-    },
-    { deep: true }
-)
+onMounted(async () => {
+  await Promise.all([
+    loadCategories(),
+    loadFocusAreas(),
+    loadPlayerLevels()
+  ])
+})
+
+// Überwache Änderungen an den Filtern
+watch([selectedCategories, selectedFocusAreas, selectedLevels], () => {
+  emitFilterChange()
+}, { deep: true })
 </script>
+
+<style scoped>
+.filter-section {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.filter-group h3 {
+  color: var(--surface-0);
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.filter-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.filter-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.filter-option label {
+  color: var(--surface-0);
+  cursor: pointer;
+  user-select: none;
+}
+
+@media (max-width: 768px) {
+  .filter-section {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

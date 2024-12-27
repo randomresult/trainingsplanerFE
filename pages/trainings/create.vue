@@ -161,7 +161,7 @@
 <script setup>
 import Textarea from 'primevue/textarea'
 import draggable from 'vuedraggable'
-import { ref, computed } from 'vue'
+import { ref, computed, defineComponent } from 'vue'
 import Steps from 'primevue/steps'
 import Button from 'primevue/button'
 import Panel from 'primevue/panel'
@@ -213,13 +213,11 @@ const loadExercises = async () => {
   try {
     const response = await api.get('/exercises', {
       params: {
-        'populate[0]': 'categories',
-        'populate[1]': 'focusareas',
-        'populate[2]': 'playerlevels'
+        'populate': '*'
       }
     })
-    console.log('Raw Exercises Response:', JSON.stringify(response, null, 2))
-    exercisesData.value = response
+    console.log('Raw Exercises Response:', response)
+    exercisesData.value = response.data
   } catch (error) {
     console.error('Error loading exercises:', error)
   }
@@ -230,66 +228,23 @@ await loadExercises()
 
 // Gefilterte Übungen
 const filteredExercises = computed(() => {
-  if (!exercisesData.value?.data) return []
-
-  let filtered = exercisesData.value.data
-    .filter(exercise => exercise.deleted === null)
-    .map(exercise => {
-      console.log('Processing exercise:', exercise.Name, {
-        categories: exercise.categories,
-        focusareas: exercise.focusareas
-      })
-      return {
-        id: exercise.id,
-        documentId: exercise.documentId,
-        Name: exercise.Name,
-        Minutes: exercise.Minutes,
-        Description: exercise.Description,
-        categories: exercise.categories || [],
-        focusareas: exercise.focusareas || []
-      }
-    })
-
-  const hasActiveFilters =
-    activeFilters.value.categories.length > 0 ||
-    activeFilters.value.focusAreas.length > 0 ||
-    activeFilters.value.levels.length > 0
-
-  console.log('Active Filters:', {
-    hasActiveFilters,
-    filters: activeFilters.value,
-    exerciseCount: filtered.length
-  })
-
-  if (hasActiveFilters) {
-    filtered = filtered.filter(exercise => {
-      const categoryIds = exercise.categories?.map(cat => cat.id) || []
-      const focusAreaIds = exercise.focusareas?.map(focus => focus.id) || []
-
-      console.log('Filter check for:', exercise.Name, {
-        categoryIds,
-        focusAreaIds,
-        activeCategories: activeFilters.value.categories,
-        activeFocusAreas: activeFilters.value.focusAreas
-      })
-
-      // Wenn keine Filter einer Kategorie ausgewählt sind, gilt diese als erfüllt
-      const matchesCategories = activeFilters.value.categories.length === 0 ||
-        activeFilters.value.categories.some(id => categoryIds.includes(id))
-
-      const matchesFocusAreas = activeFilters.value.focusAreas.length === 0 ||
-        activeFilters.value.focusAreas.some(id => focusAreaIds.includes(id))
-
-      // Eine Übung wird angezeigt, wenn sie mindestens einen der aktiven Filter erfüllt
-      return matchesCategories || matchesFocusAreas
-    })
+  if (!exercisesData.value) {
+    console.log('Keine Übungsdaten verfügbar')
+    return []
   }
 
-  console.log('Filtered results:', {
-    totalExercises: filtered.length,
-    exercises: filtered.map(e => e.Name)
-  })
-  return filtered
+  // Transformiere die Übungsdaten für Strapi v5
+  return exercisesData.value
+    .filter(exercise => !exercise.deleted)
+    .map(exercise => ({
+      id: exercise.id,
+      documentId: exercise.documentId,
+      Name: exercise.Name,
+      Minutes: exercise.Minutes,
+      Description: exercise.Description,
+      categories: exercise.categories || [],
+      focusareas: exercise.focusareas || []
+    }))
 })
 
 // Berechnete Gesamtzeit
@@ -310,15 +265,16 @@ const canSave = computed(() => {
       selectedExercises.value.length > 0
 })
 
-// Event Handler
+// Event Handler für Filter-Änderungen
 const handleFilterChange = (filters) => {
   console.log('Received filter change:', filters)
   activeFilters.value = {
-    categories: Array.isArray(filters.categories) ? filters.categories : [],
-    focusAreas: Array.isArray(filters.focusAreas) ? filters.focusAreas : [],
-    levels: Array.isArray(filters.levels) ? filters.levels : []
+    categories: filters.categories || [],
+    focusAreas: filters.focusAreas || [],
+    levels: filters.levels || []
   }
   console.log('Updated active filters:', activeFilters.value)
+  console.log('Filtered exercises:', filteredExercises.value)
 }
 
 const selectExercise = (exercise) => {
@@ -340,15 +296,14 @@ const saveTraining = async () => {
         Name: trainingDetails.value.name,
         Date: trainingDetails.value.date,
         Description: trainingDetails.value.description,
-        exercises: selectedExercises.value.map(ex => ex.documentId),
+        exercises: {
+          connect: selectedExercises.value.map(ex => ex.id)
+        },
         training_status: 'draft'
       }
     }
 
-    const response = await useFetch('https://trainingsplaner-strapi.onrender.com/api/trainings', {
-      method: 'POST',
-      body: training
-    })
+    const response = await api.post('/trainings', training)
 
     if (response) {
       // Erfolgsmeldung
