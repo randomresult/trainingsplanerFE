@@ -323,6 +323,7 @@ const activeTrainerTableTabs = ref([0, 1, 2]); // Die ersten drei Tabs sind stan
 // Computed Properties
 const sortedPlayerlog = computed(() => {
   if (!player.value?.Playerlog) return [];
+  console.log('Playerlog Data:', player.value.Playerlog); // Debug
   return [...player.value.Playerlog]
     .filter(log => log.__component !== 'playerlog.trainertable')
     .sort((a, b) => new Date(b.Date) - new Date(a.Date));
@@ -352,8 +353,13 @@ const battlebookEntries = computed(() => {
 
 // Teilnahmequote berechnen
 const participationRate = computed(() => {
+  console.log('Calculating participation rate:', {
+    allTrainings: allTrainings.value?.length,
+    playerTrainings: playerTrainings.value?.length
+  });
+  
   if (!allTrainings.value?.length) return 0;
-  const participatedCount = playerTrainings.value.length;
+  const participatedCount = playerTrainings.value?.length || 0;
   return Math.round((participatedCount / allTrainings.value.length) * 100);
 });
 
@@ -411,26 +417,41 @@ const processTrainingData = (training) => {
 // API-Funktionen
 const fetchOpponentDetails = async (name) => {
   try {
-    // Hier müssen wir erst die documentId des Opponents finden
+    console.log('Fetching opponent details for:', name);
+    
+    // Angepasste URL mit besserer Filterung
     const searchResponse = await api.get(
-        `/opponents?filters[Name][$eq]=${encodeURIComponent(name)}&populate[0]=*`
+        `/opponents?populate=*&filters[Name][$eq]=${encodeURIComponent(name)}`
     );
 
-    if (searchResponse.data?.data?.[0]) {
-      const opponent = searchResponse.data.data[0];
-      opponentDetails.value.set(name, opponent.attributes);
+    console.log('Opponent search response:', searchResponse.data);
+
+    if (searchResponse.data && Array.isArray(searchResponse.data)) {
+      const opponent = searchResponse.data[0];
+      if (opponent) {
+        // Direkte Nutzung der Daten ohne .attributes
+        opponentDetails.value.set(name, opponent);
+      }
     }
   } catch (error) {
-    console.error(`Fehler beim Laden der Opponent-Details für ${name}:`, error);
+    console.error(`Fehler beim Laden der Opponent-Details für ${name}:`, {
+      message: error.message,
+      status: error.response?.status,
+      data: error.response?.data
+    });
+    // Setze einen leeren Eintrag, um weitere Versuche zu vermeiden
+    opponentDetails.value.set(name, {});
   }
 };
 
 const fetchAllTrainings = async () => {
   try {
     const response = await api.get('/trainings?populate=*');
+    console.log('All Trainings Response:', response.data);
     
     // Direkte Nutzung der Daten
     allTrainings.value = response.data || [];
+    console.log('Processed allTrainings:', allTrainings.value);
   } catch (error) {
     console.error('Fehler beim Laden aller Trainings:', error);
     allTrainings.value = [];
@@ -516,6 +537,9 @@ const fetchPlayer = async () => {
           )
       );
     }
+
+    console.log('Loaded Playerlog:', player.value.Playerlog);
+    console.log('Loaded Battlebook:', player.value.Battlebook);
 
   } catch (error) {
     console.error('Detaillierter Fehler beim Laden der Spielerdaten:', {
