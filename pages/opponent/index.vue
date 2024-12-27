@@ -2,75 +2,81 @@
   <div class="page-container">
     <Toast position="top-right" />
     <ConfirmDialog />
-    <h1 class="page-title">Gegner</h1>
-    <!-- Neue Button-Container Sektion -->
-    <div class="header-section">
+    
+    <div class="page-header">
+      <h1 class="page-title">Gegner</h1>
       <Button
-          icon="pi pi-plus"
-          label="Neuer Gegner"
-          class="p-button-primary"
-          @click="navigateToCreate"
+        icon="pi pi-plus"
+        label="Neuer Gegner"
+        class="p-button-primary"
+        @click="navigateToCreate"
       />
     </div>
-    <!-- Suchbereich -->
+
     <div class="search-container">
-      <span class="p-input-icon-left search-field">
+      <span class="p-input-icon-left w-full">
         <i class="pi pi-search" />
         <InputText
-            v-model="searchQuery"
-            placeholder="Nach Name suchen..."
-            class="w-full"
+          v-model="searchQuery"
+          placeholder="Nach Name suchen..."
+          class="w-full"
         />
       </span>
     </div>
 
-    <div class="player-grid">
+    <div class="grid grid-cols-1 grid-cols-2 grid-cols-3">
       <Card v-for="opponent in filteredOpponents"
             :key="opponent.documentId"
-            class="player-card">
+            class="card-container">
         <template #header>
-          <div class="player-image-container">
+          <div class="image-container">
             <img
-                :src="getPlayerImage(opponent)"
-                :alt="opponent.Name"
-                class="player-image"
+              :src="getPlayerImage(opponent)"
+              :alt="opponent.Name"
             />
           </div>
         </template>
 
         <template #title>
-          <div class="player-name">
+          <div class="text-lg font-semibold">
             {{ opponent.Name || 'Name nicht verfügbar' }}
           </div>
         </template>
 
         <template #content>
-          <div class="player-details">
-            <span>Spielhand: {{ opponent.Playhand}}</span>
-            <span>Playstyle: {{ opponent.Playstyle}}</span>
-            <span>Aktualisiert am:<br>{{ opponent.updatedAt}}</span>
+          <div class="flex flex-col gap-md">
+            <span class="flex items-center gap-sm">
+              <i class="pi pi-user"></i>
+              Spielhand: {{ opponent.Playhand }}
+            </span>
+            <span class="flex items-center gap-sm">
+              <i class="pi pi-star"></i>
+              Playstyle: {{ opponent.Playstyle }}
+            </span>
+            <span class="flex items-center gap-sm text-sm text-secondary">
+              <i class="pi pi-calendar"></i>
+              Aktualisiert am: {{ opponent.updatedAt }}
+            </span>
           </div>
         </template>
 
         <template #footer>
           <div class="card-footer">
             <Button
-                icon="pi pi-pencil"
-                severity="secondary"
-                @click="navigateToEdit(opponent.documentId)"
-                class="mr-2"
+              icon="pi pi-pencil"
+              class="p-button-secondary p-button-sm"
+              @click="navigateToEdit(opponent.documentId)"
             />
             <Button
-                icon="pi pi-trash"
-                severity="danger"
-                @click="confirmDelete(opponent)"
-                class="mr-2"
+              icon="pi pi-trash"
+              class="p-button-danger p-button-sm"
+              @click="confirmDelete(opponent)"
             />
             <Button
-                icon="pi pi-arrow-right"
-                label="Details"
-                class="p-button-primary"
-                @click="navigateToPlayer(opponent.documentId)"
+              icon="pi pi-arrow-right"
+              label="Details"
+              class="p-button-primary p-button-sm"
+              @click="navigateToPlayer(opponent.documentId)"
             />
           </div>
         </template>
@@ -190,217 +196,6 @@ onMounted(() => {
 })
 </script>
 
-<style scoped>
-.page-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 2rem 1.5rem;
-  color: var(--surface-0);
-}
-
-.header-section {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
-  gap: 2rem;
-}
-
-.page-title {
-  color: var(--primary-color);
-  font-size: 2.25rem;
-  font-weight: 700;
-  margin: 0;
-}
-
-.search-container {
-  width: 100%;
-  max-width: 400px;
-  margin: 2rem 0;
-}
-
-.search-field {
-  width: 100%;
-  display: block;
-}
-
-.player-grid {
-  display: grid;
-  grid-template-columns: repeat(1, 1fr);
-  gap: 2rem;
-}
-
-@media (min-width: 640px) {
-  .player-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (min-width: 1024px) {
-  .player-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-.player-card {
-  height: auto;
-  background: var(--surface-800);
-  border: 1px solid var(--surface-700);
-  border-radius: 8px;
-  transition: transform 0.2s, box-shadow 0.2s;
-  margin-bottom: 1rem;
-}
-
-.player-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-}
-
-.player-image-container {
-  height: 12rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface-900);
-  border-radius: 8px 8px 0 0;
-  padding: 1.5rem;
-  overflow: hidden;
-}
-
-.player-image {
-  width: 8rem;
-  height: 8rem;
-  object-fit: cover;
-  border-radius: 50%;
-  border: 3px solid var(--primary-400);
-}
-
-.player-name {
-  color: var(--surface-0);
-  font-size: 1.25rem;
-  font-weight: 600;
-  margin: 1rem 0;
-}
-
-.player-details {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  color: var(--surface-200);
-  margin-bottom: 1rem;
-}
-
-.card-footer {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 1rem;
-  border-top: 1px solid var(--surface-700);
-  margin-top: auto;
-}
-
-:deep(.search-input) {
-  width: 100%;
-  background: var(--surface-800);
-  border: 2px solid var(--surface-700);
-  border-radius: 8px;
-  color: var(--surface-0);
-  padding: 0.75rem 1rem 0.75rem 3rem;
-  font-size: 1rem;
-  transition: all 0.3s ease;
-}
-
-:deep(.search-input:hover) {
-  border-color: var(--primary-400);
-}
-
-:deep(.search-input:focus) {
-  outline: none;
-  border-color: var(--primary-400);
-  box-shadow: 0 0 0 2px rgba(var(--primary-400-rgb), 0.2);
-}
-
-:deep(.p-input-icon-left > i) {
-  left: 1rem;
-  color: var(--surface-300);
-  font-size: 1.2rem;
-}
-
-:deep(.p-input-icon-left > .search-input:focus ~ i) {
-  color: var(--primary-400);
-}
-
-/* PrimeVue Card Overrides */
-:deep(.p-card) {
-  background: var(--surface-800);
-  color: var(--surface-200);
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden;
-}
-
-:deep(.p-card-body) {
-  padding: 1.25rem !important;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-
-:deep(.p-card-content) {
-  padding: 0 !important;
-  margin: 0 !important;
-  flex: 1;
-}
-
-:deep(.p-card-header) {
-  padding: 0;
-  background: var(--surface-900);
-}
-
-:deep(.p-card-title) {
-  color: var(--surface-0) !important;
-}
-
-:deep(.p-button.p-button-primary) {
-  background: var(--primary-600);
-  border-color: var(--primary-700);
-  color: var(--surface-0);
-  margin: 0;
-}
-
-:deep(.p-button.p-button-primary:hover) {
-  background: var(--primary-500);
-  border-color: var(--primary-600);
-}
-
-@media (max-width: 768px) {
-  .header-section {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1rem;
-  }
-
-  .search-container {
-    flex: 1;
-  }
-}
-
-@media (max-width: 640px) {
-  .page-container {
-    padding: 1.5rem 1rem;
-  }
-
-  .player-image-container {
-    height: 10rem;
-  }
-
-  .player-image {
-    width: 7rem;
-    height: 7rem;
-  }
-
-  .player-grid {
-    gap: 1.5rem;
-  }
-}
+<style>
+/* Keine individuellen Styles mehr nötig, da alles über globale Klassen gesteuert wird */
 </style>

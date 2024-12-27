@@ -4,7 +4,9 @@ export default defineNuxtConfig({
     'primevue/resources/themes/lara-dark-blue/theme.css',
     'primevue/resources/primevue.css',
     'primeicons/primeicons.css',
-    '@/assets/styles/primevue-dark.css'
+    '@/assets/styles/theme.css',
+    '@/assets/styles/primevue.css',
+    '@/assets/styles/layout.css'
   ],
   plugins: [
     '~/plugins/primevue.ts'

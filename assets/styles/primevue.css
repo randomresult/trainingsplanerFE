@@ -1,0 +1,105 @@
+/* PrimeVue Komponenten Überschreibungen */
+
+/* Card Styles */
+.p-card {
+  background: var(--surface-card) !important;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  height: 100%;
+}
+
+.p-card-content {
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.p-card-body {
+  padding: var(--spacing-md);
+  background: transparent;
+}
+
+.p-card-header {
+  padding: 0;
+  background: transparent;
+}
+
+/* Button Styles */
+.p-button {
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-size: 0.875rem;
+  height: auto;
+  min-height: 2.5rem;
+  transition: transform var(--transition-quick);
+}
+
+.p-button:hover {
+  transform: scale(1.05);
+}
+
+.p-button.p-button-sm {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  font-size: 0.875rem;
+  min-height: 2rem;
+}
+
+.p-button .p-button-icon {
+  font-size: 0.875rem;
+}
+
+.p-button.p-button-rounded {
+  width: 3rem;
+  height: 3rem;
+}
+
+.p-button.p-button-rounded .p-button-icon {
+  font-size: 1rem;
+}
+
+/* Paginator Styles */
+.p-paginator {
+  background: transparent !important;
+  border: none;
+}
+
+.p-paginator .p-paginator-pages .p-paginator-page {
+  color: var(--text-color);
+}
+
+.p-paginator .p-paginator-current {
+  color: var(--text-color);
+}
+
+/* Dropdown Styles */
+.p-dropdown-panel {
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+}
+
+.p-dropdown-item {
+  color: var(--text-color);
+}
+
+/* Toast Styles */
+.p-toast {
+  opacity: 0.9;
+}
+
+.p-toast-message {
+  border-radius: var(--border-radius);
+}
+
+/* Dialog Styles */
+.p-dialog {
+  background: var(--surface-card);
+  border-radius: var(--border-radius);
+}
+
+.p-dialog-header {
+  background: transparent;
+  color: var(--text-color);
+}
+
+.p-dialog-content {
+  background: transparent;
+  color: var(--text-color);
+} 
