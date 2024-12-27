@@ -120,7 +120,7 @@ const categories = computed(() => {
   if (!categoriesData.value?.data) return []
   return categoriesData.value.data.map(cat => ({
     id: cat.id,
-    Name: cat.Name
+    Name: cat.attributes?.Name || cat.attributes?.title
   }))
 })
 
@@ -128,7 +128,7 @@ const focusAreas = computed(() => {
   if (!focusAreasData.value?.data) return []
   return focusAreasData.value.data.map(focus => ({
     id: focus.id,
-    Name: focus.Name
+    Name: focus.attributes?.Name || focus.attributes?.title
   }))
 })
 
@@ -136,7 +136,7 @@ const playerLevels = computed(() => {
   if (!playerLevelsData.value?.data) return []
   return playerLevelsData.value.data.map(level => ({
     id: level.id,
-    Name: level.Name
+    Name: level.attributes?.Name || level.attributes?.title
   }))
 })
 
@@ -144,12 +144,17 @@ const playerLevels = computed(() => {
 watch(
     [selectedCategories, selectedFocusAreas, selectedPlayerLevels],
     ([categories, focusAreas, levels]) => {
+      console.log('Filter Selection Changed:', {
+        categories: selectedCategories.value,
+        focusAreas: selectedFocusAreas.value,
+        levels: selectedPlayerLevels.value
+      })
       emit('filter-change', {
-        categories,
-        focusAreas,
-        levels
+        categories: selectedCategories.value,
+        focusAreas: selectedFocusAreas.value,
+        levels: selectedPlayerLevels.value
       })
     },
-    { deep: true }
+    { deep: true, immediate: true }
 )
 </script>

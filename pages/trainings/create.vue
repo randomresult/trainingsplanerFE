@@ -153,7 +153,7 @@
       :header="descriptionDialog.exercise?.Name"
       modal
       class="description-dialog">
-      <div class="dialog-content" v-html="descriptionDialog.exercise?.Description || 'Keine Beschreibung verf��gbar'"></div>
+      <div class="dialog-content" v-html="descriptionDialog.exercise?.Description || 'Keine Beschreibung verfügbar'"></div>
     </Dialog>
   </div>
 </template>
@@ -171,6 +171,7 @@ import Calendar from 'primevue/calendar'
 import Dialog from 'primevue/dialog'
 import { useAuthStore } from '~/stores/auth'
 import Tooltip from 'primevue/tooltip'
+import { api } from '~/services/api'
 
 const vtooltip = Tooltip
 
@@ -201,6 +202,11 @@ const activeFilters = ref({
 })
 
 const exercisesData = ref(null)
+const trainingDetails = ref({
+  name: '',
+  date: new Date(),
+  description: ''
+})
 
 // Lade verfügbare Übungen
 const loadExercises = async () => {
@@ -227,16 +233,17 @@ const filteredExercises = computed(() => {
       Name: exercise.Name,
       Minutes: exercise.Minutes,
       Description: exercise.Description,
-      categories: exercise.categories?.map(cat => ({
+      categories: exercise.categories?.data?.map(cat => ({
         id: cat.id,
         Name: cat.Name
       })) || [],
-      focusareas: exercise.focusareas?.map(focus => ({
+      focusareas: exercise.focusareas?.data?.map(focus => ({
         id: focus.id,
         Name: focus.Name
       })) || []
     }))
 
+  // Nur filtern wenn aktive Filter vorhanden sind
   const hasActiveFilters =
       activeFilters.value.categories.length > 0 ||
       activeFilters.value.focusAreas.length > 0 ||
@@ -244,25 +251,28 @@ const filteredExercises = computed(() => {
 
   if (hasActiveFilters) {
     filtered = filtered.filter(exercise => {
-      if (activeFilters.value.categories.length && exercise.categories?.length) {
-        const match = exercise.categories.some(cat =>
+      // Wenn Kategorien ausgewählt sind
+      if (activeFilters.value.categories.length) {
+        const hasMatchingCategory = exercise.categories.some(cat =>
             activeFilters.value.categories.includes(cat.id))
-        if (match) return true
+        if (hasMatchingCategory) return true
       }
 
-      if (activeFilters.value.focusAreas.length && exercise.focusareas?.length) {
-        const match = exercise.focusareas.some(focus =>
+      // Wenn Fokusbereiche ausgewählt sind
+      if (activeFilters.value.focusAreas.length) {
+        const hasMatchingFocus = exercise.focusareas.some(focus =>
             activeFilters.value.focusAreas.includes(focus.id))
-        if (match) return true
+        if (hasMatchingFocus) return true
       }
 
-      if (activeFilters.value.levels.length && exercise.playerlevels?.length) {
-        const match = exercise.playerlevels.some(level =>
+      // Wenn Level ausgewählt sind
+      if (activeFilters.value.levels.length) {
+        const hasMatchingLevel = exercise.playerlevels?.some(level =>
             activeFilters.value.levels.includes(level.id))
-        if (match) return true
+        if (hasMatchingLevel) return true
       }
 
-      return false
+      return !hasActiveFilters // Wenn keine Filter aktiv sind, zeige alle Übungen
     })
   }
 
@@ -289,11 +299,8 @@ const canSave = computed(() => {
 
 // Event Handler
 const handleFilterChange = (filters) => {
-  activeFilters.value = {
-    categories: filters.categories.map(id => Number(id)) || [],
-    focusAreas: filters.focusAreas.map(id => Number(id)) || [],
-    levels: filters.levels.map(id => Number(id)) || []
-  }
+  console.log('Filter changed:', filters)
+  activeFilters.value = filters
 }
 
 const selectExercise = (exercise) => {
