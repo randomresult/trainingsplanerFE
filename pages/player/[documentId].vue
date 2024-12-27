@@ -309,6 +309,7 @@ import Card from 'primevue/card';
 import Tag from 'primevue/tag';
 import Button from 'primevue/button';
 import ProgressSpinner from 'primevue/progressspinner';
+import { api } from '~/services/api'
 
 // Route und Basis-Refs
 const route = useRoute();
@@ -347,6 +348,13 @@ const battlebookEntries = computed(() => {
     ...entry,
     opponentDetails: opponentDetails.value.get(entry.Name)
   }));
+});
+
+// Teilnahmequote berechnen
+const participationRate = computed(() => {
+  if (!allTrainings.value?.length) return 0;
+  const participatedCount = playerTrainings.value.length;
+  return Math.round((participatedCount / allTrainings.value.length) * 100);
 });
 
 // Hilfsfunktionen
@@ -404,23 +412,13 @@ const processTrainingData = (training) => {
 const fetchOpponentDetails = async (name) => {
   try {
     // Hier müssen wir erst die documentId des Opponents finden
-    const searchResponse = await fetch(
-        `https://trainingsplaner-strapi.onrender.com/api/opponents?filters[Name][$eq]=${encodeURIComponent(name)}`
+    const searchResponse = await api.get(
+        `/opponents?filters[Name][$eq]=${encodeURIComponent(name)}&populate[0]=*`
     );
 
-    if (!searchResponse.ok) throw new Error('Opponent nicht gefunden');
-
-    const searchResult = await searchResponse.json();
-    if (searchResult.data?.[0]) {
-      const opponentId = searchResult.data[0].documentId;
-      const response = await fetch(
-          `https://trainingsplaner-strapi.onrender.com/api/opponents/${opponentId}?populate=*`
-      );
-
-      if (response.ok) {
-        const result = await response.json();
-        opponentDetails.value.set(name, result.data);
-      }
+    if (searchResponse.data?.data?.[0]) {
+      const opponent = searchResponse.data.data[0];
+      opponentDetails.value.set(name, opponent.attributes);
     }
   } catch (error) {
     console.error(`Fehler beim Laden der Opponent-Details für ${name}:`, error);
@@ -429,15 +427,10 @@ const fetchOpponentDetails = async (name) => {
 
 const fetchAllTrainings = async () => {
   try {
-    const response = await fetch(
-        `https://trainingsplaner-strapi.onrender.com/api/trainings?populate=*`
-    );
-    if (!response.ok) throw new Error('Fehler beim Laden der Trainings');
-    const result = await response.json();
-    allTrainings.value = result.data.map(t => ({
-      id: t.id,
-      ...t.attributes
-    }));
+    const response = await api.get('/trainings?populate=*');
+    
+    // Direkte Nutzung der Daten
+    allTrainings.value = response.data || [];
   } catch (error) {
     console.error('Fehler beim Laden aller Trainings:', error);
     allTrainings.value = [];
@@ -448,39 +441,88 @@ const fetchPlayer = async () => {
   isLoading.value = true;
   try {
     const documentId = route.params.documentId;
+    console.log('Suche Spieler mit documentId:', documentId);
+
+    const populateQuery = [
+      'playerlevel',
+      'teams',
+      'traininggroups',
+      'Material',
+      'Playerlog',
+      'Battlebook',
+      'trainings',
+      'trainings.exercises',
+      'Playerlog.workedonfocusareas',
+      'Playerlog.needfocusareas'
+    ].map((field, index) => `populate[${index}]=${field}`).join('&');
+
+    const apiUrl = `/players?filters[documentId][$eq]=${documentId}&${populateQuery}`;
+    console.log('API URL:', apiUrl);
+
+    const response = await api.get(apiUrl);
+    console.log('API Response:', response.data);
+
+    // Angepasste Prüfung der Response
+    if (!response.data) {
+        throw new Error('Keine Daten in der API-Antwort');
+    }
+
+    // Prüfen ob response.data ein Array ist
+    if (!Array.isArray(response.data)) {
+        throw new Error('Ungültiges Datenformat: Array erwartet');
+    }
+
+    if (response.data.length === 0) {
+        throw new Error(`Kein Spieler mit documentId ${documentId} gefunden`);
+    }
+
+    // Nehmen wir den ersten Spieler aus dem Array
+    const playerData = response.data[0];
+    console.log('Player Data:', playerData);
+
+    // Setze die Spielerdaten - Angepasst an die neue Struktur
+    player.value = {
+      id: playerData.id,
+      documentId: playerData.documentId,
+      firstname: playerData.firstname,
+      Name: playerData.Name,
+      QTTR: playerData.QTTR,
+      dateofbirth: playerData.dateofbirth,
+      playerlevel: playerData.playerlevel,
+      teams: playerData.teams || [],
+      traininggroups: playerData.traininggroups || [],
+      Material: playerData.Material || [],
+      Playerlog: playerData.Playerlog || [],
+      Battlebook: playerData.Battlebook || []
+    };
 
     // Lade alle Trainings für die Matrix
     await fetchAllTrainings();
 
-    const response = await fetch(
-        `https://trainingsplaner-strapi.onrender.com/api/players/${documentId}?populate[0]=trainings&populate[1]=trainings.exercises&populate[2]=playerlevel&populate[3]=teams&populate[4]=traininggroups&populate[5]=Material&populate[6]=Playerlog&populate[7]=Battlebook&populate[8]=Playerlog.workedonfocusareas&populate[9]=Playerlog.needfocusareas`
-    );
-
-    if (!response.ok) throw new Error('Spieler nicht gefunden');
-
-    const result = await response.json();
-    player.value = result.data;
+    // Verarbeite Trainings - Angepasst an die neue Struktur
+    if (playerData.trainings?.length) {
+      playerTrainings.value = playerData.trainings
+        .map(training => processTrainingData(training))
+        .filter(Boolean);
+    } else {
+      playerTrainings.value = [];
+    }
 
     // Lade Opponent Details für Battlebook Einträge
-    if (player.value?.Battlebook) {
+    if (playerData.Battlebook?.length) {
       await Promise.all(
-          player.value.Battlebook.map(entry =>
+          playerData.Battlebook.map(entry =>
               fetchOpponentDetails(entry.Name)
           )
       );
     }
 
-    // Verarbeite Trainings
-    if (result.data?.trainings?.length) {
-      playerTrainings.value = result.data.trainings
-          .map(training => processTrainingData(training))
-          .filter(Boolean);
-    } else {
-      playerTrainings.value = [];
-    }
-
   } catch (error) {
-    console.error('Fehler beim Laden der Spielerdaten:', error);
+    console.error('Detaillierter Fehler beim Laden der Spielerdaten:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status
+    });
     player.value = null;
     playerTrainings.value = [];
   } finally {
