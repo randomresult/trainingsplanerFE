@@ -211,7 +211,13 @@ const trainingDetails = ref({
 // Lade verfügbare Übungen
 const loadExercises = async () => {
   try {
-    const response = await api.get('/exercises?populate[0]=categories&populate[1]=focusareas&populate[2]=playerlevels')
+    const response = await api.get('/exercises', {
+      params: {
+        'populate[0]': 'categories',
+        'populate[1]': 'focusareas',
+        'populate[2]': 'playerlevels'
+      }
+    })
     console.log('Raw Exercises Response:', JSON.stringify(response, null, 2))
     exercisesData.value = response
   } catch (error) {
@@ -227,55 +233,62 @@ const filteredExercises = computed(() => {
   if (!exercisesData.value?.data) return []
 
   let filtered = exercisesData.value.data
-    .filter(exercise => !exercise.deleted)
-    .map(exercise => ({
-      id: exercise.id,
-      Name: exercise.Name,
-      Minutes: exercise.Minutes,
-      Description: exercise.Description,
-      categories: exercise.categories?.data?.map(cat => ({
-        id: cat.id,
-        Name: cat.Name
-      })) || [],
-      focusareas: exercise.focusareas?.data?.map(focus => ({
-        id: focus.id,
-        Name: focus.Name
-      })) || []
-    }))
+    .filter(exercise => exercise.deleted === null)
+    .map(exercise => {
+      console.log('Processing exercise:', exercise.Name, {
+        categories: exercise.categories,
+        focusareas: exercise.focusareas
+      })
+      return {
+        id: exercise.id,
+        documentId: exercise.documentId,
+        Name: exercise.Name,
+        Minutes: exercise.Minutes,
+        Description: exercise.Description,
+        categories: exercise.categories || [],
+        focusareas: exercise.focusareas || []
+      }
+    })
 
-  // Nur filtern wenn aktive Filter vorhanden sind
   const hasActiveFilters =
-      activeFilters.value.categories.length > 0 ||
-      activeFilters.value.focusAreas.length > 0 ||
-      activeFilters.value.levels.length > 0
+    activeFilters.value.categories.length > 0 ||
+    activeFilters.value.focusAreas.length > 0 ||
+    activeFilters.value.levels.length > 0
+
+  console.log('Active Filters:', {
+    hasActiveFilters,
+    filters: activeFilters.value,
+    exerciseCount: filtered.length
+  })
 
   if (hasActiveFilters) {
     filtered = filtered.filter(exercise => {
-      // Wenn Kategorien ausgewählt sind
-      if (activeFilters.value.categories.length) {
-        const hasMatchingCategory = exercise.categories.some(cat =>
-            activeFilters.value.categories.includes(cat.id))
-        if (hasMatchingCategory) return true
-      }
+      const categoryIds = exercise.categories?.map(cat => cat.id) || []
+      const focusAreaIds = exercise.focusareas?.map(focus => focus.id) || []
 
-      // Wenn Fokusbereiche ausgewählt sind
-      if (activeFilters.value.focusAreas.length) {
-        const hasMatchingFocus = exercise.focusareas.some(focus =>
-            activeFilters.value.focusAreas.includes(focus.id))
-        if (hasMatchingFocus) return true
-      }
+      console.log('Filter check for:', exercise.Name, {
+        categoryIds,
+        focusAreaIds,
+        activeCategories: activeFilters.value.categories,
+        activeFocusAreas: activeFilters.value.focusAreas
+      })
 
-      // Wenn Level ausgewählt sind
-      if (activeFilters.value.levels.length) {
-        const hasMatchingLevel = exercise.playerlevels?.some(level =>
-            activeFilters.value.levels.includes(level.id))
-        if (hasMatchingLevel) return true
-      }
+      // Wenn keine Filter einer Kategorie ausgewählt sind, gilt diese als erfüllt
+      const matchesCategories = activeFilters.value.categories.length === 0 ||
+        activeFilters.value.categories.some(id => categoryIds.includes(id))
 
-      return !hasActiveFilters // Wenn keine Filter aktiv sind, zeige alle Übungen
+      const matchesFocusAreas = activeFilters.value.focusAreas.length === 0 ||
+        activeFilters.value.focusAreas.some(id => focusAreaIds.includes(id))
+
+      // Eine Übung wird angezeigt, wenn sie mindestens einen der aktiven Filter erfüllt
+      return matchesCategories || matchesFocusAreas
     })
   }
 
+  console.log('Filtered results:', {
+    totalExercises: filtered.length,
+    exercises: filtered.map(e => e.Name)
+  })
   return filtered
 })
 
@@ -299,8 +312,13 @@ const canSave = computed(() => {
 
 // Event Handler
 const handleFilterChange = (filters) => {
-  console.log('Filter changed:', filters)
-  activeFilters.value = filters
+  console.log('Received filter change:', filters)
+  activeFilters.value = {
+    categories: Array.isArray(filters.categories) ? filters.categories : [],
+    focusAreas: Array.isArray(filters.focusAreas) ? filters.focusAreas : [],
+    levels: Array.isArray(filters.levels) ? filters.levels : []
+  }
+  console.log('Updated active filters:', activeFilters.value)
 }
 
 const selectExercise = (exercise) => {
@@ -356,8 +374,6 @@ const showDescription = (exercise) => {
 </script>
 
 <style scoped>
-
-
 .wizard-container {
   max-width: 1200px;
   margin: 0 auto;
@@ -918,15 +934,12 @@ const showDescription = (exercise) => {
 }
 
 :deep(.p-checkbox-label) {
-  color: var(--surface-0);
+  color: var(--surface-0) !important;
 }
 
 /* MultiSelect Anpassungen falls verwendet */
 :deep(.p-multiselect-label),
-:deep(.p-multiselect-trigger) {
-  color: var(--surface-0);
-}
-
+:deep(.p-multiselect-trigger),
 :deep(.p-multiselect-item) {
   color: var(--surface-0);
 }

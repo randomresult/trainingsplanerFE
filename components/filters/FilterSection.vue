@@ -11,8 +11,11 @@
               v-model="selectedCategories"
               :value="category.id"
               :binary="false"
+              @change="() => handleCategoryChange(category)"
           />
-          <label class="filter-label">{{ category.Name }}</label>
+          <label class="filter-label" @click="() => handleCategoryChange(category)">
+            {{ category.Name }}
+          </label>
         </div>
       </div>
     </div>
@@ -28,8 +31,11 @@
               v-model="selectedFocusAreas"
               :value="focus.id"
               :binary="false"
+              @change="() => handleFocusChange(focus)"
           />
-          <label class="filter-label">{{ focus.Name }}</label>
+          <label class="filter-label" @click="() => handleFocusChange(focus)">
+            {{ focus.Name }}
+          </label>
         </div>
       </div>
     </div>
@@ -45,8 +51,11 @@
               v-model="selectedPlayerLevels"
               :value="level.id"
               :binary="false"
+              @change="() => handleLevelChange(level)"
           />
-          <label class="filter-label">{{ level.Name }}</label>
+          <label class="filter-label" @click="() => handleLevelChange(level)">
+            {{ level.Name }}
+          </label>
         </div>
       </div>
     </div>
@@ -76,7 +85,7 @@ const props = defineProps({
   }
 })
 
-// Emits für Änderungen
+// Emits für ��nderungen
 const emit = defineEmits(['filter-change'])
 
 // Auth Store
@@ -120,7 +129,7 @@ const categories = computed(() => {
   if (!categoriesData.value?.data) return []
   return categoriesData.value.data.map(cat => ({
     id: cat.id,
-    Name: cat.attributes?.Name || cat.attributes?.title
+    Name: cat.Name
   }))
 })
 
@@ -128,7 +137,7 @@ const focusAreas = computed(() => {
   if (!focusAreasData.value?.data) return []
   return focusAreasData.value.data.map(focus => ({
     id: focus.id,
-    Name: focus.attributes?.Name || focus.attributes?.title
+    Name: focus.Name
   }))
 })
 
@@ -136,25 +145,60 @@ const playerLevels = computed(() => {
   if (!playerLevelsData.value?.data) return []
   return playerLevelsData.value.data.map(level => ({
     id: level.id,
-    Name: level.attributes?.Name || level.attributes?.title
+    Name: level.Name
   }))
 })
 
-// Watch für Änderungen an den Filtern
+// Event Handler für Filter-Änderungen
+const handleCategoryChange = (category) => {
+  const index = selectedCategories.value.indexOf(category.id)
+  if (index === -1) {
+    selectedCategories.value.push(category.id)
+  } else {
+    selectedCategories.value.splice(index, 1)
+  }
+  emitFilterChange()
+}
+
+const handleFocusChange = (focus) => {
+  const index = selectedFocusAreas.value.indexOf(focus.id)
+  if (index === -1) {
+    selectedFocusAreas.value.push(focus.id)
+  } else {
+    selectedFocusAreas.value.splice(index, 1)
+  }
+  emitFilterChange()
+}
+
+const handleLevelChange = (level) => {
+  const index = selectedPlayerLevels.value.indexOf(level.id)
+  if (index === -1) {
+    selectedPlayerLevels.value.push(level.id)
+  } else {
+    selectedPlayerLevels.value.splice(index, 1)
+  }
+  emitFilterChange()
+}
+
+const emitFilterChange = () => {
+  console.log('Emitting filter change:', {
+    categories: selectedCategories.value,
+    focusAreas: selectedFocusAreas.value,
+    levels: selectedPlayerLevels.value
+  })
+  emit('filter-change', {
+    categories: selectedCategories.value,
+    focusAreas: selectedFocusAreas.value,
+    levels: selectedPlayerLevels.value
+  })
+}
+
+// Watch für initiale Filteränderungen
 watch(
     [selectedCategories, selectedFocusAreas, selectedPlayerLevels],
-    ([categories, focusAreas, levels]) => {
-      console.log('Filter Selection Changed:', {
-        categories: selectedCategories.value,
-        focusAreas: selectedFocusAreas.value,
-        levels: selectedPlayerLevels.value
-      })
-      emit('filter-change', {
-        categories: selectedCategories.value,
-        focusAreas: selectedFocusAreas.value,
-        levels: selectedPlayerLevels.value
-      })
+    () => {
+      emitFilterChange()
     },
-    { deep: true, immediate: true }
+    { deep: true }
 )
 </script>
