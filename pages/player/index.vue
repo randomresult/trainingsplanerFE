@@ -4,9 +4,9 @@
       <h1 class="page-title">Tischtennisspieler</h1>
       <Button
         icon="pi pi-plus"
-        label="Spieler erstellen"
-        class="p-button-success create-button"
+        class="p-button-rounded p-button-primary create-button"
         @click="navigateToCreatePlayer"
+        aria-label="Spieler erstellen"
       />
     </div>
 
@@ -48,13 +48,13 @@
             <Button
               icon="pi pi-plus"
               label="Eintrag Trainertisch"
-              class="p-button-secondary"
+              class="p-button-secondary p-button-sm"
               @click="openTrainerTable(player)"
             />
             <Button
               icon="pi pi-arrow-right"
               label="Details"
-              class="p-button-primary"
+              class="p-button-primary p-button-sm"
               @click="navigateToPlayer(player.documentId)"
             />
           </div>
@@ -179,162 +179,7 @@ onMounted(() => {
 .page-container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 2rem 1.5rem;
-}
-
-.page-title {
-  color: var(--primary-color);
-  font-size: 2.25rem;
-  font-weight: 700;
-  margin-bottom: 2rem;
-}
-
-.player-grid {
-  display: grid;
-  grid-template-columns: repeat(1, 1fr);
-  gap: 2rem; /* Erhöhter Abstand zwischen den Karten */
-}
-
-@media (min-width: 640px) {
-  .player-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (min-width: 1024px) {
-  .player-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-.player-card {
-  height: auto; /* Geändert von 100% zu auto */
-  background: var(--surface-800);
-  border: 1px solid var(--surface-700);
-  border-radius: 8px;
-  transition: transform 0.2s, box-shadow 0.2s;
-  margin-bottom: 1rem; /* Zusätzlicher Abstand nach unten */
-}
-
-.player-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-}
-
-.player-image-container {
-  height: 12rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface-900);
-  border-radius: 8px 8px 0 0;
   padding: 1.5rem;
-  overflow: hidden; /* Verhindert Überläufe */
-}
-
-.player-image {
-  width: 8rem;
-  height: 8rem;
-  object-fit: cover;
-  border-radius: 50%;
-  border: 3px solid var(--primary-400);
-}
-
-.player-name {
-  color: var(--surface-0);
-  font-size: 1.25rem;
-  font-weight: 600;
-  margin: 1rem 0; /* Konsistenter vertikaler Abstand */
-}
-
-.player-details {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  color: var(--surface-200);
-  margin-bottom: 1rem; /* Konsistenter Abstand zum Footer */
-}
-
-.detail-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.detail-item i {
-  color: var(--primary-400);
-}
-
-.card-footer {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 1rem;
-  border-top: 1px solid var(--surface-700);
-  margin-top: auto; /* Schiebt den Footer nach unten */
-}
-
-/* PrimeVue Card Overrides */
-:deep(.p-card) {
-  background: var(--surface-800);
-  color: var(--surface-200);
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden; /* Verhindert Überläufe */
-}
-
-:deep(.p-card-body) {
-  padding: 1.25rem !important;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-
-:deep(.p-card-content) {
-  padding: 0 !important;
-  margin: 0 !important;
-  flex: 1;
-}
-
-:deep(.p-card-header) {
-  padding: 0;
-  background: var(--surface-900);
-}
-
-:deep(.p-card-title) {
-  color: var(--surface-0) !important;
-}
-
-:deep(.p-button.p-button-primary) {
-  background: var(--primary-600);
-  border-color: var(--primary-700);
-  color: var(--surface-0);
-  margin: 0; /* Entfernt unerwünschte Margins */
-}
-
-:deep(.p-button.p-button-primary:hover) {
-  background: var(--primary-500);
-  border-color: var(--primary-600);
-}
-
-/* Responsive padding adjustments */
-@media (max-width: 640px) {
-  .page-container {
-    padding: 1.5rem 1rem;
-  }
-
-  .player-image-container {
-    height: 10rem;
-  }
-
-  .player-image {
-    width: 7rem;
-    height: 7rem;
-  }
-
-  .player-grid {
-    gap: 1.5rem; /* Kleinerer Abstand auf mobilen Geräten */
-  }
 }
 
 .page-header {
@@ -344,15 +189,150 @@ onMounted(() => {
   margin-bottom: 2rem;
 }
 
-.create-button {
+.page-title {
+  color: var(--primary-color);
+  font-size: 1.75rem;
   font-weight: 600;
+  margin: 0;
+}
+
+.create-button {
+  transition: transform 0.2s;
+}
+
+.create-button:hover {
+  transform: scale(1.1);
+}
+
+.player-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
+.player-card {
+  background: rgb(255, 255, 255, 0.1);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.player-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--card-shadow);
+}
+
+.player-image-container {
+  height: 12rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border-radius: var(--border-radius) var(--border-radius) 0 0;
+  padding: 1.5rem;
+}
+
+.player-image {
+  width: 8rem;
+  height: 8rem;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 3px solid var(--primary-color);
+}
+
+.player-name {
+  color: var(--text-color);
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 1rem 0;
+}
+
+.player-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  color: var(--text-color-secondary);
+  margin-bottom: 1rem;
+}
+
+.detail-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.detail-item i {
+  color: var(--primary-color);
+}
+
+.card-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem 0 0 0;
+  margin-top: auto;
+}
+
+:deep(.p-button.p-button-sm) {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  width: auto;
+  justify-content: center;
+}
+
+:deep(.p-card-content) {
+  padding: 0;
+  margin: 0;
+  margin-bottom: 1rem;
+}
+
+:deep(.p-card) {
+  background: transparent;
+  color: var(--text-color);
+  height: 100%;
+}
+
+:deep(.p-card-body) {
+  padding: 1.25rem;
+  background: transparent;
+}
+
+:deep(.p-card-header) {
+  padding: 0;
+  background: transparent;
+}
+
+:deep(.p-button) {
+  padding: 0.4rem;
+  font-size: 0.875rem;
+  height: auto;
+  min-height: 2rem;
+}
+
+:deep(.p-button.p-button-sm) {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  height: auto;
+}
+
+:deep(.p-button .p-button-icon) {
+  font-size: 0.875rem;
+}
+
+:deep(.p-button.p-button-rounded) {
+  width: 3rem;
+  height: 3rem;
+}
+
+:deep(.p-button.p-button-rounded .p-button-icon) {
+  font-size: 1rem;
 }
 
 .paginator {
   margin-top: 2rem;
-  background: var(--surface-800);
-  border: 1px solid var(--surface-700);
-  border-radius: 8px;
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
   padding: 0.5rem;
 }
 
@@ -361,19 +341,38 @@ onMounted(() => {
 }
 
 :deep(.p-paginator .p-paginator-pages .p-paginator-page) {
-  color: var(--surface-0);
+  color: var(--text-color);
 }
 
 :deep(.p-paginator .p-paginator-current) {
-  color: var(--surface-0);
+  color: var(--text-color);
 }
 
 :deep(.p-dropdown-panel) {
-  background: var(--surface-800);
-  border: 1px solid var(--surface-700);
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
 }
 
 :deep(.p-dropdown-item) {
-  color: var(--surface-0);
+  color: var(--text-color);
+}
+
+@media (max-width: 640px) {
+  .page-container {
+    padding: 1rem;
+  }
+
+  .player-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card-footer {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  :deep(.p-button) {
+    flex: 1;
+  }
 }
 </style>
