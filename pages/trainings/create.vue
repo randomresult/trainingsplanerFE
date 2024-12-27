@@ -22,7 +22,7 @@
                   <span class="card-title">{{ exercise.Name }}</span>
                   <i class="pi pi-info-circle info-icon" 
                      @click.stop="showDescription(exercise)"
-                     v-tooltip.top="'Beschreibung anzeigen'">
+                     v-tooltip="'Beschreibung anzeigen'">
                   </i>
                 </div>
                 <span v-if="exercise.Minutes" class="time-badge">
@@ -153,7 +153,7 @@
       :header="descriptionDialog.exercise?.Name"
       modal
       class="description-dialog">
-      <div class="dialog-content" v-html="descriptionDialog.exercise?.Description || 'Keine Beschreibung verfügbar'"></div>
+      <div class="dialog-content" v-html="descriptionDialog.exercise?.Description || 'Keine Beschreibung verf��gbar'"></div>
     </Dialog>
   </div>
 </template>
@@ -169,6 +169,10 @@ import FilterSection from '~/components/filters/FilterSection.vue'
 import InputText from 'primevue/inputtext'
 import Calendar from 'primevue/calendar'
 import Dialog from 'primevue/dialog'
+import { useAuthStore } from '~/stores/auth'
+import Tooltip from 'primevue/tooltip'
+
+const vtooltip = Tooltip
 
 // Wizard Steps
 const steps = [
@@ -176,6 +180,17 @@ const steps = [
   { label: 'Details' }
 ]
 const currentStep = ref(0)
+const authStore = useAuthStore()
+
+// Überprüfe Auth-Status
+const checkAuth = () => {
+  console.log('Training Create - Auth Store Status:', {
+    isAuthenticated: authStore.isAuthenticated,
+    token: authStore.token,
+    user: authStore.user
+  })
+}
+checkAuth()
 
 // Übungen
 const selectedExercises = ref([])
@@ -185,21 +200,42 @@ const activeFilters = ref({
   levels: []
 })
 
-// Lade verfügbare Übungen
-const { data: exercisesData } = await useFetch(
-    'https://trainingsplaner-strapi.onrender.com/api/exercises?populate[categories][populate]=*&populate[focusareas][populate]=*'
-)
-const trainingDetails = ref({
-  name: '',
-  date: new Date(),
-  description: ''
-})
-// Gefilterte Übungen
+const exercisesData = ref(null)
 
+// Lade verfügbare Übungen
+const loadExercises = async () => {
+  try {
+    const response = await api.get('/exercises?populate[0]=categories&populate[1]=focusareas&populate[2]=playerlevels')
+    console.log('Raw Exercises Response:', JSON.stringify(response, null, 2))
+    exercisesData.value = response
+  } catch (error) {
+    console.error('Error loading exercises:', error)
+  }
+}
+
+// Initial laden
+await loadExercises()
+
+// Gefilterte Übungen
 const filteredExercises = computed(() => {
   if (!exercisesData.value?.data) return []
 
-  let filtered = exercisesData.value.data.filter(exercise => !exercise.deleted)
+  let filtered = exercisesData.value.data
+    .filter(exercise => !exercise.deleted)
+    .map(exercise => ({
+      id: exercise.id,
+      Name: exercise.Name,
+      Minutes: exercise.Minutes,
+      Description: exercise.Description,
+      categories: exercise.categories?.map(cat => ({
+        id: cat.id,
+        Name: cat.Name
+      })) || [],
+      focusareas: exercise.focusareas?.map(focus => ({
+        id: focus.id,
+        Name: focus.Name
+      })) || []
+    }))
 
   const hasActiveFilters =
       activeFilters.value.categories.length > 0 ||

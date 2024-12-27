@@ -55,8 +55,10 @@
 
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
 import Checkbox from 'primevue/checkbox'
+import { useAuthStore } from '~/stores/auth'
+import { api } from '~/services/api'
 
 // Props für mögliche externe Steuerung der Filter
 const props = defineProps({
@@ -77,20 +79,66 @@ const props = defineProps({
 // Emits für Änderungen
 const emit = defineEmits(['filter-change'])
 
+// Auth Store
+const authStore = useAuthStore()
+
 // Lokale Referenzen für die Auswahl
 const selectedCategories = ref(props.initialCategories)
 const selectedFocusAreas = ref(props.initialFocusAreas)
 const selectedPlayerLevels = ref(props.initialPlayerLevels)
 
 // Daten von API laden
-const { data: categoriesData } = await useFetch('https://trainingsplaner-strapi.onrender.com/api/categories')
-const { data: focusAreasData } = await useFetch('https://trainingsplaner-strapi.onrender.com/api/focusareas')
-const { data: playerLevelsData } = await useFetch('https://trainingsplaner-strapi.onrender.com/api/playerlevels')
+const categoriesData = ref(null)
+const focusAreasData = ref(null)
+const playerLevelsData = ref(null)
+
+const loadData = async () => {
+  try {
+    const [categoriesResponse, focusAreasResponse, playerLevelsResponse] = await Promise.all([
+      api.get('/categories?populate=*'),
+      api.get('/focusareas?populate=*'),
+      api.get('/playerlevels?populate=*')
+    ])
+    
+    console.log('Categories Raw Response:', JSON.stringify(categoriesResponse, null, 2))
+    console.log('Focus Areas Raw Response:', JSON.stringify(focusAreasResponse, null, 2))
+    console.log('Player Levels Raw Response:', JSON.stringify(playerLevelsResponse, null, 2))
+    
+    categoriesData.value = categoriesResponse
+    focusAreasData.value = focusAreasResponse
+    playerLevelsData.value = playerLevelsResponse
+  } catch (error) {
+    console.error('Error loading filter data:', error)
+  }
+}
+
+// Daten initial laden
+await loadData()
 
 // Computed properties für die Daten
-const categories = computed(() => categoriesData.value?.data || [])
-const focusAreas = computed(() => focusAreasData.value?.data || [])
-const playerLevels = computed(() => playerLevelsData.value?.data || [])
+const categories = computed(() => {
+  if (!categoriesData.value?.data) return []
+  return categoriesData.value.data.map(cat => ({
+    id: cat.id,
+    Name: cat.Name
+  }))
+})
+
+const focusAreas = computed(() => {
+  if (!focusAreasData.value?.data) return []
+  return focusAreasData.value.data.map(focus => ({
+    id: focus.id,
+    Name: focus.Name
+  }))
+})
+
+const playerLevels = computed(() => {
+  if (!playerLevelsData.value?.data) return []
+  return playerLevelsData.value.data.map(level => ({
+    id: level.id,
+    Name: level.Name
+  }))
+})
 
 // Watch für Änderungen an den Filtern
 watch(

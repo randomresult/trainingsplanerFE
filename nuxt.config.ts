@@ -17,5 +17,13 @@ export default defineNuxtConfig({
   modules: [
     '@pinia/nuxt',
   ],
+  primevue: {
+    components: {
+      include: ['*']
+    },
+    directives: {
+      include: ['Tooltip']
+    }
+  },
   // Middleware wird in Nuxt 3 automatisch aus dem middleware-Verzeichnis geladen
 })
