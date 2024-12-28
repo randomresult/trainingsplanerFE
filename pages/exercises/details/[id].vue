@@ -162,15 +162,16 @@ import Button from 'primevue/button'
 import ExerciseForm from '~/components/exercises/ExerciseForm.vue'
 import ImageModal from '~/components/common/ImageModal.vue'
 import VideoModal from '~/components/VideoModal.vue'
-
+import { api } from '~/services/api'
 
 const route = useRoute()
 const documentId = route.params.id
 const loading = ref(false)
 
 // Exercise laden mit allen Relationen
-const { data: exerciseData, pending, error } = await useFetch(
-    `https://trainingsplaner-strapi.onrender.com/api/exercises/${documentId}?populate[Steps][populate]=*&populate[categories][populate]=*&populate[focusareas][populate]=*`
+const { data: exerciseData, pending, error } = await useAsyncData(
+  'exercise',
+  () => api.get(`/exercises/${documentId}?populate[Steps][populate]=*&populate[categories][populate]=*&populate[focusareas][populate]=*`)
 )
 
 // Exercise ref

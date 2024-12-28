@@ -253,6 +253,7 @@ import FileUpload from 'primevue/fileupload'
 import Dialog from 'primevue/dialog'
 import Image from 'primevue/image'
 import ImageUpload from '~/components/ImageUpload.client.vue'
+import { api } from '~/services/api'
 
 const route = useRoute()
 const router = useRouter()
@@ -313,54 +314,54 @@ const validateForm = () => {
   return true
 }
 
-  const loadOptions = async () => {
+const loadOptions = async () => {
   try {
-  const [categoriesData, focusAreasData, playerLevelsData] = await Promise.all([
-  $fetch('https://trainingsplaner-strapi.onrender.com/api/categories?populate=*'),
-  $fetch('https://trainingsplaner-strapi.onrender.com/api/focusareas?populate=*'),
-  $fetch('https://trainingsplaner-strapi.onrender.com/api/playerlevels?populate=*')
-  ])
+    const [categoriesData, focusAreasData, playerLevelsData] = await Promise.all([
+      api.get('/categories?populate=*'),
+      api.get('/focusareas?populate=*'),
+      api.get('/playerlevels?populate=*')
+    ])
 
-  console.log('Raw categories:', categoriesData.data)
+    console.log('Raw categories:', categoriesData.data)
 
-  categoriesOptions.value = categoriesData.data.map(category => {
-  const mappedCategory = {
-  id: category.id,
-  Name: category.Name,
-  documentId: category.documentId
-}
-  console.log('Mapped category:', mappedCategory)
-  return mappedCategory
-})
+    categoriesOptions.value = categoriesData.data.map(category => {
+      const mappedCategory = {
+        id: category.id,
+        Name: category.Name,
+        documentId: category.documentId
+      }
+      console.log('Mapped category:', mappedCategory)
+      return mappedCategory
+    })
 
-  focusAreasOptions.value = focusAreasData.data.map(focus => {
-  const mappedFocus = {
-  id: focus.id,
-  Name: focus.Name,
-  documentId: focus.documentId
-}
-  console.log('Mapped focus:', mappedFocus)
-  return mappedFocus
-})
+    focusAreasOptions.value = focusAreasData.data.map(focus => {
+      const mappedFocus = {
+        id: focus.id,
+        Name: focus.Name,
+        documentId: focus.documentId
+      }
+      console.log('Mapped focus:', mappedFocus)
+      return mappedFocus
+    })
 
-  playerLevelsOptions.value = playerLevelsData.data.map(level => {
-  const mappedLevel = {
-  id: level.id,
-  Name: level.Name,
-  documentId: level.documentId
-}
-  console.log('Mapped level:', mappedLevel)
-  return mappedLevel
-})
+    playerLevelsOptions.value = playerLevelsData.data.map(level => {
+      const mappedLevel = {
+        id: level.id,
+        Name: level.Name,
+        documentId: level.documentId
+      }
+      console.log('Mapped level:', mappedLevel)
+      return mappedLevel
+    })
 
-  console.log('Final options:', {
-  categories: categoriesOptions.value,
-  focusAreas: focusAreasOptions.value,
-  playerLevels: playerLevelsOptions.value
-})
-} catch (error) {
-  console.error('Error loading options:', error)
-}
+    console.log('Final options:', {
+      categories: categoriesOptions.value,
+      focusAreas: focusAreasOptions.value,
+      playerLevels: playerLevelsOptions.value
+    })
+  } catch (error) {
+    console.error('Error loading options:', error)
+  }
 }
 
 const loadExercise = async (documentId) => {
@@ -368,19 +369,12 @@ const loadExercise = async (documentId) => {
   try {
     console.log('Loading exercise with documentId:', documentId)
     
-    const response = await fetch(
-      `https://trainingsplaner-strapi.onrender.com/api/exercises/${documentId}?populate[0]=Steps&populate[1]=categories&populate[2]=focusareas&populate[3]=playerlevels&populate[4]=Steps.Image`
+    const response = await api.get(
+      `/exercises/${documentId}?populate[0]=Steps&populate[1]=categories&populate[2]=focusareas&populate[3]=playerlevels&populate[4]=Steps.Image`
     )
     
-    if (!response.ok) {
-      throw new Error('Laden der Übung fehlgeschlagen')
-    }
-
-    const data = await response.json()
-    console.log('Raw API response:', JSON.stringify(data, null, 2))
-    
-    if (data.data) {
-      const exercise = data.data
+    if (response.data) {
+      const exercise = response.data
       
       // Wenn es ein Template ist, setze documentId zurück und ändere den Namen
       if (!isEditMode.value && isTemplateMode.value) {
@@ -572,30 +566,10 @@ const handleSubmit = async () => {
     })))
     console.log('Final payload:', JSON.stringify(payload, null, 2))
 
-    let url = 'https://trainingsplaner-strapi.onrender.com/api/exercises'
-    let method = 'POST'
-
     if (isEditMode.value && formData.value.documentId) {
-      url = `${url}/${formData.value.documentId}`
-      method = 'PUT'
-    }
-
-    console.log(`${method} request to ${url}`)
-
-    const response = await fetch(url, {
-      method: method,
-      headers: { 
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(payload)
-    })
-
-    const responseData = await response.json()
-    console.log('API Response:', responseData)
-
-    if (!response.ok) {
-      console.error('API Error:', responseData)
-      throw new Error(responseData?.error?.message || 'Speichern fehlgeschlagen')
+      await api.put(`/exercises/${formData.value.documentId}`, payload)
+    } else {
+      await api.post('/exercises', payload)
     }
 
     toast.add({
