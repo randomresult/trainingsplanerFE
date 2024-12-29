@@ -200,7 +200,7 @@
                       <div class="image-upload-container">
                         <ImageUpload
                           v-model="step.Image"
-                          upload-path="api::exercise.exercise"
+                          :upload-path="`api.exercises.steps.Image`"
                           @upload-success="handleStepImageUpload($event, index)"
                           @upload-error="handleUploadError"
                         />
@@ -456,15 +456,18 @@ const moveStep = (fromIndex, toIndex) => {
 
 // Neue Methoden für Bildhandling
 const handleStepImageUpload = (imageData, stepIndex) => {
-  formData.value.Steps[stepIndex].Image = imageData.id
+  formData.value.Steps[stepIndex].Image = {
+    id: imageData.id,
+    url: imageData.url
+  };
   
   toast.add({
     severity: 'success',
     summary: 'Erfolg',
     detail: 'Bild wurde hochgeladen',
     life: 3000
-  })
-}
+  });
+};
 
 const handleUploadError = (error) => {
   console.error('Upload error:', error)
@@ -544,12 +547,7 @@ const handleSubmit = async () => {
           }
           
           if (step.Image) {
-            if (step.Image.id) {
-              stepData.Image = step.Image.id
-            } 
-            else if (typeof step.Image === 'number') {
-              stepData.Image = step.Image
-            }
+            stepData.Image = step.Image.id
           }
           
           return stepData
@@ -583,10 +581,18 @@ const handleSubmit = async () => {
     if (isEditMode.value) {
       await loadExercise(formData.value.documentId)
     } else {
-      await navigateTo(`/exercises/edit/${responseData.data.attributes.documentId}`)
+      await navigateTo('/exercises')
     }
 
-  }  finally {
+  } catch (error) {
+    console.error('Save error:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Fehler beim Speichern der Übung',
+      life: 3000
+    })
+  } finally {
     isSaving.value = false
   }
 }

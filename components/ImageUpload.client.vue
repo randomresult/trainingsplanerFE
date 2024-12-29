@@ -88,6 +88,7 @@ import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import PrimeButton from 'primevue/button';
 import InputText from 'primevue/inputtext';
+import { api } from '~/services/api';
 
 const props = defineProps({
   modelValue: {
@@ -122,24 +123,31 @@ const uploadFile = async (event) => {
     formData.append('files', file);
     
     if (props.uploadPath) {
-      formData.append('ref', props.uploadPath);
+      const [, collection, type, field] = props.uploadPath.split('.');
+      formData.append('ref', collection);
+      formData.append('refId', type);
+      formData.append('field', field);
     }
 
-    const response = await fetch(`${API_URL}/api/upload`, {
-      method: 'POST',
-      body: formData
+    console.log('Uploading file with formData:', {
+      ref: formData.get('ref'),
+      refId: formData.get('refId'),
+      field: formData.get('field')
     });
 
-    if (!response.ok) {
-      throw new Error(`Upload failed: ${response.statusText}`);
-    }
-
-    const result = await response.json();
+    const response = await api.uploadFile('/upload', formData);
+    console.log('Upload response:', response);
     
-    if (result && result[0]) {
-      emit('update:modelValue', result[0].id);
-      previewUrl.value = `${API_URL}${result[0].url}`;
-      emit('upload-success', result[0]);
+    if (response && response[0]) {
+      const imageData = {
+        id: response[0].id,
+        url: response[0].url,
+        formats: response[0].formats
+      };
+      console.log('Processed image data:', imageData);
+      emit('update:modelValue', imageData);
+      previewUrl.value = `${API_URL}${response[0].url}`;
+      emit('upload-success', imageData);
     }
 
     event.options.clear();
@@ -161,9 +169,14 @@ const selectImage = (image) => {
 
 const confirmImageSelection = () => {
   if (selectedImage.value) {
-    emit('update:modelValue', selectedImage.value.id);
+    const imageData = {
+      id: selectedImage.value.id,
+      url: selectedImage.value.url,
+      formats: selectedImage.value.formats
+    };
+    emit('update:modelValue', imageData);
     previewUrl.value = `${API_URL}${selectedImage.value.url}`;
-    emit('upload-success', selectedImage.value);
+    emit('upload-success', imageData);
     showMediaLibrary.value = false;
     selectedImage.value = null;
   }
@@ -179,8 +192,7 @@ const loadExistingImage = async () => {
         previewUrl.value = `${API_URL}${props.modelValue.url}`;
       } else {
         // Wenn modelValue eine ID ist
-        const response = await fetch(`${API_URL}/api/upload/files/${props.modelValue}`);
-        const data = await response.json();
+        const data = await api.get(`/upload/files/${props.modelValue}`);
         if (data && data.url) {
           previewUrl.value = `${API_URL}${data.url}`;
         }
@@ -212,14 +224,7 @@ const deleteImage = async () => {
   try {
     if (props.modelValue) {
       const imageId = typeof props.modelValue === 'object' ? props.modelValue.id : props.modelValue;
-      const response = await fetch(`${API_URL}/api/upload/files/${imageId}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        throw new Error('Fehler beim Löschen des Bildes');
-      }
-
+      await api.delete(`/upload/files/${imageId}`);
       previewUrl.value = null;
       emit('update:modelValue', null);
     }
@@ -232,10 +237,16 @@ const deleteImage = async () => {
 const loadExistingImages = async () => {
   try {
     console.log('Loading existing images...');
-    const response = await fetch(`${API_URL}/api/upload/files`);
-    const data = await response.json();
+    const data = await api.get('/upload/files');
     console.log('Loaded images:', data);
-    existingImages.value = data;
+    existingImages.value = data.map(image => ({
+      id: image.id,
+      name: image.name,
+      url: image.url,
+      formats: image.formats,
+      alternativeText: image.alternativeText,
+      caption: image.caption
+    }));
   } catch (error) {
     console.error('Error loading media library:', error);
   }

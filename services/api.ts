@@ -8,7 +8,7 @@ export const api = {
     const response = await fetch(`${BASE_URL}${endpoint}`, {
       headers: {
         'Authorization': `Bearer ${authStore.token}`,
-        'Content-Type': 'application/json'
+        'Accept': 'application/json'
       }
     })
     
@@ -25,7 +25,8 @@ export const api = {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${authStore.token}`,
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
       },
       body: JSON.stringify(data)
     })
@@ -37,13 +38,36 @@ export const api = {
     return response.json()
   },
 
+  async uploadFile(endpoint: string, formData: FormData) {
+    const authStore = useAuthStore()
+    console.log('Uploading with token:', authStore.token)
+    
+    const response = await fetch(`${BASE_URL}${endpoint}`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${authStore.token}`,
+        'Accept': 'application/json'
+      },
+      body: formData
+    })
+    
+    if (!response.ok) {
+      const errorData = await response.json()
+      console.error('Upload error details:', errorData)
+      throw new Error(`[UPLOAD] "${BASE_URL}${endpoint}": ${response.status} - ${JSON.stringify(errorData)}`)
+    }
+    
+    return response.json()
+  },
+
   async put(endpoint: string, data: any) {
     const authStore = useAuthStore()
     const response = await fetch(`${BASE_URL}${endpoint}`, {
       method: 'PUT',
       headers: {
         'Authorization': `Bearer ${authStore.token}`,
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
       },
       body: JSON.stringify(data)
     })
@@ -61,7 +85,7 @@ export const api = {
       method: 'DELETE',
       headers: {
         'Authorization': `Bearer ${authStore.token}`,
-        'Content-Type': 'application/json'
+        'Accept': 'application/json'
       }
     })
     
