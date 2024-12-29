@@ -151,6 +151,20 @@
           />
           <div class="right-actions">
             <Button
+                v-if="training?.training_status !== 'completed'"
+                label="Spieler bearbeiten"
+                icon="pi pi-users"
+                @click="editPlayers"
+                class="p-button-help"
+            />
+            <Button
+                v-if="training?.training_status !== 'completed'"
+                label="Übungen bearbeiten"
+                icon="pi pi-pencil"
+                @click="editExercises"
+                class="p-button-help"
+            />
+            <Button
                 label="Als PDF drucken"
                 icon="pi pi-file-pdf"
                 @click="printTraining"
@@ -207,6 +221,13 @@
         />
       </template>
     </Dialog>
+
+    <!-- Player Selection Dialog -->
+    <PlayerSelectionDialog
+        v-model="showPlayerSelection"
+        :documentId="documentId"
+        @update:modelValue="onPlayerSelectionClose"
+    />
   </div>
 </template>
 
@@ -216,6 +237,7 @@ import { useToast } from 'primevue/usetoast'
 import Accordion from 'primevue/accordion'
 import AccordionTab from 'primevue/accordiontab'
 import { api } from '~/services/api'
+import PlayerSelectionDialog from '../components/PlayerSelectionDialog.vue'
 
 const route = useRoute()
 const documentId = route.params.id
@@ -617,6 +639,22 @@ const printTraining = () => {
   setTimeout(() => {
     document.head.removeChild(style)
   }, 1000)
+}
+
+// Neue Funktionen für die Bearbeitung hinzufügen
+const editPlayers = () => {
+  showPlayerSelection.value = true
+}
+
+const editExercises = () => {
+  navigateTo(`/trainings/edit/${documentId}`)
+}
+
+const showPlayerSelection = ref(false)
+
+// Neue Funktion für das Schließen des Player Selection Dialogs
+const onPlayerSelectionClose = async () => {
+  await loadTraining()
 }
 </script>
 

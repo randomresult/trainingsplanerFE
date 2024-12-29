@@ -70,7 +70,7 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick } from 'vue'
+import { ref, computed, nextTick, onMounted, watch } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
@@ -83,6 +83,7 @@ const router = useRouter()
 const searchInput = ref(null)
 const isSearchActive = ref(false)
 const isDevelopment = process.env.NODE_ENV === 'development'
+const training = ref(null)
 
 const props = defineProps({
   modelValue: {
@@ -123,6 +124,20 @@ const onSearchBlur = () => {
   }
 }
 
+// Training laden
+const loadTraining = async () => {
+  try {
+    const response = await api.get(`/trainings/${props.documentId}?populate[players]=*`)
+    training.value = response.data
+    // Setze die bereits ausgewählten Spieler
+    if (training.value?.players) {
+      selectedPlayers.value = training.value.players.map(player => player.id)
+    }
+  } catch (error) {
+    console.error('Error loading training:', error)
+  }
+}
+
 // Spieler laden
 const loadPlayers = async () => {
   try {
@@ -146,6 +161,11 @@ const loadPlayers = async () => {
   }
 }
 
+// Initial laden
+onMounted(async () => {
+  await loadTraining()
+})
+
 const playersData = ref(await loadPlayers())
 const players = computed(() => playersData.value || [])
 
@@ -163,10 +183,14 @@ const onConfirm = async () => {
   try {
     const requestData = {
       data: {
-        training_status: 'in_progress',
-        startedAt: new Date().toISOString(),
         players: selectedPlayers.value
       }
+    }
+
+    // Wenn das Training noch nicht gestartet wurde, setze den Status auf in_progress
+    if (!training.value || training.value.training_status === 'draft') {
+      requestData.data.training_status = 'in_progress'
+      requestData.data.startedAt = new Date().toISOString()
     }
 
     console.log('Sending request data:', JSON.stringify(requestData, null, 2))
@@ -176,8 +200,10 @@ const onConfirm = async () => {
     if (response) {
       toast.add({
         severity: 'success',
-        summary: 'Training gestartet',
-        detail: 'Das Training wurde erfolgreich gestartet',
+        summary: (!training.value || training.value.training_status === 'draft') ? 'Training gestartet' : 'Spieler aktualisiert',
+        detail: (!training.value || training.value.training_status === 'draft') ? 
+          'Das Training wurde erfolgreich gestartet' : 
+          'Die Spielerliste wurde erfolgreich aktualisiert',
         life: 3000
       })
 
@@ -185,11 +211,11 @@ const onConfirm = async () => {
       router.push(`/trainings/details/${props.documentId}`)
     }
   } catch (error) {
-    console.error('Error starting training:', error)
+    console.error('Error updating training:', error)
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: `Beim Starten des Trainings ist ein Fehler aufgetreten: ${error.message}`,
+      detail: `Beim Aktualisieren des Trainings ist ein Fehler aufgetreten: ${error.message}`,
       life: 3000
     })
   }
@@ -212,6 +238,13 @@ const togglePlayer = (documentId) => {
     selectedPlayers.value = [...selectedPlayers.value, documentId]
   }
 }
+
+// Watch für modelValue, um die Spieler neu zu laden wenn der Dialog geöffnet wird
+watch(() => props.modelValue, async (newValue) => {
+  if (newValue) {
+    await loadTraining()
+  }
+})
 </script>
 
 <style scoped>
