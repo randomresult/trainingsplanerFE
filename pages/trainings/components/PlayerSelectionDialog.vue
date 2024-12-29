@@ -58,7 +58,7 @@
             class="p-button-text"
         />
         <Button
-            label="Training starten"
+            :label="training?.training_status === 'draft' ? 'Training starten' : 'Speichern'"
             icon="pi pi-check"
             @click="onConfirm"
             :disabled="selectedPlayers.length === 0"
@@ -178,7 +178,7 @@ const filteredPlayers = computed(() => {
   })
 })
 
-// Training starten
+// Training starten oder aktualisieren
 const onConfirm = async () => {
   try {
     const requestData = {
@@ -187,8 +187,8 @@ const onConfirm = async () => {
       }
     }
 
-    // Wenn das Training noch nicht gestartet wurde, setze den Status auf in_progress
-    if (!training.value || training.value.training_status === 'draft') {
+    // Nur wenn das Training im Draft-Status ist, setze es auf in_progress
+    if (training.value?.training_status === 'draft') {
       requestData.data.training_status = 'in_progress'
       requestData.data.startedAt = new Date().toISOString()
     }
@@ -200,8 +200,8 @@ const onConfirm = async () => {
     if (response) {
       toast.add({
         severity: 'success',
-        summary: (!training.value || training.value.training_status === 'draft') ? 'Training gestartet' : 'Spieler aktualisiert',
-        detail: (!training.value || training.value.training_status === 'draft') ? 
+        summary: training.value?.training_status === 'draft' ? 'Training gestartet' : 'Spieler aktualisiert',
+        detail: training.value?.training_status === 'draft' ? 
           'Das Training wurde erfolgreich gestartet' : 
           'Die Spielerliste wurde erfolgreich aktualisiert',
         life: 3000

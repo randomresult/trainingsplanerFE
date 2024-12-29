@@ -151,14 +151,12 @@
           />
           <div class="right-actions">
             <Button
-                v-if="training?.training_status !== 'completed'"
                 label="Spieler bearbeiten"
                 icon="pi pi-users"
                 @click="editPlayers"
                 class="p-button-help"
             />
             <Button
-                v-if="training?.training_status !== 'completed'"
                 label="Übungen bearbeiten"
                 icon="pi pi-pencil"
                 @click="editExercises"
