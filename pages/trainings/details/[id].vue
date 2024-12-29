@@ -149,13 +149,21 @@
               @click="navigateToIndex"
               class="p-button-secondary"
           />
-          <Button
-              v-if="training?.training_status === 'in_progress'"
-              label="Training abschließen"
-              icon="pi pi-check"
-              @click="completeTraining"
-              class="p-button-success"
-          />
+          <div class="right-actions">
+            <Button
+                label="Als PDF drucken"
+                icon="pi pi-file-pdf"
+                @click="printTraining"
+                class="p-button-help"
+            />
+            <Button
+                v-if="training?.training_status === 'in_progress'"
+                label="Training abschließen"
+                icon="pi pi-check"
+                @click="completeTraining"
+                class="p-button-success"
+            />
+          </div>
         </div>
       </template>
     </Card>
@@ -391,6 +399,225 @@ const totalDuration = computed(() => {
     return total + (exercise.Minutes || 0)
   }, 0)
 })
+
+// Druckfunktion
+const printTraining = () => {
+  const style = document.createElement('style')
+  style.textContent = `
+    @media print {
+      @page {
+        size: A4;
+        margin: 1cm;
+      }
+      
+      body {
+        font-size: 8pt;
+        line-height: 0.8;
+        color: black !important;
+        background: white !important;
+      }
+
+      /* Verstecke UI-Elemente */
+      nav, 
+      .p-menubar, 
+      .footer-actions, 
+      .p-dialog, 
+      .p-toast, 
+      .status-section, 
+      .players-accordion,
+      #app > div > header,
+      #app > div > footer,
+      .p-card > .p-card-header,
+      .p-card > .p-card-footer {
+        display: none !important;
+      }
+      
+      /* Entferne alle Rahmen und Schatten */
+      .training-container,
+      .training-card,
+      .p-card,
+      .exercise-card {
+        border: none !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: white !important;
+      }
+      
+      /* Header extrem kompakt */
+      .training-header {
+        border-bottom: 0.5px solid black;
+        margin-bottom: 0.3cm !important;
+        padding: 0 !important;
+      }
+      
+      .training-title {
+        font-size: 12pt;
+        margin: 0 0 0.1cm 0 !important;
+        color: black !important;
+      }
+      
+      .training-date {
+        font-size: 8pt;
+        color: black !important;
+      }
+
+      /* Beschreibung */
+      .description-section {
+        margin: 0.2cm 0;
+      }
+      
+      /* Übungen sehr kompakt */
+      .exercises-section {
+        margin-top: 0.2cm;
+      }
+
+      .exercise-card {
+        position: relative;
+        margin-bottom: 0.4cm !important;
+        padding-bottom: 0.3cm !important;
+      }
+
+      /* Minimaler Trenner zwischen Übungen */
+      .exercise-card:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 20%;
+        height: 0.5px;
+        background: #ccc !important;
+        margin-bottom: 0.3cm;
+      }
+      
+      .exercise-title {
+        font-size: 10pt;
+        margin: 0 0 0.1cm 0 !important;
+        padding-bottom: 0.05cm;
+        border-bottom: 0.5px solid #ccc;
+        color: black !important;
+      }
+      
+      .exercise-meta {
+        margin: 0.05cm 0;
+        font-size: 8pt;
+        display: inline-block;
+      }
+
+      .duration-badge, .category-badge {
+        margin-right: 0.2cm;
+      }
+      
+      /* Übungsschritte minimal */
+      .step-item {
+        margin-bottom: 0.2cm;
+        padding-bottom: 0.1cm;
+      }
+      
+      .step-header {
+        margin-bottom: 0.05cm;
+      }
+      
+      .step-number {
+        font-size: 8pt;
+        font-weight: bold;
+        color: black !important;
+      }
+      
+      .step-content {
+        padding-left: 0.3cm;
+      }
+      
+      .step-description {
+        margin-bottom: 0.1cm;
+      }
+      
+      /* Bilder kleiner */
+      .step-image {
+        max-width: 50%;
+        margin: 0.1cm auto;
+      }
+      
+      /* Hinweise minimal */
+      .exercise-hint {
+        margin: 0.1cm 0;
+        padding: 0.1cm;
+        border: 0.5px solid #ccc;
+        font-size: 8pt;
+      }
+      
+      /* Fokus-Bereiche minimal */
+      .focus-areas {
+        margin-top: 0.1cm;
+        padding-top: 0.05cm;
+        border-top: 0.5px solid #ccc;
+      }
+      
+      .focus-title {
+        font-size: 8pt;
+        font-weight: bold;
+        margin-bottom: 0.05cm;
+        color: black !important;
+      }
+      
+      .focus-badge,
+      .category-badge,
+      .duration-badge {
+        font-size: 8pt;
+        color: black !important;
+        margin-right: 0.2cm;
+      }
+
+      /* Entferne alle Icons */
+      i {
+        display: none !important;
+      }
+
+      /* Entferne alle Hintergrundfarben */
+      * {
+        background: white !important;
+        color: black !important;
+        box-shadow: none !important;
+      }
+
+      /* Listen kompakter */
+      ul, ol {
+        margin: 0.05cm 0;
+        padding-left: 0.3cm;
+      }
+
+      li {
+        margin-bottom: 0.05cm;
+      }
+
+      /* Minimale Abstände zwischen Elementen */
+      * + * {
+        margin-top: 0.05cm;
+      }
+
+      /* Optimiere Mehrspalten-Layout */
+      @media print and (min-width: 21cm) {
+        .exercises-grid {
+          column-count: 2;
+          column-gap: 0.5cm;
+        }
+        
+        .exercise-card {
+          break-inside: avoid;
+          page-break-inside: avoid;
+        }
+      }
+    }
+  `
+  document.head.appendChild(style)
+
+  window.print()
+
+  setTimeout(() => {
+    document.head.removeChild(style)
+  }, 1000)
+}
 </script>
 
 <style scoped>
@@ -786,5 +1013,18 @@ const totalDuration = computed(() => {
   border-radius: 4px;
   overflow: auto;
   max-height: 300px;
+}
+
+/* Neue Styles für die Footer-Actions */
+.right-actions {
+  display: flex;
+  gap: 1rem;
+}
+
+@media (max-width: 640px) {
+  .right-actions {
+    flex-direction: column;
+    width: 100%;
+  }
 }
 </style>
