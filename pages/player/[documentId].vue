@@ -283,27 +283,31 @@
           <div v-else class="grid grid-cols-1 gap-md">
             <div v-for="progress in playerProgress" 
                  :key="progress.id"
-                 class="flex justify-between items-center p-md bg-surface-50 rounded-md border border-surface-200">
-              <div class="flex-1">
-                <h4 class="text-md font-semibold m-0">{{ progress.methodicalSeries?.name }}</h4>
-                <div class="flex gap-md text-sm text-secondary mt-1">
-                  <span>
-                    {{ progress.completedExercises?.length || 0 }} / {{ progress.methodicalSeries?.exercises?.length || 0 }} Übungen
-                  </span>
-                  <span v-if="progress.lastUpdated">
-                    Zuletzt: {{ formatDate(progress.lastUpdated) }}
-                  </span>
+                 class="methodical-series-progress">
+              <div class="progress-header" @click="progress.showDetails = !progress.showDetails">
+                <i :class="['pi', progress.showDetails ? 'pi-chevron-down' : 'pi-chevron-right']" />
+                <div class="progress-info">
+                  <h4 class="series-name">{{ progress.methodicalSeries?.name }}</h4>
+                  <div class="progress-stats">
+                    <span>
+                      {{ progress.completedExercises?.length || 0 }} / {{ progress.methodicalSeries?.exercises?.length || 0 }} Übungen
+                    </span>
+                    <span v-if="progress.lastUpdated">
+                      Zuletzt: {{ formatDate(progress.lastUpdated) }}
+                    </span>
+                  </div>
                 </div>
-              </div>
-              <div class="flex items-center gap-sm">
                 <Tag :value="getProgressStatus(progress)"
                      :severity="getProgressSeverity(progress)" />
-                <Button
-                  icon="pi pi-external-link"
-                  class="p-button-rounded p-button-text"
-                  @click="navigateToSeries(progress.methodicalSeries?.documentId)"
-                  v-tooltip="'Details anzeigen'"
-                />
+              </div>
+              <div v-if="progress.showDetails" class="exercise-list">
+                <div v-for="exercise in progress.methodicalSeries?.exercises" 
+                     :key="exercise.id"
+                     class="exercise-item">
+                  <i :class="['pi', isExerciseCompleted(progress, exercise) ? 'pi-check-circle' : 'pi-circle']"
+                     :style="{ color: isExerciseCompleted(progress, exercise) ? 'var(--green-500)' : 'var(--text-color-secondary)' }" />
+                  <span>{{ exercise.name }}</span>
+                </div>
               </div>
             </div>
           </div>
@@ -540,7 +544,8 @@ const fetchPlayerProgress = async (playerId) => {
         },
         completedExercises: progress.completedExercises || [],
         lastUpdated: progress.lastUpdated,
-        notes: progress.notes
+        notes: progress.notes,
+        showDetails: false
       }));
     }
     
@@ -716,6 +721,25 @@ const navigateToSeries = (documentId) => {
     router.push(`/methodische-reihen/details/${documentId}`)
   }
 }
+
+const isExerciseCompleted = (progress, exercise) => {
+  return progress.completedExercises?.includes(exercise.id) || false
+}
+
+// Modifiziere die Verarbeitung der playerProgresses
+const processPlayerData = (data) => {
+  // ... existing code ...
+  if (data.playerProgresses?.data) {
+    player.value.playerProgresses = data.playerProgresses.data.map(progress => ({
+      id: progress.id,
+      methodicalSeries: progress.attributes.methodicalSeries?.data?.attributes,
+      completedExercises: progress.attributes.completedExercises || [],
+      mastered: progress.attributes.mastered || false,
+      showDetails: false
+    }))
+  }
+  // ... existing code ...
+}
 </script>
 
 <style>
@@ -730,6 +754,57 @@ const navigateToSeries = (documentId) => {
 
 .training-dot:hover {
   transform: scale(1.25);
+}
+
+.methodical-series-progress {
+  background: var(--surface-ground);
+  border-radius: var(--border-radius);
+  padding: 1rem;
+  border: 1px solid var(--surface-border);
+  margin-bottom: 1rem;
+}
+
+.progress-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  cursor: pointer;
+}
+
+.progress-info {
+  flex: 1;
+}
+
+.series-name {
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+.progress-stats {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  color: var(--text-color-secondary);
+  font-size: 0.9rem;
+}
+
+.exercise-list {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--surface-border);
+  margin-left: 2rem;
+}
+
+.exercise-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+}
+
+.exercise-item i {
+  font-size: 1.1rem;
 }
 </style>
 
