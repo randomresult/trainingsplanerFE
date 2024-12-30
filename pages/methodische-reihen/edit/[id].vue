@@ -372,7 +372,12 @@ const updateMethodicalSeries = async () => {
         category: formData.value.category,
         goal: formData.value.goal,
         description: formData.value.description,
-        exercises: selectedExercises.value.map(exercise => exercise.id)
+        exercises: {
+          connect: selectedExercises.value.map(exercise => ({
+            id: exercise.id,
+            documentId: exercise.documentId
+          }))
+        }
       }
     }
 
