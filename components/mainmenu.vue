@@ -110,6 +110,14 @@ const menuItems = computed(() => {
         }
       )
     }
+
+    items.push(
+      {
+        label: 'Methodische Reihen',
+        icon: 'pi pi-list',
+        to: '/methodische-reihen'
+      }
+    )
   }
 
   return items
