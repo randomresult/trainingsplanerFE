@@ -327,15 +327,59 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  margin-bottom: 1rem;
 }
 
 .field.col-span-2 {
   grid-column: span 2;
 }
 
-.field label {
-  color: var(--surface-0);
-  font-weight: 500;
+.p-card-content .field label {
+  color: var(--text-color);
+}
+
+:deep(.p-card) {
+  background: var(--surface-800);
+  border: 1px solid var(--surface-700);
+}
+
+:deep(.p-inputtext),
+:deep(.p-dropdown) {
+  background: var(--surface-900) !important;
+  border: 1px solid var(--surface-700) !important;
+  color: var(--surface-0) !important;
+}
+
+:deep(.p-dropdown-panel) {
+  background: var(--surface-900) !important;
+  border: 1px solid var(--surface-700) !important;
+}
+
+:deep(.p-dropdown-item) {
+  color: var(--surface-0) !important;
+}
+
+:deep(.p-dropdown-item:hover) {
+  background: var(--surface-700) !important;
+}
+
+:deep(.editor-wrapper) {
+  .editor-toolbar {
+    background: var(--surface-800);
+    border: 1px solid var(--surface-700);
+    padding: 0.5rem;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+  }
+
+  .rich-editor {
+    background: var(--surface-900);
+    border: 1px solid var(--surface-700);
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+    color: var(--surface-0);
+    min-height: 200px;
+  }
 }
 
 .button-section {
@@ -359,153 +403,5 @@ onMounted(() => {
     gap: 1rem;
     align-items: flex-start;
   }
-}
-
-:deep(.p-card) {
-  background: var(--surface-800);
-  border: 1px solid var(--surface-700);
-}
-
-:deep(.p-inputtext),
-:deep(.p-dropdown) {
-  background: var(--surface-900);
-  border-color: var(--surface-700);
-  color: var(--surface-0);
-}
-
-:deep(.p-dropdown-panel) {
-  background: var(--surface-900);
-}
-
-:deep(.p-dropdown-item) {
-  color: var(--surface-0);
-}
-
-:deep(.p-dropdown-item:hover) {
-  background: var(--surface-800);
-}
-
-:deep(.ck-editor__editable_inline) {
-  min-height: 200px;
-  background: var(--surface-900) !important;
-  color: var(--surface-0) !important;
-}
-
-:deep(.ck-toolbar) {
-  background: var(--surface-800) !important;
-  border-color: var(--surface-700) !important;
-}
-
-:deep(.ck-button) {
-  color: var(--surface-0) !important;
-}
-
-:deep(.ck-button.ck-on) {
-  background: var(--primary-700) !important;
-  color: var(--surface-0) !important;
-}
-
-:deep(.ck-content) {
-  border-color: var(--surface-700) !important;
-}
-
-:deep(.editor) {
-  width: 100%;
-}
-
-:deep(.editor-dark) {
-  background: var(--surface-900);
-}
-
-:deep(.p-editor-container) {
-  .p-editor-toolbar {
-    background: var(--surface-800);
-    border-color: var(--surface-700);
-  }
-
-  .p-editor-content {
-    background: var(--surface-900);
-    color: var(--surface-0);
-    border-color: var(--surface-700);
-  }
-
-  .ql-toolbar.ql-snow {
-    border-color: var(--surface-700);
-
-    .ql-stroke {
-      stroke: var(--surface-0);
-    }
-
-    .ql-fill {
-      fill: var(--surface-0);
-    }
-
-    .ql-picker {
-      color: var(--surface-0);
-    }
-  }
-
-  .ql-snow.ql-toolbar button:hover,
-  .ql-snow .ql-toolbar button:hover {
-    color: var(--primary-400);
-
-    .ql-stroke {
-      stroke: var(--primary-400);
-    }
-
-    .ql-fill {
-      fill: var(--primary-400);
-    }
-  }
-
-  .ql-editor {
-    color: var(--surface-0);
-
-    &.ql-blank::before {
-      color: var(--surface-400);
-    }
-  }
-}
-
-:deep(.ql-toolbar) {
-  background: var(--surface-800);
-  border-color: var(--surface-700) !important;
-}
-
-:deep(.ql-container) {
-  background: var(--surface-900);
-  border-color: var(--surface-700) !important;
-}
-
-:deep(.ql-editor) {
-  color: var(--surface-0);
-  min-height: 200px;
-}
-
-:deep(.ql-snow.ql-toolbar button) {
-  color: var(--surface-0);
-}
-
-:deep(.ql-snow .ql-stroke) {
-  stroke: var(--surface-0);
-}
-
-:deep(.ql-snow .ql-fill) {
-  fill: var(--surface-0);
-}
-
-:deep(.ql-snow.ql-toolbar button:hover),
-:deep(.ql-snow .ql-toolbar button:hover) {
-  color: var(--primary-400);
-}
-
-:deep(.ql-snow.ql-toolbar button:hover .ql-stroke),
-:deep(.ql-snow .ql-toolbar button:hover .ql-stroke) {
-  stroke: var(--primary-400);
-}
-
-:deep(.ql-snow.ql-toolbar button:hover .ql-fill),
-:deep(.ql-snow .ql-toolbar button:hover .ql-fill) {
-  fill: var(--primary-400);
 }
 </style>
