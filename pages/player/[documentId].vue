@@ -306,7 +306,7 @@
                      class="exercise-item">
                   <i :class="['pi', isExerciseCompleted(progress, exercise) ? 'pi-check-circle' : 'pi-circle']"
                      :style="{ color: isExerciseCompleted(progress, exercise) ? 'var(--green-500)' : 'var(--text-color-secondary)' }" />
-                  <span>{{ exercise.name }}</span>
+                  <span>{{ exercise.Name }}</span>
                 </div>
               </div>
             </div>
