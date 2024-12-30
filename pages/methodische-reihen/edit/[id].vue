@@ -372,19 +372,14 @@ const updateMethodicalSeries = async () => {
         category: formData.value.category,
         goal: formData.value.goal,
         description: formData.value.description,
-        exercises: {
-          connect: selectedExercises.value.map(exercise => ({
-            id: exercise.id,
-            documentId: exercise.documentId
-          }))
-        }
+        exercises: selectedExercises.value.map(exercise => exercise.id)
       }
     }
 
     console.log('Sending payload:', payload)
 
     const response = await fetch(
-      `${API_URL}/api/methodische-reihen?filters[documentId][$eq]=${route.params.id}`,
+      `${API_URL}/api/methodische-reihen/${route.params.id}`,
       {
         method: 'PUT',
         headers: {
