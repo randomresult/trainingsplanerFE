@@ -419,7 +419,7 @@ const showExerciseDetails = (exercise) => {
 }
 
 const isExerciseCompleted = (progress, exercise) => {
-  return progress.completedExercises?.some(ex => ex.documentId === exercise.documentId) || false
+  return progress.completedExercises?.includes(exercise.id) || false
 }
 
 onMounted(() => {
