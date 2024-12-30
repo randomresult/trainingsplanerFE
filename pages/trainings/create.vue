@@ -172,6 +172,7 @@ import Dialog from 'primevue/dialog'
 import { useAuthStore } from '~/stores/auth'
 import Tooltip from 'primevue/tooltip'
 import { api } from '~/services/api'
+import { useToast } from 'primevue/usetoast'
 
 const vtooltip = Tooltip
 
@@ -297,6 +298,116 @@ const removeExercise = (exerciseId) => {
   )
 }
 
+const updatePlayerProgress = async (trainingData) => {
+  try {
+    console.log('Updating player progress with:', trainingData);
+    
+    // Hole alle methodischen Reihen, um die Übungen zuzuordnen
+    const methodicalSeriesResponse = await api.get('/methodische-reihen?populate[exercises]=*');
+    const methodicalSeries = methodicalSeriesResponse.data || [];
+    
+    console.log('Found methodical series:', methodicalSeries);
+    
+    // Erstelle eine Map von Übungs-IDs zu methodischen Reihen
+    const exerciseToSeriesMap = new Map();
+    methodicalSeries.forEach(series => {
+      series.exercises?.data?.forEach(exercise => {
+        exerciseToSeriesMap.set(exercise.id, {
+          seriesId: series.id,
+          seriesName: series.name
+        });
+      });
+    });
+    
+    console.log('Exercise to series map:', exerciseToSeriesMap);
+    
+    // Finde alle Übungen aus dem Training, die zu methodischen Reihen gehören
+    const relevantExercises = trainingData.exercises
+      .filter(ex => exerciseToSeriesMap.has(ex.id))
+      .map(ex => ({
+        exerciseId: ex.id,
+        ...exerciseToSeriesMap.get(ex.id)
+      }));
+    
+    console.log('Relevant exercises:', relevantExercises);
+    
+    if (relevantExercises.length === 0) {
+      console.log('No relevant exercises found');
+      return;
+    }
+    
+    // Für jeden Spieler den Fortschritt aktualisieren
+    const playerUpdates = trainingData.players.map(async (playerId) => {
+      console.log('Updating progress for player:', playerId);
+      
+      // Hole bestehende Fortschritte des Spielers
+      const progressResponse = await api.get(
+        `/player-progresses?filters[player][id][$eq]=${playerId}&populate[methodicalSeries]=*`
+      );
+      const existingProgress = progressResponse.data || [];
+      
+      console.log('Existing progress:', existingProgress);
+      
+      // Gruppiere die Übungen nach methodischen Reihen
+      const seriesUpdates = new Map();
+      relevantExercises.forEach(({ exerciseId, seriesId }) => {
+        if (!seriesUpdates.has(seriesId)) {
+          seriesUpdates.set(seriesId, new Set());
+        }
+        seriesUpdates.get(seriesId).add(exerciseId);
+      });
+      
+      console.log('Series updates:', seriesUpdates);
+      
+      // Aktualisiere oder erstelle Fortschritte für jede methodische Reihe
+      const updates = Array.from(seriesUpdates.entries()).map(async ([seriesId, exerciseIds]) => {
+        const existingEntry = existingProgress.find(p => p.methodicalSeries?.id === seriesId);
+        
+        if (existingEntry) {
+          console.log('Updating existing progress:', existingEntry.id);
+          // Aktualisiere bestehenden Fortschritt
+          const updatedExercises = new Set([
+            ...existingEntry.completedExercises || [],
+            ...exerciseIds
+          ]);
+          
+          return api.put(`/player-progresses/${existingEntry.id}`, {
+            data: {
+              completedExercises: Array.from(updatedExercises),
+              lastUpdated: new Date().toISOString()
+            }
+          });
+        } else {
+          console.log('Creating new progress for series:', seriesId);
+          // Erstelle neuen Fortschritt
+          return api.post('/player-progresses', {
+            data: {
+              player: playerId,
+              methodicalSeries: seriesId,
+              completedExercises: Array.from(exerciseIds),
+              lastUpdated: new Date().toISOString()
+            }
+          });
+        }
+      });
+      
+      return Promise.all(updates);
+    });
+    
+    await Promise.all(playerUpdates);
+    console.log('Player progress updates completed');
+    
+  } catch (error) {
+    console.error('Fehler beim Aktualisieren der Spielerfortschritte:', error);
+    toast.add({
+      severity: 'warn',
+      summary: 'Hinweis',
+      detail: 'Fortschritte konnten nicht vollständig aktualisiert werden',
+      life: 3000
+    });
+  }
+};
+
 const saveTraining = async () => {
   try {
     const training = {
@@ -304,12 +415,7 @@ const saveTraining = async () => {
         Name: trainingDetails.value.name,
         Date: trainingDetails.value.date,
         Description: trainingDetails.value.description,
-        exercises: {
-          connect: selectedExercises.value.map(exercise => ({
-            id: exercise.id,
-            documentId: exercise.documentId
-          }))
-        },
+        exercises: selectedExercises.value.map(exercise => exercise.id),
         training_status: 'draft'
       }
     }
@@ -317,14 +423,67 @@ const saveTraining = async () => {
     const response = await api.post('/trainings', training)
 
     if (response) {
-      // Erfolgsmeldung
+      toast.add({
+        severity: 'success',
+        summary: 'Erfolg',
+        detail: 'Training wurde gespeichert',
+        life: 3000
+      });
+
       navigateTo('/trainings')
     }
   } catch (error) {
     console.error('Fehler beim Speichern:', error)
-    // Fehlermeldung anzeigen
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Training konnte nicht gespeichert werden',
+      life: 3000
+    });
   }
-}
+};
+
+// Funktion für das Abschließen eines Trainings
+const completeTraining = async (trainingId) => {
+  try {
+    // Hole das Training mit allen benötigten Daten
+    const trainingResponse = await api.get(`/trainings/${trainingId}?populate[exercises][populate]=*&populate[players][populate]=*`);
+    const training = trainingResponse.data;
+
+    if (!training) {
+      throw new Error('Training nicht gefunden');
+    }
+
+    // Aktualisiere den Status auf 'completed'
+    await api.put(`/trainings/${trainingId}`, {
+      data: {
+        training_status: 'completed'
+      }
+    });
+
+    // Aktualisiere die Spielerfortschritte
+    await updatePlayerProgress({
+      exercises: training.attributes.exercises.data,
+      players: training.attributes.players.data.map(player => player.id)
+    });
+
+    toast.add({
+      severity: 'success',
+      summary: 'Erfolg',
+      detail: 'Training wurde abgeschlossen und Fortschritte aktualisiert',
+      life: 3000
+    });
+
+  } catch (error) {
+    console.error('Fehler beim Abschließen des Trainings:', error);
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Training konnte nicht abgeschlossen werden',
+      life: 3000
+    });
+  }
+};
 
 const descriptionDialog = ref({
   visible: false,
@@ -337,6 +496,8 @@ const showDescription = (exercise) => {
     exercise
   }
 }
+
+const toast = useToast();
 </script>
 
 <style scoped>

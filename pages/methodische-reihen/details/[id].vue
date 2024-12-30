@@ -103,6 +103,49 @@
           </div>
         </template>
       </Card>
+
+      <!-- Spieler Fortschritt -->
+      <Card class="progress-section">
+        <template #title>
+          Spieler Fortschritt
+        </template>
+        <template #content>
+          <div class="progress-container">
+            <div v-if="!playerProgress?.length" class="no-progress">
+              Noch keine Spieler haben Übungen aus dieser Reihe absolviert
+            </div>
+            <div v-else class="progress-list">
+              <div v-for="progress in playerProgress" 
+                   :key="progress.id"
+                   class="player-progress-item">
+                <div class="player-info">
+                  <img :src="progress.player.avatar || '/default-avatar.png'" 
+                       :alt="progress.player.name"
+                       class="player-avatar" />
+                  <div class="player-details">
+                    <h3>{{ progress.player.name }}</h3>
+                    <div class="progress-stats">
+                      <span class="completed-exercises">
+                        {{ progress.completedExercises?.length || 0 }} / {{ methodicalSeries.exercises.length }} Übungen
+                      </span>
+                      <span class="last-updated" v-if="progress.lastUpdated">
+                        Zuletzt: {{ formatDate(progress.lastUpdated) }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div class="progress-actions">
+                  <Button
+                    :label="progress.mastered ? 'Beherrscht' : 'Als beherrscht markieren'"
+                    :class="['p-button-sm', progress.mastered ? 'p-button-success' : 'p-button-secondary']"
+                    @click="toggleMastered(progress)"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
+      </Card>
     </div>
 
     <!-- Lösch-Dialog -->
@@ -181,6 +224,7 @@ const exerciseDialog = ref({
   visible: false,
   exercise: null
 })
+const playerProgress = ref([])
 
 const getCategorySeverity = (category) => {
   const severityMap = {
@@ -192,10 +236,61 @@ const getCategorySeverity = (category) => {
   return severityMap[category] || 'info'
 }
 
+const formatDate = (date) => {
+  return new Date(date).toLocaleDateString('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  })
+}
+
+const toggleMastered = async (progress) => {
+  try {
+    const response = await fetch(
+      `${API_URL}/api/player-progresses/${progress.id}`,
+      {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${authStore.token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          data: {
+            mastered: !progress.mastered,
+            lastUpdated: new Date().toISOString()
+          }
+        })
+      }
+    )
+
+    if (!response.ok) {
+      throw new Error('Fehler beim Aktualisieren des Fortschritts')
+    }
+
+    // Aktualisiere den lokalen Status
+    progress.mastered = !progress.mastered
+    
+    toast.add({
+      severity: 'success',
+      summary: 'Erfolg',
+      detail: `Status wurde ${progress.mastered ? 'als beherrscht' : 'als nicht beherrscht'} markiert`,
+      life: 3000
+    })
+  } catch (error) {
+    console.error('Error updating progress:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: error.message,
+      life: 3000
+    })
+  }
+}
+
 const fetchMethodicalSeries = async () => {
   try {
     const response = await fetch(
-      `${API_URL}/api/methodische-reihen?filters[documentId][$eq]=${route.params.id}&populate=*`,
+      `${API_URL}/api/methodische-reihen?filters[documentId][$eq]=${route.params.id}&populate[exercises][populate]=*&populate[playerProgresses][populate][player][populate]=*`,
       {
         headers: {
           'Authorization': `Bearer ${authStore.token}`,
@@ -236,7 +331,17 @@ const fetchMethodicalSeries = async () => {
       })) || []
     }
 
+    // Set player progress
+    playerProgress.value = item.playerProgresses?.map(progress => ({
+      id: progress.id,
+      player: progress.player,
+      completedExercises: progress.completedExercises || [],
+      lastUpdated: progress.lastUpdated,
+      mastered: progress.mastered || false
+    })) || []
+
     console.log('Processed methodical series:', methodicalSeries.value)
+    console.log('Player progress:', playerProgress.value)
   } catch (error) {
     console.error('Error fetching methodical series:', error)
     toast.add({
@@ -460,6 +565,71 @@ onMounted(() => {
   margin-top: 1rem;
 }
 
+.progress-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.no-progress {
+  text-align: center;
+  padding: 2rem;
+  color: var(--text-color-secondary);
+  font-style: italic;
+}
+
+.progress-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.player-progress-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--surface-ground);
+  border-radius: var(--border-radius);
+  padding: 1rem;
+  border: 1px solid var(--surface-border);
+}
+
+.player-info {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.player-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.player-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.player-details h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.progress-stats {
+  display: flex;
+  gap: 1rem;
+  color: var(--text-color-secondary);
+  font-size: 0.9rem;
+}
+
+.progress-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
 @media (max-width: 768px) {
   .header-section {
     flex-direction: column;
@@ -483,6 +653,20 @@ onMounted(() => {
 
   .col-span-2 {
     grid-column: auto;
+  }
+
+  .player-progress-item {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+
+  .progress-actions {
+    width: 100%;
+  }
+
+  .progress-actions .p-button {
+    width: 100%;
   }
 }
 </style> 

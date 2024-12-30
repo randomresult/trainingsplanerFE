@@ -268,6 +268,48 @@
         </template>
       </Card>
 
+      <!-- Methodische Reihen -->
+      <Card class="card-container">
+        <template #header>
+          <div class="flex justify-between items-center p-md">
+            <h3 class="text-lg font-semibold m-0">Methodische Reihen</h3>
+          </div>
+        </template>
+        <template #content>
+          <div v-if="!playerProgress?.length" class="flex flex-col items-center gap-md p-xl text-secondary">
+            <i class="pi pi-info-circle text-xl"></i>
+            <span>Keine methodischen Reihen begonnen</span>
+          </div>
+          <div v-else class="grid grid-cols-1 gap-md">
+            <div v-for="progress in playerProgress" 
+                 :key="progress.id"
+                 class="flex justify-between items-center p-md bg-surface-50 rounded-md border border-surface-200">
+              <div class="flex-1">
+                <h4 class="text-md font-semibold m-0">{{ progress.methodicalSeries?.name }}</h4>
+                <div class="flex gap-md text-sm text-secondary mt-1">
+                  <span>
+                    {{ progress.completedExercises?.length || 0 }} / {{ progress.methodicalSeries?.exercises?.length || 0 }} Übungen
+                  </span>
+                  <span v-if="progress.lastUpdated">
+                    Zuletzt: {{ formatDate(progress.lastUpdated) }}
+                  </span>
+                </div>
+              </div>
+              <div class="flex items-center gap-sm">
+                <Tag :value="getProgressStatus(progress)"
+                     :severity="getProgressSeverity(progress)" />
+                <Button
+                  icon="pi pi-external-link"
+                  class="p-button-rounded p-button-text"
+                  @click="navigateToSeries(progress.methodicalSeries?.documentId)"
+                  v-tooltip="'Details anzeigen'"
+                />
+              </div>
+            </div>
+          </div>
+        </template>
+      </Card>
+
       <!-- Training History Section -->
       <Card class="card-container">
         <template #header>
@@ -314,7 +356,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import Accordion from 'primevue/accordion';
 import AccordionTab from 'primevue/accordiontab';
 import Card from 'primevue/card';
@@ -325,12 +367,14 @@ import { api } from '~/services/api'
 
 // Route und Basis-Refs
 const route = useRoute();
+const router = useRouter();
 const player = ref(null);
 const playerTrainings = ref([]);
 const allTrainings = ref([]);
 const opponentDetails = ref(new Map());
 const isLoading = ref(true);
 const activeTrainerTableTabs = ref([0, 1, 2]);
+const playerProgress = ref([])
 
 // Computed Properties
 const sortedPlayerlog = computed(() => {
@@ -481,6 +525,32 @@ const fetchAllTrainings = async () => {
   }
 };
 
+const fetchPlayerProgress = async (playerId) => {
+  try {
+    const response = await api.get(`/player-progresses?populate[methodicalSeries][populate][exercises]=*&filters[player][id][$eq]=${playerId}`);
+    
+    if (response?.data) {
+      playerProgress.value = response.data.map(progress => ({
+        id: progress.id,
+        methodicalSeries: {
+          id: progress.methodicalSeries?.id,
+          name: progress.methodicalSeries?.name,
+          documentId: progress.methodicalSeries?.documentId,
+          exercises: progress.methodicalSeries?.exercises || []
+        },
+        completedExercises: progress.completedExercises || [],
+        lastUpdated: progress.lastUpdated,
+        notes: progress.notes
+      }));
+    }
+    
+    console.log('Player progress:', playerProgress.value);
+  } catch (error) {
+    console.error('Fehler beim Laden der Fortschritte:', error);
+    playerProgress.value = [];
+  }
+};
+
 const fetchPlayer = async () => {
   isLoading.value = true;
   try {
@@ -495,7 +565,10 @@ const fetchPlayer = async () => {
       'trainings',
       'trainings.exercises',
       'Playerlog.workedonfocusareas',
-      'Playerlog.needfocusareas'
+      'Playerlog.needfocusareas',
+      'playerProgresses',
+      'playerProgresses.methodicalSeries',
+      'playerProgresses.methodicalSeries.exercises'
     ].map((field, index) => `populate[${index}]=${field}`).join('&');
 
     const response = await api.get(`/players?filters[documentId][$eq]=${documentId}&${populateQuery}`);
@@ -522,6 +595,9 @@ const fetchPlayer = async () => {
       Battlebook: playerData.Battlebook || []
     };
 
+    // Lade die Fortschritte des Spielers
+    await fetchPlayerProgress(playerData.id);
+
     // Lade alle Trainings für die Matrix
     await fetchAllTrainings();
 
@@ -536,6 +612,22 @@ const fetchPlayer = async () => {
         playerData.Battlebook.map(entry => fetchOpponentDetails(entry.Name))
       );
     }
+
+    // Verarbeite methodische Reihen
+    playerProgress.value = playerData.playerProgresses?.map(progress => ({
+      id: progress.id,
+      methodicalSeries: {
+        id: progress.methodicalSeries?.id,
+        name: progress.methodicalSeries?.name,
+        documentId: progress.methodicalSeries?.documentId,
+        exercises: progress.methodicalSeries?.exercises || []
+      },
+      completedExercises: progress.completedExercises || [],
+      lastUpdated: progress.lastUpdated,
+      notes: progress.notes
+    })) || [];
+
+    console.log('Player progress:', playerProgress.value);
 
   } catch (error) {
     console.error('Fehler beim Laden der Spielerdaten:', error);
@@ -600,6 +692,30 @@ const hasParticipated = (training) => {
     pt.id === training.id || pt.documentId === training.documentId
   );
 };
+
+const getProgressStatus = (progress) => {
+  const total = progress.methodicalSeries?.exercises?.length || 0
+  const completed = progress.completedExercises?.length || 0
+  
+  if (completed === 0) return 'Nicht begonnen'
+  if (completed === total) return 'Abgeschlossen'
+  return `${completed}/${total} Übungen`
+}
+
+const getProgressSeverity = (progress) => {
+  const total = progress.methodicalSeries?.exercises?.length || 0
+  const completed = progress.completedExercises?.length || 0
+  
+  if (completed === 0) return 'danger'
+  if (completed === total) return 'success'
+  return 'info'
+}
+
+const navigateToSeries = (documentId) => {
+  if (documentId) {
+    router.push(`/methodische-reihen/details/${documentId}`)
+  }
+}
 </script>
 
 <style>
