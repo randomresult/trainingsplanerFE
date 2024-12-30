@@ -113,11 +113,13 @@ import InputText from 'primevue/inputtext'
 import Dropdown from 'primevue/dropdown'
 import RichTextEditor from '~/components/RichTextEditor.client.vue'
 import ImageUpload from '~/components/ImageUpload.client.vue'
+import { useAuthStore } from '~/stores/auth'
 
 const router = useRouter()
 const toast = useToast()
 const API_URL = 'https://trainingsplaner-strapi.onrender.com'
 const saving = ref(false)
+const authStore = useAuthStore()
 
 // Form state
 const form = ref({
@@ -182,7 +184,8 @@ const createOpponent = async () => {
     const response = await fetch(`${API_URL}/api/opponents`, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authStore.token}`
       },
       body: JSON.stringify(requestData)
     })

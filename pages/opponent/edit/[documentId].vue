@@ -105,7 +105,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useToast } from "primevue/usetoast"
 import Card from 'primevue/card'
@@ -114,12 +114,14 @@ import InputText from 'primevue/inputtext'
 import Dropdown from 'primevue/dropdown'
 import RichTextEditor from '~/components/RichTextEditor.client.vue'
 import ImageUpload from '~/components/ImageUpload.client.vue'
+import { useAuthStore } from '~/stores/auth'
 
 const router = useRouter()
 const route = useRoute()
 const toast = useToast()
 const saving = ref(false)
 const API_URL = 'https://trainingsplaner-strapi.onrender.com'
+const authStore = useAuthStore()
 
 // Form state
 const form = ref({
@@ -171,21 +173,32 @@ const handleImageError = (error) => {
 const fetchOpponent = async () => {
   if (!isEdit.value) return
   try {
-    const response = await fetch(`${API_URL}/api/opponents/${route.params.documentId}?populate=*`)
-    const result = await response.json()
+    const response = await fetch(
+      `${API_URL}/api/opponents/${route.params.documentId}?populate=*`,
+      {
+        headers: {
+          'Authorization': `Bearer ${authStore.token}`,
+          'Content-Type': 'application/json'
+        }
+      }
+    )
     
-    console.log('Full API Response:', result);
+    if (!response.ok) {
+      const errorData = await response.json()
+      console.error('API Error:', errorData)
+      throw new Error('Fehler beim Laden der Daten')
+    }
+    
+    const result = await response.json()
+    console.log('Full API Response:', result)
 
-    // Überprüfen Sie, ob result.data existiert
     if (!result.data) {
-      throw new Error('Keine Daten vom Server erhalten');
+      throw new Error('Keine Daten vom Server erhalten')
     }
 
-    // Die Daten sind direkt in result.data, nicht in attributes
-    const opponentData = result.data;
-    console.log('Opponent Data:', opponentData);
+    const opponentData = result.data
+    console.log('Opponent Data:', opponentData)
 
-    // Setze die Formularwerte direkt aus den Daten
     form.value = {
       Name: opponentData.Name || '',
       Playhand: opponentData.Playhand || null,
@@ -195,9 +208,9 @@ const fetchOpponent = async () => {
       LinkMyTischtennis: opponentData.LinkMyTischtennis || '',
       Note: opponentData.Note || '',
       Image: opponentData.Image?.id || null
-    };
+    }
 
-    console.log('Form after setting:', form.value);
+    console.log('Form after setting:', form.value)
 
   } catch (error) {
     console.error('Error fetching opponent:', error)
@@ -241,13 +254,15 @@ const saveOpponent = async () => {
       method,
       headers: {
         'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authStore.token}`
       },
       body: JSON.stringify(requestData),
     })
 
     if (!updateResponse.ok) {
       const errorData = await updateResponse.json()
-      throw new Error(`Error saving opponent: ${JSON.stringify(errorData)}`)
+      console.error('API Error:', errorData)
+      throw new Error(`Fehler beim Speichern: ${JSON.stringify(errorData)}`)
     }
 
     toast.add({

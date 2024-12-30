@@ -1,5 +1,6 @@
 <template>
   <div v-if="opponent && !isLoading" class="page-container">
+    <Toast position="top-right" />
     <!-- Header Section -->
     <div class="player-header">
       <h1 class="page-title">{{ opponent.Name }}</h1>
@@ -108,12 +109,17 @@ import { useRouter, useRoute } from 'vue-router'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
 import ProgressSpinner from 'primevue/progressspinner'
+import { useAuthStore } from '~/stores/auth'
+import { useToast } from 'primevue/usetoast'
 
 const router = useRouter()
 const route = useRoute()
 const opponent = ref(null)
 const isLoading = ref(true)
 const API_URL = 'https://trainingsplaner-strapi.onrender.com'
+
+const authStore = useAuthStore()
+const toast = useToast()
 
 const formatDate = (dateString) => {
   if (!dateString) return '-'
@@ -141,16 +147,37 @@ const fetchOpponent = async () => {
   isLoading.value = true
   try {
     const response = await fetch(
-        `${API_URL}/api/opponents/${route.params.documentId}?populate=*`
+        `${API_URL}/api/opponents/${route.params.documentId}?populate=*`,
+        {
+          headers: {
+            'Authorization': `Bearer ${authStore.token}`,
+            'Content-Type': 'application/json'
+          }
+        }
     )
 
-    if (!response.ok) throw new Error('Opponent nicht gefunden')
+    if (!response.ok) {
+      console.error('Full API Response:', await response.json())
+      if (response.status === 403) {
+        throw new Error('Keine Berechtigung zum Abrufen der Daten')
+      }
+      throw new Error('Opponent nicht gefunden')
+    }
 
     const result = await response.json()
+    if (!result.data) {
+      throw new Error('Keine Daten vom Server erhalten')
+    }
     opponent.value = result.data
   } catch (error) {
-    console.error('Fehler beim Laden der Spielerdaten:', error)
+    console.error('Error fetching opponent:', error)
     opponent.value = null
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: error.message,
+      life: 3000
+    })
   } finally {
     isLoading.value = false
   }
