@@ -39,7 +39,7 @@
       <Column field="name" header="Name" sortable>
         <template #body="{ data }">
           <NuxtLink 
-            :to="'/methodische-reihen/details/' + data.id"
+            :to="'/methodische-reihen/details/' + data.documentId"
             class="text-primary hover:text-primary-600"
           >
             {{ data.name }}
@@ -71,12 +71,12 @@
             <Button 
               icon="pi pi-pencil" 
               class="p-button-rounded p-button-secondary p-button-sm" 
-              @click="navigateToEdit(data.id)"
+              @click="navigateToEdit(data.documentId)"
             />
             <Button 
               icon="pi pi-eye" 
               class="p-button-rounded p-button-info p-button-sm" 
-              @click="navigateToDetails(data.id)"
+              @click="navigateToDetails(data.documentId)"
             />
           </div>
         </template>
@@ -118,12 +118,12 @@ const getCategorySeverity = (category) => {
   return severityMap[category] || 'info'
 }
 
-const navigateToEdit = (id) => {
-  router.push(`/methodische-reihen/edit/${id}`)
+const navigateToEdit = (documentId) => {
+  router.push(`/methodische-reihen/edit/${documentId}`)
 }
 
-const navigateToDetails = (id) => {
-  router.push(`/methodische-reihen/details/${id}`)
+const navigateToDetails = (documentId) => {
+  router.push(`/methodische-reihen/details/${documentId}`)
 }
 
 const fetchMethodicalSeries = async () => {
