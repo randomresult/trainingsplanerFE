@@ -119,11 +119,8 @@
                    :key="progress.id"
                    class="player-progress-item">
                 <div class="player-info">
-                  <img :src="progress.player.avatar || '/default-avatar.png'" 
-                       :alt="progress.player.name"
-                       class="player-avatar" />
                   <div class="player-details">
-                    <h3>{{ progress.player.name }}</h3>
+                    <h3>{{ progress.player.firstname }} {{ progress.player.Name }}</h3>
                     <div class="progress-stats">
                       <span class="completed-exercises">
                         {{ progress.completedExercises?.length || 0 }} / {{ methodicalSeries.exercises.length }} Übungen
@@ -598,13 +595,6 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 1rem;
-}
-
-.player-avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  object-fit: cover;
 }
 
 .player-details {
