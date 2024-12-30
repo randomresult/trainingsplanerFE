@@ -118,25 +118,37 @@
               <div v-for="progress in playerProgress" 
                    :key="progress.id"
                    class="player-progress-item">
-                <div class="player-info">
-                  <div class="player-details">
-                    <h3>{{ progress.player.firstname }} {{ progress.player.Name }}</h3>
-                    <div class="progress-stats">
-                      <span class="completed-exercises">
-                        {{ progress.completedExercises?.length || 0 }} / {{ methodicalSeries.exercises.length }} Übungen
-                      </span>
-                      <span class="last-updated" v-if="progress.lastUpdated">
-                        Zuletzt: {{ formatDate(progress.lastUpdated) }}
-                      </span>
+                <div class="player-row">
+                  <div class="player-info" @click="progress.showDetails = !progress.showDetails">
+                    <i :class="['pi', progress.showDetails ? 'pi-chevron-down' : 'pi-chevron-right']" />
+                    <div class="player-details">
+                      <h3>{{ progress.player.firstname }} {{ progress.player.Name }}</h3>
+                      <div class="progress-stats">
+                        <span class="completed-exercises">
+                          {{ progress.completedExercises?.length || 0 }} / {{ methodicalSeries.exercises.length }} Übungen
+                        </span>
+                        <span class="last-updated" v-if="progress.lastUpdated">
+                          Zuletzt: {{ formatDate(progress.lastUpdated) }}
+                        </span>
+                      </div>
                     </div>
                   </div>
+                  <div class="progress-actions">
+                    <Button
+                      :label="progress.mastered ? 'Beherrscht' : 'Als beherrscht markieren'"
+                      :class="['p-button-sm', progress.mastered ? 'p-button-success' : 'p-button-secondary']"
+                      @click="toggleMastered(progress)"
+                    />
+                  </div>
                 </div>
-                <div class="progress-actions">
-                  <Button
-                    :label="progress.mastered ? 'Beherrscht' : 'Als beherrscht markieren'"
-                    :class="['p-button-sm', progress.mastered ? 'p-button-success' : 'p-button-secondary']"
-                    @click="toggleMastered(progress)"
-                  />
+                <div v-if="progress.showDetails" class="exercise-progress-list">
+                  <div v-for="exercise in methodicalSeries.exercises" 
+                       :key="exercise.id"
+                       class="exercise-progress-item">
+                    <i :class="['pi', isExerciseCompleted(progress, exercise) ? 'pi-check-circle' : 'pi-circle']"
+                       :style="{ color: isExerciseCompleted(progress, exercise) ? 'var(--green-500)' : 'var(--text-color-secondary)' }" />
+                    <span>{{ exercise.name }}</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -334,7 +346,8 @@ const fetchMethodicalSeries = async () => {
       player: progress.player,
       completedExercises: progress.completedExercises || [],
       lastUpdated: progress.lastUpdated,
-      mastered: progress.mastered || false
+      mastered: progress.mastered || false,
+      showDetails: false
     })) || []
 
     console.log('Processed methodical series:', methodicalSeries.value)
@@ -403,6 +416,10 @@ const showExerciseDetails = (exercise) => {
     visible: true,
     exercise
   }
+}
+
+const isExerciseCompleted = (progress, exercise) => {
+  return progress.completedExercises?.some(ex => ex.documentId === exercise.documentId) || false
 }
 
 onMounted(() => {
@@ -583,18 +600,25 @@ onMounted(() => {
 
 .player-progress-item {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
   background: var(--surface-ground);
   border-radius: var(--border-radius);
   padding: 1rem;
   border: 1px solid var(--surface-border);
 }
 
+.player-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
 .player-info {
   display: flex;
   align-items: center;
   gap: 1rem;
+  cursor: pointer;
 }
 
 .player-details {
@@ -618,6 +642,25 @@ onMounted(() => {
 .progress-actions {
   display: flex;
   gap: 0.5rem;
+}
+
+.exercise-progress-list {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--surface-border);
+  width: 100%;
+}
+
+.exercise-progress-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  margin-left: 2rem;
+}
+
+.exercise-progress-item i {
+  font-size: 1.1rem;
 }
 
 @media (max-width: 768px) {
@@ -645,7 +688,7 @@ onMounted(() => {
     grid-column: auto;
   }
 
-  .player-progress-item {
+  .player-row {
     flex-direction: column;
     gap: 1rem;
     align-items: flex-start;
