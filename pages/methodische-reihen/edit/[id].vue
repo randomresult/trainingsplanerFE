@@ -335,8 +335,14 @@ const addSelectedExercises = () => {
   showExerciseDialog.value = false
 }
 
-const removeExercise = (exercise) => {
-  selectedExercises.value = selectedExercises.value.filter(e => e.id !== exercise.id)
+const removeExercise = (exerciseToRemove) => {
+  selectedExercises.value = selectedExercises.value.filter(
+    exercise => exercise.id !== exerciseToRemove.id
+  )
+  // Nach dem Löschen einer Übung setzen wir den Query-Parameter
+  router.replace({
+    query: { ...route.query, exerciseRemoved: 'true' }
+  })
 }
 
 const validateForm = () => {
@@ -372,12 +378,7 @@ const updateMethodicalSeries = async () => {
         category: formData.value.category,
         goal: formData.value.goal,
         description: formData.value.description,
-        exercises: {
-          connect: selectedExercises.value.map(exercise => ({
-            id: exercise.id,
-            documentId: exercise.documentId
-          }))
-        }
+        exercises: selectedExercises.value.map(exercise => exercise.id)
       }
     }
 
