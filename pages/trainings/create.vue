@@ -217,7 +217,15 @@ const loadExercises = async () => {
       }
     })
     console.log('Raw Exercises Response:', response)
-    exercisesData.value = response.data
+    exercisesData.value = response.data.map(item => ({
+      id: item.id,
+      documentId: item.documentId,
+      Name: item.Name,
+      Minutes: item.Minutes,
+      Description: item.Description,
+      categories: item.categories || [],
+      focusareas: item.focusareas || []
+    }))
   } catch (error) {
     console.error('Error loading exercises:', error)
   }
@@ -297,7 +305,10 @@ const saveTraining = async () => {
         Date: trainingDetails.value.date,
         Description: trainingDetails.value.description,
         exercises: {
-          connect: selectedExercises.value.map(ex => ex.id)
+          connect: selectedExercises.value.map(exercise => ({
+            id: exercise.id,
+            documentId: exercise.documentId
+          }))
         },
         training_status: 'draft'
       }
