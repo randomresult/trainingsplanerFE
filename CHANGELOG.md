@@ -108,5 +108,11 @@ Begin check-in process and document analysis.
 
 ## [Unreleased]
 
+### Added
+- Initiale Projektstruktur definiert
+- Grundlegende Routing-Struktur implementiert
+- Dokumentation der Projektarchitektur erstellt
+
 ### Changed
-[Document all changes here.]
+- Standardisierung der URL-Parameter: documentId für Root-Komponenten
+- Einheitliche Strukturierung der Verzeichnisse
