@@ -145,6 +145,10 @@ Begin check-in process and document analysis.
   - Verwendung von documentId für alle Spieler-bezogenen Aufrufe
   - Optimierte Datenabfragen mit verschachtelten Beziehungen
   - Verbesserte Fehlerbehandlung für komplexe Datenstrukturen
+- Verbesserte Trainingsabschluss-Logik:
+  - Korrekte Verwendung von documentId statt numerischer ID bei Spielerfortschritten
+  - Vollständiges Laden aller Fortschrittsdaten mit populate=*
+  - Unterstützung für mehrere Spieler und mehrfache Übungszuordnungen
 
 ### Technical Notes
 - **Strapi v5 API-Pfade**:
@@ -156,7 +160,7 @@ Begin check-in process and document analysis.
   - Fallback auf numerische ID wenn documentId nicht verfügbar
   - API-Antworten müssen auf beide ID-Typen geprüft werden
 - **Strapi v5 Update-Operationen**:
-  - Für PUT-Anfragen wird die numerische ID verwendet
+  - Für PUT-Anfragen wird die documentId verwendet
   - Für GET-Anfragen und Routing wird die documentId verwendet
 - **Methodische Reihen Implementierung**:
   - Verwendung von documentId für alle API-Aufrufe
@@ -168,3 +172,7 @@ Begin check-in process and document analysis.
   - Optimierte API-Aufrufe für bessere Performance
   - Automatische Zeitstempel-Aktualisierung
   - Robuste Validierung aller Spielerdaten
+- **Trainingsabschluss Implementierung**:
+  - Korrekte Handhabung von Übungen in mehreren methodischen Reihen
+  - Vollständige Aktualisierung aller betroffenen Spielerfortschritte
+  - Verwendung von documentId für alle API-Operationen

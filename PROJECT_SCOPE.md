@@ -93,6 +93,7 @@ playerProgress: [{
 ### **API-Endpunkte**
 - GET `/api/methodische-reihen?filters[documentId][$eq]=${documentId}&populate[exercises][populate]=*&populate[playerProgresses][populate][player][populate]=*`
 - PUT `/api/player-progresses/${documentId}`
+- GET `/api/player-progresses?filters[player][id][$eq]=${playerId}&populate[methodicalSeries]=*`
 
 ### **Besonderheiten**
 1. Beherrschungsstatus:
@@ -104,11 +105,20 @@ playerProgress: [{
    - Detaillierte Ansicht der abgeschlossenen Übungen pro Spieler
    - Zeitstempel der letzten Aktualisierung
    - Expandierbare Detailansicht für jede Übung
+   - Unterstützung für Übungen in mehreren methodischen Reihen
+   - Korrekte Aktualisierung aller betroffenen Reihen beim Trainingsabschluss
 
 3. Datenverarbeitung:
    - Verwendung von documentId für alle API-Aufrufe
    - Robuste Fehlerbehandlung bei fehlenden Daten
    - Automatische Datenstrukturierung nach API-Antwort
+   - Vollständiges Laden aller benötigten Relationen mit populate=*
+
+4. Trainingsabschluss:
+   - Mehrfachzuordnung von Übungen zu methodischen Reihen möglich
+   - Automatische Aktualisierung aller relevanten Spielerfortschritte
+   - Verwendung von documentId für alle Update-Operationen
+   - Robuste Fehlerbehandlung bei parallelen Updates
 
 ## **Spieler - Implementierungsdetails**
 
