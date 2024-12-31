@@ -297,8 +297,13 @@
                     </span>
                   </div>
                 </div>
-                <Tag :value="getProgressStatus(progress)"
-                     :severity="getProgressSeverity(progress)" />
+                <div class="progress-actions">
+                  <Button
+                    :label="progress.mastered ? 'Beherrscht' : 'Als beherrscht markieren'"
+                    :class="['p-button-sm', progress.mastered ? 'p-button-success' : 'p-button-secondary']"
+                    @click.stop="toggleMastered(progress)"
+                  />
+                </div>
               </div>
               <div v-if="progress.showDetails" class="exercise-list">
                 <div v-for="exercise in progress.methodicalSeries?.exercises" 
@@ -367,11 +372,14 @@ import Card from 'primevue/card';
 import Tag from 'primevue/tag';
 import Button from 'primevue/button';
 import ProgressSpinner from 'primevue/progressspinner';
+import { useToast } from 'primevue/usetoast';
 import { api } from '~/services/api'
+import { useAuthStore } from '~/stores/auth'
 
 // Route und Basis-Refs
 const route = useRoute();
 const router = useRouter();
+const toast = useToast();
 const player = ref(null);
 const playerTrainings = ref([]);
 const allTrainings = ref([]);
@@ -379,6 +387,8 @@ const opponentDetails = ref(new Map());
 const isLoading = ref(true);
 const activeTrainerTableTabs = ref([0, 1, 2]);
 const playerProgress = ref([])
+const authStore = useAuthStore()
+const API_URL = 'https://trainingsplaner-strapi.onrender.com'
 
 // Computed Properties
 const sortedPlayerlog = computed(() => {
@@ -533,23 +543,25 @@ const fetchPlayerProgress = async (playerId) => {
   try {
     const response = await api.get(`/player-progresses?populate[methodicalSeries][populate][exercises]=*&filters[player][id][$eq]=${playerId}`);
     
-    if (response?.data) {
-      playerProgress.value = response.data.map(progress => ({
+    if (response?.data?.data) {
+      playerProgress.value = response.data.data.map(progress => ({
         id: progress.id,
+        documentId: progress.attributes.documentId || progress.id,
         methodicalSeries: {
-          id: progress.methodicalSeries?.id,
-          name: progress.methodicalSeries?.name,
-          documentId: progress.methodicalSeries?.documentId,
-          exercises: progress.methodicalSeries?.exercises || []
+          id: progress.attributes.methodicalSeries?.data?.id,
+          name: progress.attributes.methodicalSeries?.data?.attributes?.name,
+          documentId: progress.attributes.methodicalSeries?.data?.attributes?.documentId,
+          exercises: progress.attributes.methodicalSeries?.data?.attributes?.exercises || []
         },
-        completedExercises: progress.completedExercises || [],
-        lastUpdated: progress.lastUpdated,
-        notes: progress.notes,
+        completedExercises: progress.attributes.completedExercises || [],
+        lastUpdated: progress.attributes.lastUpdated,
+        mastered: progress.attributes.mastered || false,
+        notes: progress.attributes.notes,
         showDetails: false
       }));
     }
     
-    console.log('Player progress:', playerProgress.value);
+    console.log('Player progress with documentIds:', playerProgress.value);
   } catch (error) {
     console.error('Fehler beim Laden der Fortschritte:', error);
     playerProgress.value = [];
@@ -732,6 +744,7 @@ const processPlayerData = (data) => {
   if (data.playerProgresses?.data) {
     player.value.playerProgresses = data.playerProgresses.data.map(progress => ({
       id: progress.id,
+      documentId: progress.attributes.documentId,
       methodicalSeries: progress.attributes.methodicalSeries?.data?.attributes,
       completedExercises: progress.attributes.completedExercises || [],
       mastered: progress.attributes.mastered || false,
@@ -740,6 +753,55 @@ const processPlayerData = (data) => {
   }
   // ... existing code ...
 }
+
+const toggleMastered = async (progress) => {
+  try {
+    console.log('Progress object:', progress);
+    
+    if (!progress?.id) {
+      throw new Error('Progress ID ist nicht verfügbar');
+    }
+
+    const response = await fetch(
+      `${API_URL}/api/player-progresses/${progress.id}`,
+      {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${authStore.token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          data: {
+            mastered: !progress.mastered,
+            lastUpdated: new Date().toISOString()
+          }
+        })
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error('Fehler beim Aktualisieren des Fortschritts');
+    }
+
+    // Aktualisiere den lokalen Status
+    progress.mastered = !progress.mastered;
+    
+    toast.add({
+      severity: 'success',
+      summary: 'Erfolg',
+      detail: `Status wurde ${progress.mastered ? 'als beherrscht' : 'als nicht beherrscht'} markiert`,
+      life: 3000
+    });
+  } catch (error) {
+    console.error('Error updating progress:', error);
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Status konnte nicht aktualisiert werden',
+      life: 3000
+    });
+  }
+};
 </script>
 
 <style>

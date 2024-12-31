@@ -21,9 +21,7 @@ export default defineNuxtConfig({
     components: {
       include: ['*']
     },
-    directives: {
-      include: ['Tooltip']
-    }
+    directives: ['Tooltip']
   },
   // Middleware wird in Nuxt 3 automatisch aus dem middleware-Verzeichnis geladen
 })

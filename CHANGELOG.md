@@ -112,7 +112,50 @@ Begin check-in process and document analysis.
 - Initiale Projektstruktur definiert
 - Grundlegende Routing-Struktur implementiert
 - Dokumentation der Projektarchitektur erstellt
+- Neue Validierung für methodische Reihen:
+  - Reihe kann nur als beherrscht markiert werden, wenn alle Übungen abgeschlossen sind
+  - Warnung bei Versuch, unvollständige Reihe als beherrscht zu markieren
 
 ### Changed
 - Standardisierung der URL-Parameter: documentId für Root-Komponenten
 - Einheitliche Strukturierung der Verzeichnisse
+- Dokumentation der Strapi v5 Besonderheiten:
+  - Verwendung von documentId statt numerischer IDs
+  - API-Pfad-Format: `/api/[collection-name]/[collection-name]/[documentId]`
+  - Ausnahmen von dieser Regel müssen explizit dokumentiert werden
+
+### Fixed
+- Korrektur der API-Pfadstruktur für player-progresses
+  - Entfernung des doppelten "api" Präfix
+  - Korrekte Verwendung der documentId für Updates
+  - Vereinfachte URL-Struktur gemäß Strapi v5 Konventionen
+- Korrektur der documentId-Verwendung bei player-progresses
+  - Verwendung der korrekten Progress documentId statt methodischer Reihen documentId
+  - Verbesserte Fehlerbehandlung bei fehlender documentId
+- Verbesserte ID-Handhabung bei player-progresses
+  - Fallback auf numerische ID wenn documentId nicht verfügbar
+  - Korrekte Extraktion der documentId aus der API-Antwort
+  - Robustere Fehlerbehandlung bei fehlenden IDs
+- Korrektur der API-Aufrufe für player-progresses:
+  - Verwendung der documentId statt numerischer ID
+  - Verbesserte Fehlerbehandlung
+- Korrektur der ID-Verwendung bei player-progresses Updates:
+  - Verwendung der numerischen ID für PUT-Anfragen
+  - Verbesserte Datenextraktion beim Laden der Fortschritte
+  - Beibehaltung der Validierung für vollständig abgeschlossene Übungen
+- Tooltip-Warnung in methodischen Reihen behoben:
+  - Ersetzung von v-tooltip durch natives title-Attribut
+  - Vereinfachte Implementierung der Tooltip-Funktionalität
+
+### Technical Notes
+- **Strapi v5 API-Pfade**:
+  - Korrekte Struktur: `/[collection-name]/[documentId]`
+  - Der api-Service fügt automatisch das "/api" Präfix hinzu
+  - Numerische IDs werden NICHT verwendet
+- **Strapi v5 ID-Handhabung**:
+  - Primär wird documentId verwendet
+  - Fallback auf numerische ID wenn documentId nicht verfügbar
+  - API-Antworten müssen auf beide ID-Typen geprüft werden
+- **Strapi v5 Update-Operationen**:
+  - Für PUT-Anfragen wird die numerische ID verwendet
+  - Für GET-Anfragen und Routing wird die documentId verwendet

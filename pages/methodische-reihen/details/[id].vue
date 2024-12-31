@@ -95,7 +95,7 @@
                     icon="pi pi-info-circle"
                     class="p-button-rounded p-button-text"
                     @click="showExerciseDetails(exercise)"
-                    v-tooltip="'Details anzeigen'"
+                    :title="'Details anzeigen'"
                   />
                 </div>
               </div>
@@ -217,6 +217,7 @@ import Card from 'primevue/card'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import Tag from 'primevue/tag'
+import Tooltip from 'primevue/tooltip'
 import { useToast } from 'primevue/usetoast'
 import { useAuthStore } from '~/stores/auth'
 
@@ -234,6 +235,8 @@ const exerciseDialog = ref({
   exercise: null
 })
 const playerProgress = ref([])
+
+const vTooltip = Tooltip;
 
 const getCategorySeverity = (category) => {
   const severityMap = {
@@ -255,8 +258,30 @@ const formatDate = (date) => {
 
 const toggleMastered = async (progress) => {
   try {
+    console.log('Progress object:', progress);
+    
+    if (!progress?.documentId) {
+      throw new Error('Progress DocumentId ist nicht verfügbar');
+    }
+
+    // Prüfe ob alle Übungen abgeschlossen sind
+    const allExercisesCompleted = methodicalSeries.value.exercises.every(exercise => 
+      progress.completedExercises?.includes(exercise.id)
+    );
+
+    if (!allExercisesCompleted && !progress.mastered) {
+      toast.add({
+        severity: 'warn',
+        summary: 'Hinweis',
+        detail: 'Alle Übungen müssen erst abgeschlossen sein, bevor die Reihe als beherrscht markiert werden kann',
+        life: 3000
+      });
+      return;
+    }
+
+    // Verwende die documentId für den API-Aufruf
     const response = await fetch(
-      `${API_URL}/api/player-progresses/${progress.id}`,
+      `${API_URL}/api/player-progresses/${progress.documentId}`,
       {
         method: 'PUT',
         headers: {
@@ -270,31 +295,31 @@ const toggleMastered = async (progress) => {
           }
         })
       }
-    )
+    );
 
     if (!response.ok) {
-      throw new Error('Fehler beim Aktualisieren des Fortschritts')
+      throw new Error('Fehler beim Aktualisieren des Fortschritts');
     }
 
     // Aktualisiere den lokalen Status
-    progress.mastered = !progress.mastered
+    progress.mastered = !progress.mastered;
     
     toast.add({
       severity: 'success',
       summary: 'Erfolg',
       detail: `Status wurde ${progress.mastered ? 'als beherrscht' : 'als nicht beherrscht'} markiert`,
       life: 3000
-    })
+    });
   } catch (error) {
-    console.error('Error updating progress:', error)
+    console.error('Error updating progress:', error);
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: error.message,
+      detail: 'Status konnte nicht aktualisiert werden',
       life: 3000
-    })
+    });
   }
-}
+};
 
 const fetchMethodicalSeries = async () => {
   try {
@@ -306,21 +331,25 @@ const fetchMethodicalSeries = async () => {
           'Content-Type': 'application/json'
         }
       }
-    )
+    );
 
     if (!response.ok) {
-      throw new Error('Fehler beim Laden der methodischen Reihe')
+      throw new Error('Fehler beim Laden der methodischen Reihe');
     }
 
-    const result = await response.json()
-    console.log('API Response:', result)
+    const result = await response.json();
+    console.log('API Response:', result);
 
     if (!result.data || result.data.length === 0) {
-      throw new Error('Methodische Reihe nicht gefunden')
+      throw new Error('Methodische Reihe nicht gefunden');
     }
 
-    const item = result.data[0]
+    const item = result.data[0];
     
+    if (!item) {
+      throw new Error('Keine Daten in der Antwort gefunden');
+    }
+
     methodicalSeries.value = {
       id: item.id,
       documentId: item.documentId,
@@ -335,33 +364,48 @@ const fetchMethodicalSeries = async () => {
         type: exercise.Type,
         minutes: exercise.Minutes,
         description: exercise.Description,
-        categories: exercise.categories || [],
-        focusareas: exercise.focusareas || []
+        categories: exercise.categories?.map(cat => ({
+          id: cat.id,
+          name: cat.Name
+        })) || [],
+        focusareas: exercise.focusareas?.map(focus => ({
+          id: focus.id,
+          name: focus.Name
+        })) || []
       })) || []
-    }
+    };
 
-    // Set player progress
-    playerProgress.value = item.playerProgresses?.map(progress => ({
-      id: progress.id,
-      player: progress.player,
-      completedExercises: progress.completedExercises || [],
-      lastUpdated: progress.lastUpdated,
-      mastered: progress.mastered || false,
-      showDetails: false
-    })) || []
+    // Verarbeite den Spielerfortschritt
+    playerProgress.value = item.playerProgresses?.map(progress => {
+      const player = progress.player;
+      
+      return {
+        id: progress.id,
+        documentId: progress.documentId,
+        player: player ? {
+          id: player.id,
+          firstname: player.firstname,
+          Name: player.Name
+        } : null,
+        completedExercises: progress.completedExercises || [],
+        lastUpdated: progress.lastUpdated,
+        mastered: progress.mastered || false,
+        showDetails: false
+      };
+    }) || [];
 
-    console.log('Processed methodical series:', methodicalSeries.value)
-    console.log('Player progress:', playerProgress.value)
+    console.log('Processed methodical series:', methodicalSeries.value);
+    console.log('Player progress:', playerProgress.value);
   } catch (error) {
-    console.error('Error fetching methodical series:', error)
+    console.error('Error fetching methodical series:', error);
     toast.add({
       severity: 'error',
       summary: 'Fehler',
       detail: error.message,
       life: 3000
-    })
+    });
   }
-}
+};
 
 const navigateToEdit = () => {
   router.push(`/methodische-reihen/edit/${route.params.id}`)
