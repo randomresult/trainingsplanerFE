@@ -541,27 +541,54 @@ const fetchAllTrainings = async () => {
 
 const fetchPlayerProgress = async (playerId) => {
   try {
-    const response = await api.get(`/player-progresses?populate[methodicalSeries][populate][exercises]=*&filters[player][id][$eq]=${playerId}`);
+    console.log('Fetching progress for player documentId:', player.value.documentId);
+    const response = await api.get(
+      `/player-progresses?populate[methodicalSeries][populate][exercises]=*&populate[player]=*&filters[player][documentId][$eq]=${player.value.documentId}`
+    );
+    
+    console.log('Raw API Response:', response.data);
     
     if (response?.data?.data) {
-      playerProgress.value = response.data.data.map(progress => ({
-        id: progress.id,
-        documentId: progress.attributes.documentId || progress.id,
-        methodicalSeries: {
-          id: progress.attributes.methodicalSeries?.data?.id,
-          name: progress.attributes.methodicalSeries?.data?.attributes?.name,
-          documentId: progress.attributes.methodicalSeries?.data?.attributes?.documentId,
-          exercises: progress.attributes.methodicalSeries?.data?.attributes?.exercises || []
-        },
-        completedExercises: progress.attributes.completedExercises || [],
-        lastUpdated: progress.attributes.lastUpdated,
-        mastered: progress.attributes.mastered || false,
-        notes: progress.attributes.notes,
-        showDetails: false
-      }));
+      playerProgress.value = response.data.data.map(progress => {
+        console.log('Processing progress data:', {
+          id: progress.id,
+          documentId: progress.attributes?.documentId,
+          attributes: progress.attributes
+        });
+        
+        const methodicalSeriesData = progress.attributes?.methodicalSeries?.data;
+        const playerData = progress.attributes?.player?.data;
+        
+        return {
+          id: progress.id,
+          documentId: progress.attributes?.documentId, // Verwende die documentId aus den Attributen
+          player: playerData ? {
+            id: playerData.id,
+            documentId: playerData.attributes?.documentId
+          } : null,
+          methodicalSeries: methodicalSeriesData ? {
+            id: methodicalSeriesData.id,
+            documentId: methodicalSeriesData.attributes?.documentId,
+            name: methodicalSeriesData.attributes?.name,
+            exercises: methodicalSeriesData.attributes?.exercises?.data?.map(ex => ({
+              id: ex.id,
+              documentId: ex.attributes?.documentId,
+              name: ex.attributes?.Name,
+              type: ex.attributes?.Type,
+              minutes: ex.attributes?.Minutes,
+              description: ex.attributes?.Description
+            })) || []
+          } : null,
+          completedExercises: progress.attributes?.completedExercises || [],
+          lastUpdated: progress.attributes?.lastUpdated,
+          mastered: progress.attributes?.mastered || false,
+          showDetails: false
+        };
+      });
+    } else {
+      console.warn('No progress data found in response');
+      playerProgress.value = [];
     }
-    
-    console.log('Player progress with documentIds:', playerProgress.value);
   } catch (error) {
     console.error('Fehler beim Laden der Fortschritte:', error);
     playerProgress.value = [];
@@ -612,8 +639,8 @@ const fetchPlayer = async () => {
       Battlebook: playerData.Battlebook || []
     };
 
-    // Lade die Fortschritte des Spielers
-    await fetchPlayerProgress(playerData.id);
+    // Lade die Fortschritte des Spielers mit documentId
+    await fetchPlayerProgress(player.value.documentId);
 
     // Lade alle Trainings für die Matrix
     await fetchAllTrainings();
@@ -631,20 +658,26 @@ const fetchPlayer = async () => {
     }
 
     // Verarbeite methodische Reihen
-    playerProgress.value = playerData.playerProgresses?.map(progress => ({
-      id: progress.id,
-      methodicalSeries: {
-        id: progress.methodicalSeries?.id,
-        name: progress.methodicalSeries?.name,
-        documentId: progress.methodicalSeries?.documentId,
-        exercises: progress.methodicalSeries?.exercises || []
-      },
-      completedExercises: progress.completedExercises || [],
-      lastUpdated: progress.lastUpdated,
-      notes: progress.notes
-    })) || [];
+    playerProgress.value = playerData.playerProgresses?.map(progress => {
+      console.log('Processing player progress:', progress);
+      return {
+        id: progress.id,
+        documentId: progress.documentId, // Verwende die tatsächliche documentId
+        methodicalSeries: {
+          id: progress.methodicalSeries?.id,
+          documentId: progress.methodicalSeries?.documentId,
+          name: progress.methodicalSeries?.name,
+          exercises: progress.methodicalSeries?.exercises || []
+        },
+        completedExercises: progress.completedExercises || [],
+        lastUpdated: progress.lastUpdated,
+        mastered: progress.mastered || false,
+        notes: progress.notes,
+        showDetails: false
+      };
+    }) || [];
 
-    console.log('Player progress:', playerProgress.value);
+    console.log('Player progress after mapping:', playerProgress.value);
 
   } catch (error) {
     console.error('Fehler beim Laden der Spielerdaten:', error);
@@ -756,34 +789,61 @@ const processPlayerData = (data) => {
 
 const toggleMastered = async (progress) => {
   try {
-    console.log('Progress object:', progress);
+    console.log('Toggle Mastered called with progress:', progress);
     
-    if (!progress?.id) {
-      throw new Error('Progress ID ist nicht verfügbar');
+    if (!progress?.documentId) {
+      console.error('DocumentId fehlt:', progress);
+      throw new Error('DocumentId ist nicht verfügbar');
     }
 
-    const response = await fetch(
-      `${API_URL}/api/player-progresses/${progress.id}`,
-      {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${authStore.token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          data: {
-            mastered: !progress.mastered,
-            lastUpdated: new Date().toISOString()
-          }
-        })
-      }
+    const allExercisesCompleted = progress.methodicalSeries?.exercises?.every(exercise => 
+      progress.completedExercises?.includes(exercise.id)
     );
 
-    if (!response.ok) {
-      throw new Error('Fehler beim Aktualisieren des Fortschritts');
+    if (!allExercisesCompleted && !progress.mastered) {
+      toast.add({
+        severity: 'warn',
+        summary: 'Hinweis',
+        detail: 'Alle Übungen müssen erst abgeschlossen sein, bevor die Reihe als beherrscht markiert werden kann',
+        life: 3000
+      });
+      return;
     }
 
-    // Aktualisiere den lokalen Status
+    const updateData = {
+      data: {
+        mastered: !progress.mastered,
+        lastUpdated: new Date().toISOString(),
+        completedExercises: progress.completedExercises
+      }
+    };
+
+    if (progress.player?.documentId) {
+      updateData.data.player = {
+        connect: [progress.player.documentId]
+      };
+    }
+
+    if (progress.methodicalSeries?.documentId) {
+      updateData.data.methodicalSeries = {
+        connect: [progress.methodicalSeries.documentId]
+      };
+    }
+    
+    console.log('Sending update request:', {
+      endpoint: `/player-progresses/${progress.documentId}`,
+      data: updateData
+    });
+
+    const response = await api.put(
+      `/player-progresses/${progress.documentId}`,
+      updateData
+    );
+
+    if (response.error) {
+      throw new Error(response.error);
+    }
+
     progress.mastered = !progress.mastered;
     
     toast.add({
