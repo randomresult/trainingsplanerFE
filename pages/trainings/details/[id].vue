@@ -392,10 +392,17 @@ const completeTraining = async () => {
       const playerUpdates = training.value.players.map(async (player) => {
         // Prüfe für jede Übung, ob sie Teil einer methodischen Reihe ist
         const exerciseUpdates = training.value.exercises.map(async (exercise) => {
-          const seriesResponse = await api.get(`/methodische-reihen?populate[exercises][filters][id][$eq]=${exercise.id}`);
-          const series = seriesResponse.data?.[0];
+          // Hole ALLE methodischen Reihen, die diese Übung enthalten
+          const seriesResponse = await api.get(`/methodische-reihen?populate[exercises][populate]=*`);
+          const allSeries = seriesResponse.data || [];
           
-          if (series) {
+          // Filtere die Reihen, die diese Übung enthalten
+          const relevantSeries = allSeries.filter(series => 
+            series.exercises?.some(ex => ex.id === exercise.id)
+          );
+          
+          // Für jede relevante Reihe den Fortschritt aktualisieren
+          const seriesUpdates = relevantSeries.map(async (series) => {
             // Hole oder erstelle den Spielerfortschritt für diese Reihe
             const progressResponse = await api.get(`/player-progresses?filters[player][id][$eq]=${player.id}&filters[methodicalSeries][id][$eq]=${series.id}`);
             const existingProgress = progressResponse.data?.[0];
@@ -424,7 +431,9 @@ const completeTraining = async () => {
                 }
               });
             }
-          }
+          });
+          
+          await Promise.all(seriesUpdates);
         });
         
         await Promise.all(exerciseUpdates);
