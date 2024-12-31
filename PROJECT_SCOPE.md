@@ -44,6 +44,12 @@ Ein System zur Verwaltung von Trainingseinheiten, methodischen Reihen, Spielern 
     - Beherrschungsstatus
     - Zeitstempel der letzten Aktualisierung
 - Spieler
+  - Persönliche Informationen
+  - Trainingsgruppen und Teams
+  - Ausrüstung und Material
+  - Spielerfortschritte
+  - Match-Analysen
+  - Battlebook-Einträge
 - Gegner
 
 ## **Methodische Reihen - Implementierungsdetails**
@@ -103,3 +109,83 @@ playerProgress: [{
    - Verwendung von documentId für alle API-Aufrufe
    - Robuste Fehlerbehandlung bei fehlenden Daten
    - Automatische Datenstrukturierung nach API-Antwort
+
+## **Spieler - Implementierungsdetails**
+
+### **Datenstruktur**
+```javascript
+player: {
+  id: number,
+  documentId: string,
+  firstname: string,
+  Name: string,
+  QTTR: number,
+  dateofbirth: string,
+  Height: number,
+  playerlevel: {
+    id: number,
+    documentId: string,
+    Name: string
+  },
+  teams: [{
+    id: number,
+    documentId: string,
+    Name: string
+  }],
+  traininggroups: [{
+    id: number,
+    documentId: string,
+    Name: string
+  }],
+  Material: [{
+    __component: string,
+    id: number,
+    Racket: string,
+    Rubberfront: string,
+    Rubberback: string
+  }],
+  Battlebook: [{
+    __component: string,
+    id: number,
+    Name: string,
+    Note: string
+  }],
+  match_analyses: [{
+    id: number,
+    documentId: string,
+    sets: Array,
+    winner: string,
+    finalScore: Object,
+    timestamp: string,
+    matchHistory: Array
+  }],
+  playerProgresses: [{
+    id: number,
+    documentId: string,
+    completedExercises: number[],
+    lastUpdated: string,
+    mastered: boolean
+  }]
+}
+```
+
+### **API-Endpunkte**
+- GET `/api/players?filters[documentId][$eq]=${documentId}&populate=*`
+- PUT `/api/players/${documentId}`
+- GET `/api/players?populate[match_analyses][populate]=*&populate[playerProgresses][populate]=*`
+
+### **Besonderheiten**
+1. Spielerprofil:
+   - Vollständige Verwaltung persönlicher Daten
+   - Integration mit Trainingsgruppen und Teams
+   - Verwaltung von Ausrüstung und Material
+
+2. Fortschrittsverfolgung:
+   - Tracking von Trainingsfortschritten
+   - Match-Analysen mit detaillierter Historie
+   - Battlebook für Gegneranalysen
+
+3. Datenverarbeitung:
+   - Verwendung von documentId für alle API-Aufrufe
+   - Verschachtelte Datenstrukturen mit Beziehungen
+   - Automatische Aktualisierung von Zeitstempeln
