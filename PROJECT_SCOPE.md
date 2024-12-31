@@ -38,5 +38,68 @@ Ein System zur Verwaltung von Trainingseinheiten, methodischen Reihen, Spielern 
 ## **Data Structures**
 - Trainings
 - Methodische Reihen
+  - Übungen mit Kategorien und Schwerpunkten
+  - Spielerfortschritte
+    - Abgeschlossene Übungen
+    - Beherrschungsstatus
+    - Zeitstempel der letzten Aktualisierung
 - Spieler
 - Gegner
+
+## **Methodische Reihen - Implementierungsdetails**
+
+### **Datenstruktur**
+```javascript
+methodicalSeries: {
+  id: number,
+  documentId: string,
+  name: string,
+  category: string,
+  goal: string,
+  description: string,
+  exercises: [{
+    id: number,
+    documentId: string,
+    name: string,
+    type: string,
+    minutes: number,
+    description: string,
+    categories: Array,
+    focusareas: Array
+  }]
+}
+
+playerProgress: [{
+  id: number,
+  documentId: string,
+  player: {
+    id: number,
+    firstname: string,
+    Name: string
+  },
+  completedExercises: number[],
+  lastUpdated: string,
+  mastered: boolean,
+  showDetails: boolean
+}]
+```
+
+### **API-Endpunkte**
+- GET `/api/methodische-reihen?filters[documentId][$eq]=${documentId}&populate[exercises][populate]=*&populate[playerProgresses][populate][player][populate]=*`
+- PUT `/api/player-progresses/${documentId}`
+
+### **Besonderheiten**
+1. Beherrschungsstatus:
+   - Kann nur als "beherrscht" markiert werden, wenn alle Übungen abgeschlossen sind
+   - Automatische Validierung vor dem Setzen des Status
+   - Warnung bei unvollständigen Übungen
+
+2. Fortschrittsverfolgung:
+   - Detaillierte Ansicht der abgeschlossenen Übungen pro Spieler
+   - Zeitstempel der letzten Aktualisierung
+   - Expandierbare Detailansicht für jede Übung
+
+3. Datenverarbeitung:
+   - Verwendung von documentId für alle API-Aufrufe
+   - Robuste Fehlerbehandlung bei fehlenden Daten
+   - Automatische Datenstrukturierung nach API-Antwort
