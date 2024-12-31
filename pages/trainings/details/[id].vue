@@ -404,7 +404,9 @@ const completeTraining = async () => {
           // Für jede relevante Reihe den Fortschritt aktualisieren
           const seriesUpdates = relevantSeries.map(async (series) => {
             // Hole oder erstelle den Spielerfortschritt für diese Reihe
-            const progressResponse = await api.get(`/player-progresses?filters[player][id][$eq]=${player.id}&filters[methodicalSeries][id][$eq]=${series.id}`);
+            const progressResponse = await api.get(
+              `/player-progresses?filters[player][id][$eq]=${player.id}&filters[methodicalSeries][id][$eq]=${series.id}&populate=*`
+            );
             const existingProgress = progressResponse.data?.[0];
 
             if (existingProgress) {
@@ -414,7 +416,7 @@ const completeTraining = async () => {
                 exercise.id
               ]);
 
-              await api.put(`/player-progresses/${existingProgress.id}`, {
+              await api.put(`/player-progresses/${existingProgress.documentId}`, {
                 data: {
                   completedExercises: Array.from(completedExercises),
                   lastUpdated: new Date().toISOString()
