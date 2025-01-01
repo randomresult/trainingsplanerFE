@@ -27,6 +27,14 @@ Ein System zur Verwaltung von Trainingseinheiten, methodischen Reihen, Spielern 
 
 ### **UI Features**
 - Responsive Design
+- Kompaktes Hauptmenü mit optimierter Navigation:
+  - Dashboard (Icon)
+  - Training
+  - Spieler
+  - Gegner
+  - MÜR (Methodische Übungsreihen)
+  - Übungen
+  - Analyse
 - Dynamische Routing-Struktur mit [id] und [documentId] Pattern
 - Detailansichten für alle Hauptentitäten
 

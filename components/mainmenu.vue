@@ -71,7 +71,7 @@ const menuItems = computed(() => {
   // Dashboard für alle authentifizierten Benutzer
   if (authStore.isAuthenticated) {
     items.push({
-      label: 'Dashboard',
+      label: '',
       icon: 'pi pi-home',
       to: '/'
     })
@@ -79,12 +79,7 @@ const menuItems = computed(() => {
     // Basis-Menüpunkte für alle authentifizierten Benutzer
     items.push(
       {
-        label: 'Match-Analyse',
-        icon: 'pi pi-chart-line',
-        to: '/match-analysis'
-      },
-      {
-        label: 'Trainings',
+        label: 'Training',
         icon: 'pi pi-calendar',
         to: '/trainings'
       }
@@ -99,11 +94,6 @@ const menuItems = computed(() => {
           to: '/player'
         },
         {
-          label: 'Übungen',
-          icon: 'pi pi-list',
-          to: '/exercises'
-        },
-        {
           label: 'Gegner',
           icon: 'pi pi-user',
           to: '/opponent'
@@ -113,11 +103,26 @@ const menuItems = computed(() => {
 
     items.push(
       {
-        label: 'Methodische Reihen',
+        label: 'MÜR',
         icon: 'pi pi-list',
         to: '/methodische-reihen'
       }
     )
+
+    if (authStore.role === 'Admin' || authStore.role === 'admin' || authStore.role === 'Authenticated') {
+      items.push(
+        {
+          label: 'Übungen',
+          icon: 'pi pi-list',
+          to: '/exercises'
+        },
+        {
+          label: 'Analyse',
+          icon: 'pi pi-chart-line',
+          to: '/match-analysis'
+        }
+      )
+    }
   }
 
   return items

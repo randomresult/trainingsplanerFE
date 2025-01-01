@@ -149,6 +149,12 @@ Begin check-in process and document analysis.
   - Korrekte Verwendung von documentId statt numerischer ID bei Spielerfortschritten
   - Vollständiges Laden aller Fortschrittsdaten mit populate=*
   - Unterstützung für mehrere Spieler und mehrfache Übungszuordnungen
+- Hauptmenü optimiert:
+  - Kompaktere Menüeinträge
+  - Dashboard nur als Icon
+  - "Methodische Reihen" zu "MÜR" abgekürzt
+  - Neue Reihenfolge: Dashboard, Training, Spieler, Gegner, MÜR, Übungen, Analyse
+  - "Match-Analyse" zu "Analyse" gekürzt
 
 ### Technical Notes
 - **Strapi v5 API-Pfade**:
