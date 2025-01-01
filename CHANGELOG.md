@@ -148,6 +148,8 @@ Begin check-in process and document analysis.
   - Robustere Überprüfung der API-Antworten
   - Detailliertere Fehlermeldungen
   - Automatische Datenstrukturierung
+  - Validierung von documentId vor API-Aufrufen
+  - Benutzerfreundliche Fehleranzeige via Toast
 - Erweiterte Spieler-API-Integration:
   - Verwendung von documentId für alle Spieler-bezogenen Aufrufe
   - Optimierte Datenabfragen mit verschachtelten Beziehungen

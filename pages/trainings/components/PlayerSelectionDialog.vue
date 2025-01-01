@@ -127,6 +127,10 @@ const onSearchBlur = () => {
 // Training laden
 const loadTraining = async () => {
   try {
+    if (!props.documentId) {
+      console.warn('Keine documentId verfügbar')
+      return
+    }
     const response = await api.get(`/trainings/${props.documentId}?populate[players]=*`)
     training.value = response.data
     // Setze die bereits ausgewählten Spieler
@@ -135,6 +139,12 @@ const loadTraining = async () => {
     }
   } catch (error) {
     console.error('Error loading training:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Training konnte nicht geladen werden',
+      life: 3000
+    })
   }
 }
 
@@ -241,7 +251,7 @@ const togglePlayer = (documentId) => {
 
 // Watch für modelValue, um die Spieler neu zu laden wenn der Dialog geöffnet wird
 watch(() => props.modelValue, async (newValue) => {
-  if (newValue) {
+  if (newValue && props.documentId) {
     await loadTraining()
   }
 })
