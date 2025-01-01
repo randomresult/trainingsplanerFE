@@ -8,7 +8,11 @@ Ein System zur Verwaltung von Trainingseinheiten, methodischen Reihen, Spielern 
    - Flexible Trainingsdauer ohne zeitliche Begrenzung
    - Hinweis auf übliche Trainingsdauer von 120 Minuten
    - Übersichtliche Darstellung der 10 aktuellsten Trainings
-   - Separates Archiv für ältere Trainings
+   - Separates Archiv für ältere Trainings mit erweiterten Funktionen:
+     - Tabellarische Übersicht aller Trainings
+     - Sortierung nach Datum, Name und Status
+     - Paginierung für bessere Übersichtlichkeit
+     - Schnellzugriff auf Details und Vorlagenerstellung
 2. Organisation methodischer Reihen
 3. Spieler- und Gegnerverwaltung
 4. Detaillierte Dokumentation von Trainingsabläufen
@@ -38,6 +42,7 @@ Ein System zur Verwaltung von Trainingseinheiten, methodischen Reihen, Spielern 
     - Aktuelle Trainings (letzte 10)
     - Archiv mit Tabellenansicht
     - Sortier- und Filterfunktionen
+    - Paginierung mit anpassbarer Seitengröße
   - Spieler
   - Gegner
   - MÜR (Methodische Übungsreihen)

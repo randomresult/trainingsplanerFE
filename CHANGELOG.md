@@ -134,6 +134,8 @@ Begin check-in process and document analysis.
   - Sortier- und Filterfunktionen
   - Paginierung mit 15 Einträgen pro Seite
   - Schnellzugriff auf Details und Vorlagenfunktion
+  - Optimierte Darstellung von Trainingsstatus und Übungsanzahl
+  - Datumssortierung für bessere Übersicht
 
 ### Changed
 - Standardisierung der URL-Parameter: documentId für Root-Komponenten
@@ -178,6 +180,7 @@ Begin check-in process and document analysis.
   - Beschränkung auf die 10 neuesten Trainings
   - Fokus auf aktuelle Entwürfe und laufende Trainings
   - Neuer "Archiv"-Button für Zugriff auf ältere Trainings
+  - Verbesserte Navigation zwischen Übersicht und Archiv
 
 ### Technical Notes
 - **Strapi v5 API-Pfade**:
