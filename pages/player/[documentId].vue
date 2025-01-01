@@ -16,9 +16,10 @@
       </NuxtLink>
     </div>
 
-    <div class="grid grid-cols-1 gap-lg">
+    <!-- Top Row with Player Info and Training Matrix -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-lg mb-lg">
       <!-- Basic Info Card -->
-      <Card class="card-container">
+      <Card class="card-container h-full">
         <template #header>
           <div class="flex justify-between items-center p-md">
             <h3 class="text-lg font-semibold m-0">Spielerinfos</h3>
@@ -59,7 +60,7 @@
       </Card>
 
       <!-- Training Matrix Card -->
-      <Card class="card-container">
+      <Card class="card-container h-full">
         <template #header>
           <div class="flex justify-between items-center p-md">
             <h3 class="text-lg font-semibold m-0">Trainingsteilnahme</h3>
@@ -75,7 +76,7 @@
             <div v-if="recentTrainings.length === 0" class="text-sm text-secondary text-center p-md">
               Keine Trainings verfügbar
             </div>
-            <div v-else class="flex flex-wrap gap-xs">
+            <div v-else class="flex flex-wrap gap-xs justify-center items-center h-full">
               <div v-for="training in recentTrainings"
                    :key="training.id"
                    class="training-dot"
@@ -89,7 +90,10 @@
           </div>
         </template>
       </Card>
+    </div>
 
+    <!-- Rest of the content in full width -->
+    <div class="grid grid-cols-1 gap-lg">
       <!-- Trainertisch Card -->
       <Card v-if="trainerTableLogs.length > 0" class="card-container">
         <template #header>

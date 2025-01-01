@@ -160,6 +160,15 @@ Begin check-in process and document analysis.
   - Verbesserte Fehlerbehandlung für Schwerpunkte
   - Robustere Datenverarbeitung mit Strapi v5
   - Besseres Feedback durch Toast-Meldungen
+- Spieleransicht optimiert:
+  - Zweispaltiges Layout für Kopfbereich
+  - Spielerinfos und Trainingsteilnahme nebeneinander
+  - Verbesserte Platznutzung durch gleichhohe Karten
+  - Responsives Design für mobile Ansicht
+- Entfernung der 120-Minuten-Begrenzung bei Trainings:
+  - Trainings können nun beliebig lang sein
+  - Hinweis auf übliche Trainingsdauer (120 Min) wird weiterhin angezeigt
+  - Validierung der Trainingslänge entfernt
 
 ### Technical Notes
 - **Strapi v5 API-Pfade**:

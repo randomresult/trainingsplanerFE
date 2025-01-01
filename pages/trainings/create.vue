@@ -50,7 +50,7 @@
           <h3>
             Ausgewählte Übungen
             <span class="time-info" :class="{ 'time-warning': totalTime > 120 }">
-     ({{ totalTime }} / 120 Min)
+     ({{ totalTime }} Min) <small v-if="totalTime > 120">(Hinweis: Übliche Trainingsdauer ist 120 Min)</small>
    </span>
           </h3>
 
@@ -265,7 +265,7 @@ const totalTime = computed(() => {
 
 // Validierung
 const canProceed = computed(() => {
-  return selectedExercises.value.length > 0 && totalTime.value <= 120
+  return selectedExercises.value.length > 0
 })
 
 const canSave = computed(() => {

@@ -5,6 +5,8 @@ Ein System zur Verwaltung von Trainingseinheiten, methodischen Reihen, Spielern 
 
 ## **Core Objectives**
 1. Verwaltung von Trainingseinheiten
+   - Flexible Trainingsdauer ohne zeitliche Begrenzung
+   - Hinweis auf übliche Trainingsdauer von 120 Minuten
 2. Organisation methodischer Reihen
 3. Spieler- und Gegnerverwaltung
 4. Detaillierte Dokumentation von Trainingsabläufen
@@ -37,7 +39,11 @@ Ein System zur Verwaltung von Trainingseinheiten, methodischen Reihen, Spielern 
   - Übungen
   - Analyse
 - Dynamische Routing-Struktur mit [id] und [documentId] Pattern
-- Detailansichten für alle Hauptentitäten
+- Detailansichten für alle Hauptentitäten:
+  - Spieleransicht mit zweispaltigem Kopfbereich
+  - Übersichtliche Darstellung von Spielerinfos
+  - Visuelle Trainingsteilnahme-Matrix
+  - Responsive Layouts für alle Bildschirmgrößen
 
 ### **User Features**
 - Trainings erstellen und bearbeiten
