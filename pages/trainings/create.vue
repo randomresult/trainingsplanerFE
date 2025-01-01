@@ -20,7 +20,6 @@
               <div class="card-header">
                 <div class="title-container">
                   <span class="card-title">{{ exercise.Name }}</span>
-                  <span class="time-badge">{{ exercise.Minutes }} Min.</span>
                 </div>
                 <div class="card-tags">
                   <span v-for="category in exercise.categories" 
@@ -34,10 +33,11 @@
                     {{ focus.Name }}
                   </span>
                 </div>
+                <span class="time-badge">{{ exercise.Minutes }} Min.</span>
+                <i class="pi pi-info-circle info-icon" 
+                   @click.stop="showDescription(exercise)"
+                   v-tooltip="'Beschreibung anzeigen'" />
               </div>
-              <i class="pi pi-info-circle info-icon" 
-                 @click.stop="showDescription(exercise)"
-                 v-tooltip="'Beschreibung anzeigen'" />
             </div>
           </div>
         </div>
@@ -46,39 +46,45 @@
           <h3>
             Ausgewählte Übungen
             <span class="time-info" :class="{ 'time-warning': totalTime > 120 }">
-     ({{ totalTime }} Min) <small v-if="totalTime > 120">(Hinweis: Übliche Trainingsdauer ist 120 Min)</small>
-   </span>
+              {{ totalTime }} Min <small v-if="totalTime > 120">(Hinweis: Übliche Trainingsdauer ist 120 Min)</small>
+            </span>
           </h3>
+
+          <Button 
+            label="Weiter" 
+            icon="pi pi-arrow-right" 
+            iconPos="right"
+            class="next-button"
+            :disabled="!canProceed"
+            @click="currentStep++" />
 
           <div v-if="selectedExercises.length === 0" class="empty-selection">
             Klicke auf Übungen um sie hinzuzufügen
           </div>
 
-          <draggable
-              v-model="selectedExercises"
-              class="selected-list"
+          <div v-else class="selected-list">
+            <draggable 
+              v-model="selectedExercises" 
               item-key="id"
               handle=".handle"
-          >
-            <template #item="{ element: exercise, index }">
-              <div class="selected-exercise">
-                <div class="exercise-info">
+              @end="updateOrder">
+              <template #item="{ element, index }">
+                <div class="selected-exercise">
                   <i class="pi pi-bars handle"></i>
-                  <span class="exercise-number">{{ index + 1 }}</span>
-                  <div class="exercise-details">
-                    <span class="exercise-name">{{ exercise.Name }}</span>
-                    <span class="exercise-time">{{ exercise.Minutes }} Min</span>
+                  <div class="exercise-info">
+                    <span class="exercise-number">{{ index + 1 }}</span>
+                    <span>{{ element.Name }}</span>
                   </div>
+                  <span class="time-badge">{{ element.Minutes }} Min.</span>
+                  <Button 
+                    icon="pi pi-times" 
+                    severity="danger" 
+                    text 
+                    @click="removeExercise(element)" />
                 </div>
-                <Button
-                    icon="pi pi-times"
-                    class="p-button-rounded p-button-text p-button-danger"
-                    @click="removeExercise(exercise.id)"
-                    aria-label="Entfernen"
-                />
-              </div>
-            </template>
-          </draggable>
+              </template>
+            </draggable>
+          </div>
         </div>
       </div>
     </div>
@@ -131,13 +137,7 @@
           class="p-button-secondary"
       />
       <Button
-          v-if="currentStep === 0"
-          label="Weiter"
-          @click="currentStep++"
-          :disabled="!canProceed"
-      />
-      <Button
-          v-else
+          v-if="currentStep === 1"
           label="Speichern"
           @click="saveTraining"
           :disabled="!canSave"
@@ -555,6 +555,12 @@ const toast = useToast();
   padding: 1rem;
   min-height: 400px;
   border: 1px solid var(--surface-border);
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
 }
 
 .exercises-grid {
@@ -589,44 +595,43 @@ const toast = useToast();
   align-items: center;
   gap: 0.5rem;
   flex: 1;
+  padding: 0.15rem;
 }
 
 .title-container {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  min-width: 200px;
+  min-width: 180px;
 }
 
 .card-title {
   font-weight: 500;
   color: var(--surface-0);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
+}
+
+.card-tags {
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+  flex: 1;
 }
 
 .time-badge {
   background: var(--primary-600);
   color: var(--surface-0);
-  padding: 0.15rem 0.35rem;
-  border-radius: 0.75rem;
+  padding: 0.1rem 0.25rem;
+  border-radius: 0.5rem;
   font-size: 0.8rem;
   white-space: nowrap;
   font-weight: 500;
-  min-width: 60px;
+  min-width: 55px;
   text-align: center;
-  margin-left: auto;
-}
-
-.card-tags {
-  display: flex;
-  gap: 0.35rem;
-  flex-wrap: wrap;
-  margin: 0 0.5rem;
 }
 
 .category-tag, .focus-tag {
-  padding: 0.1rem 0.35rem;
-  border-radius: 0.75rem;
+  padding: 0.1rem 0.25rem;
+  border-radius: 0.5rem;
   font-size: 0.75rem;
   white-space: nowrap;
 }
@@ -646,19 +651,20 @@ const toast = useToast();
 .info-icon {
   color: var(--surface-0);
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   transition: all 0.2s;
   opacity: 0.7;
-  padding: 0.2rem;
+  padding: 0.15rem;
   border-radius: 50%;
   background: var(--primary-600);
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--primary-400);
   flex-shrink: 0;
+  margin-left: 0.25rem;
 }
 
 .info-icon:hover {
@@ -671,17 +677,35 @@ const toast = useToast();
 .selected-exercises h3 {
   color: var(--surface-0);
   font-size: 1.2rem;
-  margin: 0 0 1rem 0;
+  margin: 0;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--surface-700);
+  position: sticky;
+  top: 0;
+  background: var(--surface-section);
+  z-index: 1;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
+.next-button {
+  align-self: flex-end;
+  margin: 0.5rem 0;
+}
+
 .time-info {
   font-size: 0.9rem;
   color: var(--surface-200);
+  white-space: nowrap;
+}
+
+.time-info small {
+  opacity: 0.8;
+}
+
+.time-warning small {
+  color: var(--yellow-200);
 }
 
 .empty-selection {
@@ -695,6 +719,10 @@ const toast = useToast();
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  flex: 1;
+  overflow-y: auto;
+  min-height: 100px;
+  margin: 0.5rem 0;
 }
 
 .selected-exercise {
@@ -1223,5 +1251,9 @@ const toast = useToast();
 :deep(.p-multiselect-trigger),
 :deep(.p-multiselect-item) {
   color: var(--surface-0);
+}
+
+.navigation-buttons {
+  display: none;
 }
 </style>
