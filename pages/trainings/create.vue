@@ -20,28 +20,24 @@
               <div class="card-header">
                 <div class="title-container">
                   <span class="card-title">{{ exercise.Name }}</span>
-                  <i class="pi pi-info-circle info-icon" 
-                     @click.stop="showDescription(exercise)"
-                     v-tooltip="'Beschreibung anzeigen'">
-                  </i>
+                  <span class="time-badge">{{ exercise.Minutes }} Min.</span>
                 </div>
-                <span v-if="exercise.Minutes" class="time-badge">
-        {{ exercise.Minutes }} Min
-      </span>
+                <div class="card-tags">
+                  <span v-for="category in exercise.categories" 
+                        :key="category.id" 
+                        class="category-tag">
+                    {{ category.Name }}
+                  </span>
+                  <span v-for="focus in exercise.focusareas" 
+                        :key="focus.id" 
+                        class="focus-tag">
+                    {{ focus.Name }}
+                  </span>
+                </div>
               </div>
-
-              <div class="card-tags">
-      <span v-for="category in exercise.categories"
-            :key="category.id"
-            class="category-tag">
-        {{ category.Name }}
-      </span>
-                <span v-for="focus in exercise.focusareas"
-                      :key="focus.id"
-                      class="focus-tag">
-        {{ focus.Name }}
-      </span>
-              </div>
+              <i class="pi pi-info-circle info-icon" 
+                 @click.stop="showDescription(exercise)"
+                 v-tooltip="'Beschreibung anzeigen'" />
             </div>
           </div>
         </div>
@@ -562,62 +558,75 @@ const toast = useToast();
 }
 
 .exercises-grid {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
 }
 
 /* Exercise Card Styling */
 .exercise-select-card {
   background: var(--surface-800);
-  border-radius: var(--border-radius);
-  padding: 1rem;
+  padding: 0.35rem 0.5rem;
   cursor: pointer;
   transition: all 0.2s;
   border: 1px solid var(--surface-600);
+  border-radius: var(--border-radius);
   display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
 .exercise-select-card:hover {
   background: var(--surface-700);
   border-color: var(--primary-400);
+  transform: translateX(4px);
 }
 
 .card-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
+  flex: 1;
+}
+
+.title-container {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 200px;
 }
 
 .card-title {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--surface-0);
-  font-size: 1.1rem;
+  font-size: 0.95rem;
 }
 
 .time-badge {
   background: var(--primary-600);
   color: var(--surface-0);
-  padding: 0.25rem 0.75rem;
-  border-radius: 1rem;
-  font-size: 0.875rem;
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.75rem;
+  font-size: 0.8rem;
   white-space: nowrap;
   font-weight: 500;
+  min-width: 60px;
+  text-align: center;
+  margin-left: auto;
 }
 
 .card-tags {
   display: flex;
+  gap: 0.35rem;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  margin: 0 0.5rem;
 }
 
 .category-tag, .focus-tag {
-  padding: 0.25rem 0.75rem;
-  border-radius: 1rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.75rem;
   font-size: 0.75rem;
   white-space: nowrap;
 }
@@ -632,6 +641,30 @@ const toast = useToast();
   background: var(--primary-900);
   color: var(--primary-200);
   border: 1px solid var(--primary-400);
+}
+
+.info-icon {
+  color: var(--surface-0);
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+  opacity: 0.7;
+  padding: 0.2rem;
+  border-radius: 50%;
+  background: var(--primary-600);
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--primary-400);
+  flex-shrink: 0;
+}
+
+.info-icon:hover {
+  opacity: 1;
+  background: var(--primary-500);
+  border-color: var(--primary-300);
 }
 
 /* Selected Exercises Styling */
