@@ -88,6 +88,7 @@ import MultiSelect from 'primevue/multiselect';
 import Textarea from 'primevue/textarea';
 import Accordion from 'primevue/accordion';
 import AccordionTab from 'primevue/accordiontab';
+import { api } from '~/services/api';
 
 const props = defineProps({
   modelValue: Boolean,
@@ -113,21 +114,28 @@ onMounted(async () => {
 
 const loadFocusareas = async () => {
   try {
-    const response = await fetch('https://trainingsplaner-strapi.onrender.com/api/focusareas');
-    const result = await response.json();
-    availableFocusareas.value = result.data;
+    const response = await api.get('/focusareas?populate=*');
+    if (response?.data) {
+      availableFocusareas.value = response.data;
+    } else {
+      console.error('Keine Schwerpunkte in der API-Antwort:', response);
+    }
   } catch (error) {
-    console.error('Error loading focusareas:', error);
+    console.error('Fehler beim Laden der Schwerpunkte:', error);
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Schwerpunkte konnten nicht geladen werden',
+      life: 3000
+    });
   }
 };
 
 const saveEntry = async () => {
   isSaving.value = true;
   try {
-    const playerResponse = await fetch(
-      `https://trainingsplaner-strapi.onrender.com/api/players/${props.playerId}?populate=*`
-    );
-    const playerData = await playerResponse.json();
+    const playerResponse = await api.get(`/players/${props.playerId}?populate=*`);
+    const playerData = playerResponse.data;
     
     // Neuen Eintrag vorbereiten - nur IDs für die Focusareas
     const newEntry = {
@@ -140,7 +148,7 @@ const saveEntry = async () => {
 
     // Bestehende Einträge beibehalten
     const updatedPlayerlog = [
-      ...(playerData.data.Playerlog || []).map(entry => ({
+      ...(playerData.Playerlog || []).map(entry => ({
         __component: entry.__component,
         Date: entry.Date,
         Note: entry.Note,
@@ -162,21 +170,10 @@ const saveEntry = async () => {
 
     console.log('Final Payload:', JSON.stringify(payload, null, 2));
 
-    const response = await fetch(
-      `https://trainingsplaner-strapi.onrender.com/api/players/${props.playerId}`,
-      {
-        method: 'PUT',
-        headers: { 
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
-      }
-    );
+    const response = await api.put(`/players/${props.playerId}`, payload);
 
-    if (!response.ok) {
-      const errorData = await response.json();
-      console.error('API Error Response:', errorData);
-      throw new Error(errorData.error?.message || 'Fehler beim Speichern');
+    if (response.error) {
+      throw new Error(response.error?.message || 'Fehler beim Speichern');
     }
 
     toast.add({
