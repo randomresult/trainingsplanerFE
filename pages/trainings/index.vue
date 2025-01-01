@@ -184,8 +184,9 @@ const loadTrainings = async () => {
 
 const deleteTraining = async (documentId) => {
   try {
-    await api.delete(`/trainings/${documentId}`)
-    await loadTrainings()
+    const response = await api.delete(`/trainings/${documentId}`)
+    // Erfolgreiche Löschung, auch wenn keine JSON-Antwort kommt
+    trainings.value = trainings.value.filter(training => training.documentId !== documentId)
     toast.add({
       severity: 'success',
       summary: 'Erfolg',
@@ -193,13 +194,25 @@ const deleteTraining = async (documentId) => {
       life: 3000
     })
   } catch (error) {
-    console.error('Error deleting training:', error)
-    toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Fehler beim Löschen des Trainings',
-      life: 3000
-    })
+    // Prüfe, ob es sich um einen JSON-Parse-Fehler handelt
+    if (error instanceof SyntaxError && error.message.includes('JSON')) {
+      // Das Training wurde wahrscheinlich erfolgreich gelöscht, trotz leerer Antwort
+      trainings.value = trainings.value.filter(training => training.documentId !== documentId)
+      toast.add({
+        severity: 'success',
+        summary: 'Erfolg',
+        detail: 'Training wurde gelöscht',
+        life: 3000
+      })
+    } else {
+      console.error('Error deleting training:', error)
+      toast.add({
+        severity: 'error',
+        summary: 'Fehler',
+        detail: 'Fehler beim Löschen des Trainings',
+        life: 3000
+      })
+    }
   }
 }
 
