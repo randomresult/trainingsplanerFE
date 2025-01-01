@@ -3,12 +3,13 @@
     <div class="filter-group">
       <h3>Kategorien</h3>
       <div class="filter-options">
-        <div v-for="category in categories" :key="category.documentId" class="filter-option">
+        <div v-for="category in categories" :key="category.id" class="filter-option">
           <Checkbox 
-            :modelValue="selectedCategories.includes(category.documentId)"
-            @update:modelValue="(checked) => handleCategoryChange(category.documentId, checked)"
+            v-model="selectedCategories"
+            :value="category.id"
+            :inputId="'category-' + category.id"
           />
-          <label>{{ category.Name }}</label>
+          <label :for="'category-' + category.id">{{ category.Name }}</label>
         </div>
       </div>
     </div>
@@ -16,12 +17,13 @@
     <div class="filter-group">
       <h3>Schwerpunkte</h3>
       <div class="filter-options">
-        <div v-for="focus in focusAreas" :key="focus.documentId" class="filter-option">
+        <div v-for="focus in focusAreas" :key="focus.id" class="filter-option">
           <Checkbox 
-            :modelValue="selectedFocusAreas.includes(focus.documentId)"
-            @update:modelValue="(checked) => handleFocusAreaChange(focus.documentId, checked)"
+            v-model="selectedFocusAreas"
+            :value="focus.id"
+            :inputId="'focus-' + focus.id"
           />
-          <label>{{ focus.Name }}</label>
+          <label :for="'focus-' + focus.id">{{ focus.Name }}</label>
         </div>
       </div>
     </div>
@@ -29,12 +31,13 @@
     <div class="filter-group">
       <h3>Spielerniveau</h3>
       <div class="filter-options">
-        <div v-for="level in playerLevels" :key="level.documentId" class="filter-option">
+        <div v-for="level in playerLevels" :key="level.id" class="filter-option">
           <Checkbox 
-            :modelValue="selectedLevels.includes(level.documentId)"
-            @update:modelValue="(checked) => handleLevelChange(level.documentId, checked)"
+            v-model="selectedLevels"
+            :value="level.id"
+            :inputId="'level-' + level.id"
           />
-          <label>{{ level.Name }}</label>
+          <label :for="'level-' + level.id">{{ level.Name }}</label>
         </div>
       </div>
     </div>
