@@ -3,15 +3,26 @@
     <ConfirmDialog />
     
     <div class="page-header">
-      <h1 class="page-title">
-        Meine Trainings {{ trainings?.length ? `(${trainings.length})` : '' }}
-      </h1>
-      <Button
-        icon="pi pi-plus"
-        class="p-button-rounded p-button-primary"
-        @click="navigateToCreate"
-        aria-label="Training erstellen"
-      />
+      <div class="flex justify-between items-center w-full">
+        <h1 class="page-title">
+          Aktuelle Trainings {{ recentTrainings?.length ? `(${recentTrainings.length})` : '' }}
+        </h1>
+        <div class="flex gap-2">
+          <Button
+            icon="pi pi-list"
+            label="Archiv"
+            class="p-button-secondary"
+            @click="navigateToArchive"
+            aria-label="Trainingsarchiv"
+          />
+          <Button
+            icon="pi pi-plus"
+            class="p-button-rounded p-button-primary"
+            @click="navigateToCreate"
+            aria-label="Training erstellen"
+          />
+        </div>
+      </div>
     </div>
 
     <div v-if="pending" class="flex flex-col items-center gap-md p-xl">
@@ -24,8 +35,8 @@
       <span>Fehler beim Laden der Trainings: {{ error }}</span>
     </div>
 
-    <div v-else-if="trainings?.length" class="grid grid-cols-1 grid-cols-2 grid-cols-3">
-      <Card v-for="training in trainings"
+    <div v-else-if="recentTrainings?.length" class="grid grid-cols-1 grid-cols-2 grid-cols-3">
+      <Card v-for="training in recentTrainings"
             :key="training.id"
             class="card-container">
         <template #header>
@@ -328,6 +339,17 @@ const getStatusSeverity = (status) => {
     default:
       return 'secondary'
   }
+}
+
+const recentTrainings = computed(() => {
+  if (!trainings.value) return []
+  return trainings.value
+    .sort((a, b) => new Date(b.Date) - new Date(a.Date))
+    .slice(0, 10)
+})
+
+const navigateToArchive = () => {
+  navigateTo('/trainings/archive')
 }
 
 onMounted(() => {

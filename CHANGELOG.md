@@ -129,6 +129,11 @@ Begin check-in process and document analysis.
   - Match-Analysen und Battlebook-System
   - Fortschrittsverfolgung über mehrere Bereiche
   - Verschachtelte Datenstrukturen mit Beziehungen
+- Neue Trainingsarchiv-Seite:
+  - Kompakte Tabellenansicht aller Trainings
+  - Sortier- und Filterfunktionen
+  - Paginierung mit 15 Einträgen pro Seite
+  - Schnellzugriff auf Details und Vorlagenfunktion
 
 ### Changed
 - Standardisierung der URL-Parameter: documentId für Root-Komponenten
@@ -169,6 +174,10 @@ Begin check-in process and document analysis.
   - Trainings können nun beliebig lang sein
   - Hinweis auf übliche Trainingsdauer (120 Min) wird weiterhin angezeigt
   - Validierung der Trainingslänge entfernt
+- Trainingsübersicht optimiert:
+  - Beschränkung auf die 10 neuesten Trainings
+  - Fokus auf aktuelle Entwürfe und laufende Trainings
+  - Neuer "Archiv"-Button für Zugriff auf ältere Trainings
 
 ### Technical Notes
 - **Strapi v5 API-Pfade**:
