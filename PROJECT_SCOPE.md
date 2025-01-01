@@ -17,6 +17,7 @@ Ein System zur Verwaltung von Trainingseinheiten, methodischen Reihen, Spielern 
 - Strapi v5 Backend
   - WICHTIG: Verwendet documentId statt numerischer IDs für die meisten API-Aufrufe
   - API-Pfad-Format: `/api/[collection-name]/[collection-name]/[documentId]`
+  - Authentifizierung erforderlich für alle API-Endpunkte
   - Ausnahmen müssen explizit dokumentiert werden
 
 ### **Functions**
@@ -42,6 +43,10 @@ Ein System zur Verwaltung von Trainingseinheiten, methodischen Reihen, Spielern 
 - Trainings erstellen und bearbeiten
 - Methodische Reihen verwalten
 - Spieler- und Gegnerprofile pflegen
+- Trainertisch-Einträge:
+  - Schwerpunkte dokumentieren (gearbeitet/zu verbessern)
+  - Notizen zum Training
+  - Datumsbezogene Einträge
 
 ## **Data Structures**
 - Trainings

@@ -155,6 +155,11 @@ Begin check-in process and document analysis.
   - "Methodische Reihen" zu "MÜR" abgekürzt
   - Neue Reihenfolge: Dashboard, Training, Spieler, Gegner, MÜR, Übungen, Analyse
   - "Match-Analyse" zu "Analyse" gekürzt
+- Trainertisch-Modal verbessert:
+  - API-Aufrufe auf authentifizierte Endpoints umgestellt
+  - Verbesserte Fehlerbehandlung für Schwerpunkte
+  - Robustere Datenverarbeitung mit Strapi v5
+  - Besseres Feedback durch Toast-Meldungen
 
 ### Technical Notes
 - **Strapi v5 API-Pfade**:
