@@ -206,6 +206,7 @@ const toast = useToast()
 const exercises = ref([])
 const loading = ref(true)
 const error = ref(null)
+const pending = ref(false)
 
 // Filter State
 const activeFilters = ref({
@@ -217,6 +218,7 @@ const activeFilters = ref({
 const searchQuery = ref('')
 
 const loadExercises = async () => {
+  pending.value = true
   try {
     const response = await api.get('/exercises?populate=*')
     exercises.value = response.data.map(exercise => ({
@@ -235,6 +237,7 @@ const loadExercises = async () => {
     })
   } finally {
     loading.value = false
+    pending.value = false
   }
 }
 
@@ -256,31 +259,41 @@ const filteredExercises = computed(() => {
       activeFilters.value.focusAreas.length > 0 ||
       activeFilters.value.levels.length > 0
 
-  if (hasActiveFilters) {
-    filtered = filtered.filter(exercise => {
-      if (activeFilters.value.categories.length && exercise.categories?.length) {
-        const match = exercise.categories.some(cat =>
-            activeFilters.value.categories.includes(cat.id))
-        if (match) return true
-      }
-
-      if (activeFilters.value.focusAreas.length && exercise.focusareas?.length) {
-        const match = exercise.focusareas.some(focus =>
-            activeFilters.value.focusAreas.includes(focus.id))
-        if (match) return true
-      }
-
-      if (activeFilters.value.levels.length && exercise.playerlevels?.length) {
-        const match = exercise.playerlevels.some(level =>
-            activeFilters.value.levels.includes(level.id))
-        if (match) return true
-      }
-
-      return false
-    })
+  // Wenn keine Filter aktiv sind, zeige alle Übungen
+  if (!hasActiveFilters) {
+    return filtered
   }
 
-  return filtered
+  // Additive Filterung: Übung muss mindestens einen der gewählten Filter pro Kategorie erfüllen
+  return filtered.filter(exercise => {
+    let matchesCategories = true
+    let matchesFocusAreas = true
+    let matchesLevels = true
+
+    // Prüfe Kategorien nur wenn Filter aktiv
+    if (activeFilters.value.categories.length > 0) {
+      matchesCategories = exercise.categories?.some(cat =>
+        activeFilters.value.categories.includes(cat.id)
+      ) || false
+    }
+
+    // Prüfe Schwerpunkte nur wenn Filter aktiv
+    if (activeFilters.value.focusAreas.length > 0) {
+      matchesFocusAreas = exercise.focusareas?.some(focus =>
+        activeFilters.value.focusAreas.includes(focus.id)
+      ) || false
+    }
+
+    // Prüfe Level nur wenn Filter aktiv
+    if (activeFilters.value.levels.length > 0) {
+      matchesLevels = exercise.playerlevels?.some(level =>
+        activeFilters.value.levels.includes(level.id)
+      ) || false
+    }
+
+    // Eine Übung wird angezeigt, wenn sie alle aktiven Filterkriterien erfüllt
+    return matchesCategories && matchesFocusAreas && matchesLevels
+  })
 })
 
 const deleteExercise = async (documentId) => {

@@ -9,7 +9,7 @@ export default defineNuxtConfig({
     '@/assets/styles/layout.css'
   ],
   plugins: [
-    '~/plugins/primevue.ts'
+    '~/plugins/primevue.js'
   ],
   build: {
     transpile: ['primevue']

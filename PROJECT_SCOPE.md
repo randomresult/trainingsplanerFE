@@ -228,3 +228,17 @@ player: {
    - Verwendung von documentId für alle API-Aufrufe
    - Verschachtelte Datenstrukturen mit Beziehungen
    - Automatische Aktualisierung von Zeitstempeln
+
+# Projekt-Umfang
+
+## Aktuelle Features
+
+### Übungsverwaltung
+- Kompakte Listenansicht für Übungen mit effizienter Platznutzung
+- Kategorisierung und Tagging von Übungen
+- Schnellzugriff auf Übungsbeschreibungen via Info-Icon
+- Drag & Drop Funktionalität für Übungsreihenfolge
+- Zeitmanagement mit visueller Rückmeldung bei Überschreitung der üblichen Trainingsdauer
+- Sticky-Positionierung der ausgewählten Übungen für bessere Übersicht
+
+### Training

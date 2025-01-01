@@ -200,6 +200,11 @@ watch([selectedCategories, selectedFocusAreas, selectedLevels], () => {
   user-select: none;
 }
 
+/* Checkbox Label Farbe */
+:deep(.p-checkbox-label) {
+  color: var(--surface-0) !important;
+}
+
 @media (max-width: 768px) {
   .filter-section {
     grid-template-columns: 1fr;

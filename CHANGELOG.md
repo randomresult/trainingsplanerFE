@@ -136,6 +136,9 @@ Begin check-in process and document analysis.
   - Schnellzugriff auf Details und Vorlagenfunktion
   - Optimierte Darstellung von Trainingsstatus und Übungsanzahl
   - Datumssortierung für bessere Übersicht
+- Neue kompakte Listenansicht für Übungen
+- Info-Icon für schnellen Zugriff auf Übungsbeschreibungen
+- Verbesserte Zeitanzeige mit Warnhinweis bei Überschreitung der üblichen Trainingsdauer
 
 ### Changed
 - Standardisierung der URL-Parameter: documentId für Root-Komponenten
@@ -185,6 +188,13 @@ Begin check-in process and document analysis.
   - Fokus auf aktuelle Entwürfe und laufende Trainings
   - Neuer "Archiv"-Button für Zugriff auf ältere Trainings
   - Verbesserte Navigation zwischen Übersicht und Archiv
+- Übungsliste wurde kompakter gestaltet
+- Übungsauswahl zeigt nun Übungen in einer vertikalen Liste statt in Karten
+- Verbesserte Darstellung der Übungsinformationen mit Tags und Zeitanzeige
+- "Weiter"-Button wurde in die rechte Spalte verschoben für bessere UX
+- Sticky-Position für die ausgewählten Übungen implementiert
+- Optimierte Darstellung der Kategorien und Fokusgebiete
+- Verbessertes visuelles Feedback beim Hover über Übungen
 
 ### Technical Notes
 - **Strapi v5 API-Pfade**:
