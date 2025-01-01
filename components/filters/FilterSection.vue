@@ -176,7 +176,7 @@ watch([selectedCategories, selectedFocusAreas, selectedLevels], () => {
 }
 
 .filter-group h3 {
-  color: var(--surface-0);
+  color: var(--text-color);
   font-size: 1.1rem;
   font-weight: 600;
   margin: 0;
@@ -195,14 +195,14 @@ watch([selectedCategories, selectedFocusAreas, selectedLevels], () => {
 }
 
 .filter-option label {
-  color: var(--surface-0);
+  color: var(--text-color);
   cursor: pointer;
   user-select: none;
 }
 
 /* Checkbox Label Farbe */
 :deep(.p-checkbox-label) {
-  color: var(--surface-0) !important;
+  color: var(--text-color) !important;
 }
 
 @media (max-width: 768px) {
