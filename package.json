@@ -9,7 +9,10 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "test": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:unit": "vitest run",
+    "test:watch": "vitest watch",
+    "test:coverage": "vitest run --coverage",
+    "prepare": "husky install"
   },
   "dependencies": {
     "@ckeditor/ckeditor5-build-classic": "^43.3.1",
@@ -30,10 +33,12 @@
     "vuedraggable": "^4.1.0"
   },
   "devDependencies": {
+    "@pinia/testing": "^0.1.7",
     "@primevue/nuxt-module": "^4.1.1",
+    "@types/node": "^22.10.3",
     "@vitejs/plugin-vue": "^5.2.0",
     "@vue/test-utils": "^2.4.6",
-    "happy-dom": "^15.11.6",
+    "happy-dom": "^15.11.7",
     "vitest": "^2.1.5"
   }
 }
