@@ -24,22 +24,29 @@
                 <div class="title-container">
                   <span class="card-title">{{ exercise.Name }}</span>
                 </div>
-                <div class="card-tags">
-                  <span v-for="category in exercise.categories" 
-                        :key="category.id" 
-                        class="category-tag">
-                    {{ category.Name }}
-                  </span>
-                  <span v-for="focus in exercise.focusareas" 
-                        :key="focus.id" 
-                        class="focus-tag">
-                    {{ focus.Name }}
-                  </span>
+                <div class="card-meta">
+                  <span class="meta-tag time-badge">{{ exercise.Minutes }} Min.</span>
+                  <i class="pi pi-info-circle info-icon" 
+                     @click.stop="showDescription(exercise)"
+                     v-tooltip="'Beschreibung anzeigen'" />
                 </div>
-                <span class="time-badge">{{ exercise.Minutes }} Min.</span>
-                <i class="pi pi-info-circle info-icon" 
-                   @click.stop="showDescription(exercise)"
-                   v-tooltip="'Beschreibung anzeigen'" />
+              </div>
+              <div class="card-tags">
+                <span v-for="category in exercise.categories" 
+                      :key="category.id" 
+                      class="meta-tag category-tag">
+                  {{ category.Name }}
+                </span>
+                <span v-for="focus in exercise.focusareas" 
+                      :key="focus.id" 
+                      class="meta-tag focus-tag">
+                  {{ focus.Name }}
+                </span>
+                <span v-for="level in exercise.playerlevels" 
+                      :key="level.id" 
+                      class="meta-tag level-tag">
+                  {{ level.Name }}
+                </span>
               </div>
             </div>
           </div>
@@ -426,14 +433,13 @@ onMounted(() => {
 /* Exercise Card Styling */
 .exercise-select-card {
   background: var(--surface-800);
-  padding: 0.35rem 0.5rem;
+  padding: 0.75rem;
   cursor: pointer;
   transition: all 0.2s;
   border: 1px solid var(--surface-600);
   border-radius: var(--border-radius);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 0.5rem;
 }
 
@@ -445,62 +451,63 @@ onMounted(() => {
 
 .card-header {
   display: flex;
+  justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
-  flex: 1;
-  padding: 0.15rem;
+  padding: 0;
 }
 
 .title-container {
   display: flex;
   align-items: center;
-  min-width: 180px;
+  flex: 1;
+  padding: 0;
 }
 
 .card-title {
   font-weight: 500;
   color: var(--surface-0);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
+}
+
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0;
 }
 
 .card-tags {
   display: flex;
-  gap: 0.25rem;
   flex-wrap: wrap;
-  flex: 1;
-  font-size: 0.75rem;
+  gap: 0.35rem;
+  padding: 0;
+  margin: 0;
 }
 
-.time-badge {
-  background: var(--primary-600);
-  color: var(--surface-0);
-  padding: 0.1rem 0.25rem;
-  border-radius: 0.5rem;
-  font-size: 0.8rem;
+.meta-tag {
+  font-size: 0.75rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.25rem;
   white-space: nowrap;
-  font-weight: 500;
-  min-width: 55px;
-  text-align: center;
 }
 
 .category-tag {
   background: var(--surface-600);
   color: var(--surface-0);
   border: 1px solid var(--surface-500);
-  padding: 0.15rem 0.5rem;
-  border-radius: 0.25rem;
-  font-size: 0.75rem;
-  white-space: nowrap;
 }
 
 .focus-tag {
   background: var(--primary-900);
   color: var(--primary-200);
   border: 1px solid var(--primary-400);
-  padding: 0.15rem 0.5rem;
-  border-radius: 0.25rem;
-  font-size: 0.75rem;
-  white-space: nowrap;
+}
+
+.level-tag {
+  background: var(--teal-900);
+  color: var(--teal-200);
+  border: 1px solid var(--teal-400);
 }
 
 .info-icon {
