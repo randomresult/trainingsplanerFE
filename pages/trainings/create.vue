@@ -537,7 +537,7 @@ onMounted(() => {
 
 /* Selected Exercises Styling */
 .selected-exercises h3 {
-  color: var(--surface-0);
+  color: var(--text-color);
   font-size: 1.2rem;
   margin: 0;
   padding-bottom: 0.5rem;
@@ -558,7 +558,7 @@ onMounted(() => {
 
 .time-info {
   font-size: 0.9rem;
-  color: var(--surface-200);
+  color: var(--text-color);
   white-space: nowrap;
 }
 
@@ -571,7 +571,7 @@ onMounted(() => {
 }
 
 .empty-selection {
-  color: var(--surface-200);
+  color: var(--text-color);
   text-align: center;
   padding: 2rem;
   font-style: italic;
