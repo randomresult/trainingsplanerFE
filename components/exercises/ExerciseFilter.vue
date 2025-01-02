@@ -225,15 +225,24 @@ onMounted(async () => {
 :deep(.p-panel .p-panel-header) {
   background: transparent;
   border: none;
-  color: var(--surface-0) !important;
+  color: var(--text-color);
   padding: 1rem;
+  cursor: pointer;
+}
+
+:deep(.p-panel-header-icon) {
+  color: var(--text-color);
+}
+
+:deep(.p-panel-title) {
+  color: var(--text-color);
 }
 
 :deep(.p-panel .p-panel-content) {
   background: transparent;
   border: none;
   padding: 0 1rem 1rem 1rem;
-  color: var(--surface-0) !important;
+  color: var(--text-color) !important;
 }
 
 :deep(.p-panel-header-text) {
@@ -257,7 +266,7 @@ onMounted(async () => {
 }
 
 .filter-group h3 {
-  color: var(--surface-0) !important;
+  color: var(--text-color) !important;
   font-size: 1.1rem;
   font-weight: 600;
   margin: 0;
@@ -291,7 +300,7 @@ onMounted(async () => {
 }
 
 .filter-label {
-  color: var(--surface-0) !important;
+  color: var(--text-color) !important;
   cursor: pointer;
   user-select: none;
   margin-left: 0.5rem;
@@ -326,7 +335,7 @@ onMounted(async () => {
 
 :deep(.p-checkbox-label) {
   cursor: pointer !important;
-  color: var(--surface-0) !important;
+  color: var(--text-color) !important;
 }
 
 :deep(.p-checkbox-box) {
