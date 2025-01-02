@@ -247,3 +247,27 @@ player: {
 - Sticky-Positionierung der ausgewählten Übungen für bessere Übersicht
 
 ### Training
+
+## Design-Entscheidungen
+
+### Farbschema und Theming
+- Verwendung von CSS-Variablen für konsistente Farbgebung (--text-color, --surface-0, etc.)
+- Dunkles Theme als Basis mit kontrastreichem Text für optimale Lesbarkeit
+- Einheitliche Textfarben über die gesamte Anwendung für bessere UX
+
+### Benutzerinteraktion
+- Klare visuelle Rückmeldung bei Hover-Zuständen
+- Konsistente Klickbereiche für bessere Bedienbarkeit
+- Eindeutige Aktions-Buttons mit Icons für intuitive Bedienung
+
+## Funktionale Anforderungen
+
+### Übungsverwaltung
+- Einfaches Hinzufügen und Entfernen von Übungen im Training
+- Drag & Drop Funktionalität für die Übungsreihenfolge
+- Filter für Kategorien, Schwerpunkte und Spielerniveau
+
+### Übungsfilter
+- Dynamische Filterung der Übungen nach mehreren Kriterien
+- Sofortige Aktualisierung der Übungsliste bei Filteränderungen
+- Klare visuelle Darstellung der aktiven Filter

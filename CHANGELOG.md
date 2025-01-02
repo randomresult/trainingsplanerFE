@@ -195,6 +195,15 @@ Begin check-in process and document analysis.
 - Sticky-Position für die ausgewählten Übungen implementiert
 - Optimierte Darstellung der Kategorien und Fokusgebiete
 - Verbessertes visuelles Feedback beim Hover über Übungen
+- Textfarben im Filter-Panel und in der Übungsauswahl auf var(--text-color) vereinheitlicht
+- Filter-Panel Header und Checkbox-Labels für bessere Lesbarkeit angepasst
+- Entfernen-Funktion für ausgewählte Übungen korrigiert
+- Verbessertes visuelles Feedback bei Hover-Zuständen
+
+### Fixed
+- Korrektur der removeExercise Funktion für das Entfernen von ausgewählten Übungen
+- Konsistente Textfarben in der gesamten Anwendung implementiert
+- Filter-Panel Styling für bessere Benutzerfreundlichkeit optimiert
 
 ### Technical Notes
 - **Strapi v5 API-Pfade**:
