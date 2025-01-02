@@ -25,11 +25,12 @@
       </span>
     </div>
 
-    <Panel header="Filter" :toggleable="true" :collapsed="true" class="mb-lg">
-      <FilterSection
-        @filter-change="handleFilterChange"
+    <ClientOnly>
+      <ExerciseFilter 
+        :exercises="exercises || []"
+        @update:filteredExercises="filteredExercises = $event"
       />
-    </Panel>
+    </ClientOnly>
 
     <div v-if="pending" class="flex flex-col items-center gap-md p-xl">
       <ProgressSpinner />
@@ -189,7 +190,6 @@ import Card from 'primevue/card'
 import Button from 'primevue/button'
 import Panel from 'primevue/panel'
 import ProgressSpinner from 'primevue/progressspinner'
-import FilterSection from '~/components/filters/FilterSection.vue'
 import ExerciseForm from '~/components/exercises/ExerciseForm.vue'
 import InputText from 'primevue/inputtext'
 import { useConfirm } from "primevue/useconfirm"
@@ -200,6 +200,7 @@ import Tag from 'primevue/tag'
 import Dialog from 'primevue/dialog'
 import { useToast } from 'primevue/usetoast'
 import { api } from '~/services/api'
+import ExerciseFilter from '~/components/exercises/ExerciseFilter.vue'
 
 const confirm = useConfirm()
 const toast = useToast()
@@ -242,59 +243,7 @@ const loadExercises = async () => {
 }
 
 // Gefilterte Exercises
-const filteredExercises = computed(() => {
-  let filtered = exercises.value
-
-  // Suche
-  if (searchQuery.value.trim()) {
-    const query = searchQuery.value.toLowerCase()
-    filtered = filtered.filter(exercise => 
-      exercise.Name?.toLowerCase().includes(query) ||
-      exercise.Description?.toLowerCase().includes(query)
-    )
-  }
-
-  const hasActiveFilters =
-      activeFilters.value.categories.length > 0 ||
-      activeFilters.value.focusAreas.length > 0 ||
-      activeFilters.value.levels.length > 0
-
-  // Wenn keine Filter aktiv sind, zeige alle Übungen
-  if (!hasActiveFilters) {
-    return filtered
-  }
-
-  // Additive Filterung: Übung muss mindestens einen der gewählten Filter pro Kategorie erfüllen
-  return filtered.filter(exercise => {
-    let matchesCategories = true
-    let matchesFocusAreas = true
-    let matchesLevels = true
-
-    // Prüfe Kategorien nur wenn Filter aktiv
-    if (activeFilters.value.categories.length > 0) {
-      matchesCategories = exercise.categories?.some(cat =>
-        activeFilters.value.categories.includes(cat.id)
-      ) || false
-    }
-
-    // Prüfe Schwerpunkte nur wenn Filter aktiv
-    if (activeFilters.value.focusAreas.length > 0) {
-      matchesFocusAreas = exercise.focusareas?.some(focus =>
-        activeFilters.value.focusAreas.includes(focus.id)
-      ) || false
-    }
-
-    // Prüfe Level nur wenn Filter aktiv
-    if (activeFilters.value.levels.length > 0) {
-      matchesLevels = exercise.playerlevels?.some(level =>
-        activeFilters.value.levels.includes(level.id)
-      ) || false
-    }
-
-    // Eine Übung wird angezeigt, wenn sie alle aktiven Filterkriterien erfüllt
-    return matchesCategories && matchesFocusAreas && matchesLevels
-  })
-})
+const filteredExercises = ref([])
 
 const deleteExercise = async (documentId) => {
   try {

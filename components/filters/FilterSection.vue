@@ -4,12 +4,15 @@
       <h3>Kategorien</h3>
       <div class="filter-options">
         <div v-for="category in categories" :key="category.id" class="filter-option">
-          <Checkbox 
-            v-model="selectedCategories"
-            :value="category.id"
-            :inputId="'category-' + category.id"
-          />
-          <label :for="'category-' + category.id">{{ category.Name }}</label>
+          <div class="p-field-checkbox">
+            <Checkbox 
+              v-model="selectedCategories"
+              :value="category.id"
+              :inputId="'category-' + category.id"
+              name="category"
+            />
+            <label :for="'category-' + category.id" class="p-checkbox-label">{{ category.Name }}</label>
+          </div>
         </div>
       </div>
     </div>
@@ -18,12 +21,15 @@
       <h3>Schwerpunkte</h3>
       <div class="filter-options">
         <div v-for="focus in focusAreas" :key="focus.id" class="filter-option">
-          <Checkbox 
-            v-model="selectedFocusAreas"
-            :value="focus.id"
-            :inputId="'focus-' + focus.id"
-          />
-          <label :for="'focus-' + focus.id">{{ focus.Name }}</label>
+          <div class="p-field-checkbox">
+            <Checkbox 
+              v-model="selectedFocusAreas"
+              :value="focus.id"
+              :inputId="'focus-' + focus.id"
+              name="focus"
+            />
+            <label :for="'focus-' + focus.id" class="p-checkbox-label">{{ focus.Name }}</label>
+          </div>
         </div>
       </div>
     </div>
@@ -32,12 +38,15 @@
       <h3>Spielerniveau</h3>
       <div class="filter-options">
         <div v-for="level in playerLevels" :key="level.id" class="filter-option">
-          <Checkbox 
-            v-model="selectedLevels"
-            :value="level.id"
-            :inputId="'level-' + level.id"
-          />
-          <label :for="'level-' + level.id">{{ level.Name }}</label>
+          <div class="p-field-checkbox">
+            <Checkbox 
+              v-model="selectedLevels"
+              :value="level.id"
+              :inputId="'level-' + level.id"
+              name="level"
+            />
+            <label :for="'level-' + level.id" class="p-checkbox-label">{{ level.Name }}</label>
+          </div>
         </div>
       </div>
     </div>
@@ -197,15 +206,23 @@ watch([selectedCategories, selectedFocusAreas, selectedLevels], () => {
   gap: 0.75rem;
 }
 
-.filter-option label {
+.p-field-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  width: 100%;
+}
+
+.p-checkbox-label {
   color: var(--text-color);
   cursor: pointer;
   user-select: none;
+  margin-left: 0.5rem;
 }
 
-/* Checkbox Label Farbe */
-:deep(.p-checkbox-label) {
-  color: var(--text-color) !important;
+:deep(.p-checkbox) {
+  cursor: pointer;
 }
 
 @media (max-width: 768px) {

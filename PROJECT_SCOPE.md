@@ -54,6 +54,11 @@ Ein System zur Verwaltung von Trainingseinheiten, methodischen Reihen, Spielern 
   - Übersichtliche Darstellung von Spielerinfos
   - Visuelle Trainingsteilnahme-Matrix
   - Responsive Layouts für alle Bildschirmgrößen
+- Wiederverwendbare Filterkomponenten:
+  - FilterSection für flexible Entitätsfilterung
+  - Unterstützung für Kategorien, Schwerpunkte und Level
+  - Vorbereitet für zukünftige Erweiterungen (Spieler, Teams etc.)
+  - Responsive Checkbox-basierte Filterauswahl
 
 ### **User Features**
 - Trainings erstellen und bearbeiten

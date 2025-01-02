@@ -222,3 +222,9 @@ Begin check-in process and document analysis.
   - Korrekte Handhabung von Übungen in mehreren methodischen Reihen
   - Vollständige Aktualisierung aller betroffenen Spielerfortschritte
   - Verwendung von documentId für alle API-Operationen
+- **FilterSection-Komponente**:
+  - Wiederverwendbare Komponente für Filterung verschiedener Entitäten
+  - Aktuell für Übungsfilterung verwendet
+  - Vorbereitet für zukünftige Verwendung (z.B. Spielerfilterung)
+  - Unterstützt mehrere Filterkategorien mit Checkbox-Auswahl
+  - Responsive Design für alle Bildschirmgrößen

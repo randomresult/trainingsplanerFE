@@ -9,9 +9,12 @@
     <div v-if="currentStep === 0" class="step-content">
       <div class="exercises-selection">
         <div class="available-exercises">
-          <Panel header="Filter" :toggleable="true" :collapsed="true">
-            <FilterSection @filter-change="handleFilterChange"/>
-          </Panel>
+          <ClientOnly>
+            <ExerciseFilter 
+              :exercises="exercisesData || []"
+              @update:filteredExercises="filteredExercises = $event"
+            />
+          </ClientOnly>
           <div class="exercises-grid">
             <div v-for="exercise in filteredExercises"
                  :key="exercise.id"
@@ -90,8 +93,6 @@
     </div>
 
     <!-- Step 2: Details -->
-    <!-- Step 2: Details -->
-    <!-- Step 2: Details -->
     <div v-if="currentStep === 1" class="step-content">
       <form @submit.prevent="saveTraining" class="training-form">
         <div class="form-group">
@@ -157,7 +158,7 @@
 <script setup>
 import Textarea from 'primevue/textarea'
 import draggable from 'vuedraggable'
-import { ref, computed, defineComponent } from 'vue'
+import { ref, computed, defineComponent, onMounted } from 'vue'
 import Steps from 'primevue/steps'
 import Button from 'primevue/button'
 import Panel from 'primevue/panel'
@@ -169,6 +170,7 @@ import { useAuthStore } from '~/stores/auth'
 import Tooltip from 'primevue/tooltip'
 import { api } from '~/services/api'
 import { useToast } from 'primevue/usetoast'
+import ExerciseFilter from '~/components/exercises/ExerciseFilter.vue'
 
 const vtooltip = Tooltip
 
@@ -187,8 +189,21 @@ const checkAuth = () => {
     token: authStore.token,
     user: authStore.user
   })
+
+  if (!authStore.isAuthenticated) {
+    console.log('User not authenticated, redirecting to login')
+    navigateTo('/login')
+    return
+  }
 }
-checkAuth()
+
+// Initialisierung
+onMounted(async () => {
+  checkAuth()
+  if (authStore.isAuthenticated) {
+    await loadExercises()
+  }
+})
 
 // Übungen
 const selectedExercises = ref([])
@@ -199,6 +214,7 @@ const activeFilters = ref({
 })
 
 const exercisesData = ref(null)
+const filteredExercises = ref([])
 const trainingDetails = ref({
   name: '',
   date: new Date(),
@@ -208,49 +224,31 @@ const trainingDetails = ref({
 // Lade verfügbare Übungen
 const loadExercises = async () => {
   try {
-    const response = await api.get('/exercises', {
-      params: {
-        'populate': '*'
-      }
-    })
+    const response = await api.get('/exercises?populate=*')
     console.log('Raw Exercises Response:', response)
     exercisesData.value = response.data.map(item => ({
+      ...item,
       id: item.id,
       documentId: item.documentId,
       Name: item.Name,
       Minutes: item.Minutes,
       Description: item.Description,
       categories: item.categories || [],
-      focusareas: item.focusareas || []
-    }))
+      focusareas: item.focusareas || [],
+      playerlevels: item.playerlevels || []
+    })).filter(exercise => !exercise.deleted)
+    
+    // Initial die ungefilterten Übungen anzeigen
+    filteredExercises.value = exercisesData.value
+    
+    console.log('Processed Exercises:', exercisesData.value)
+    console.log('Sample Exercise Categories:', exercisesData.value[0]?.categories)
+    console.log('Sample Exercise Focus Areas:', exercisesData.value[0]?.focusareas)
+    console.log('Sample Exercise Player Levels:', exercisesData.value[0]?.playerlevels)
   } catch (error) {
     console.error('Error loading exercises:', error)
   }
 }
-
-// Initial laden
-await loadExercises()
-
-// Gefilterte Übungen
-const filteredExercises = computed(() => {
-  if (!exercisesData.value) {
-    console.log('Keine Übungsdaten verfügbar')
-    return []
-  }
-
-  // Transformiere die Übungsdaten für Strapi v5
-  return exercisesData.value
-    .filter(exercise => !exercise.deleted)
-    .map(exercise => ({
-      id: exercise.id,
-      documentId: exercise.documentId,
-      Name: exercise.Name,
-      Minutes: exercise.Minutes,
-      Description: exercise.Description,
-      categories: exercise.categories || [],
-      focusareas: exercise.focusareas || []
-    }))
-})
 
 // Berechnete Gesamtzeit
 const totalTime = computed(() => {
@@ -272,14 +270,15 @@ const canSave = computed(() => {
 
 // Event Handler für Filter-Änderungen
 const handleFilterChange = (filters) => {
-  console.log('Received filter change:', filters)
+  console.log('Empfangene Filter:', filters)
   activeFilters.value = {
     categories: filters.categories || [],
     focusAreas: filters.focusAreas || [],
     levels: filters.levels || []
   }
-  console.log('Updated active filters:', activeFilters.value)
-  console.log('Filtered exercises:', filteredExercises.value)
+  console.log('Aktive Filter nach Update:', activeFilters.value)
+  console.log('Verfügbare Übungen:', exercisesData.value)
+  console.log('Gefilterte Übungen:', filteredExercises.value)
 }
 
 const selectExercise = (exercise) => {
@@ -293,116 +292,6 @@ const removeExercise = (exerciseId) => {
       e => e.id !== exerciseId
   )
 }
-
-const updatePlayerProgress = async (trainingData) => {
-  try {
-    console.log('Updating player progress with:', trainingData);
-    
-    // Hole alle methodischen Reihen, um die Übungen zuzuordnen
-    const methodicalSeriesResponse = await api.get('/methodische-reihen?populate[exercises]=*');
-    const methodicalSeries = methodicalSeriesResponse.data || [];
-    
-    console.log('Found methodical series:', methodicalSeries);
-    
-    // Erstelle eine Map von Übungs-IDs zu methodischen Reihen
-    const exerciseToSeriesMap = new Map();
-    methodicalSeries.forEach(series => {
-      series.exercises?.data?.forEach(exercise => {
-        exerciseToSeriesMap.set(exercise.id, {
-          seriesId: series.id,
-          seriesName: series.name
-        });
-      });
-    });
-    
-    console.log('Exercise to series map:', exerciseToSeriesMap);
-    
-    // Finde alle Übungen aus dem Training, die zu methodischen Reihen gehören
-    const relevantExercises = trainingData.exercises
-      .filter(ex => exerciseToSeriesMap.has(ex.id))
-      .map(ex => ({
-        exerciseId: ex.id,
-        ...exerciseToSeriesMap.get(ex.id)
-      }));
-    
-    console.log('Relevant exercises:', relevantExercises);
-    
-    if (relevantExercises.length === 0) {
-      console.log('No relevant exercises found');
-      return;
-    }
-    
-    // Für jeden Spieler den Fortschritt aktualisieren
-    const playerUpdates = trainingData.players.map(async (playerId) => {
-      console.log('Updating progress for player:', playerId);
-      
-      // Hole bestehende Fortschritte des Spielers
-      const progressResponse = await api.get(
-        `/player-progresses?filters[player][id][$eq]=${playerId}&populate[methodicalSeries]=*`
-      );
-      const existingProgress = progressResponse.data || [];
-      
-      console.log('Existing progress:', existingProgress);
-      
-      // Gruppiere die Übungen nach methodischen Reihen
-      const seriesUpdates = new Map();
-      relevantExercises.forEach(({ exerciseId, seriesId }) => {
-        if (!seriesUpdates.has(seriesId)) {
-          seriesUpdates.set(seriesId, new Set());
-        }
-        seriesUpdates.get(seriesId).add(exerciseId);
-      });
-      
-      console.log('Series updates:', seriesUpdates);
-      
-      // Aktualisiere oder erstelle Fortschritte für jede methodische Reihe
-      const updates = Array.from(seriesUpdates.entries()).map(async ([seriesId, exerciseIds]) => {
-        const existingEntry = existingProgress.find(p => p.methodicalSeries?.id === seriesId);
-        
-        if (existingEntry) {
-          console.log('Updating existing progress:', existingEntry.id);
-          // Aktualisiere bestehenden Fortschritt
-          const updatedExercises = new Set([
-            ...existingEntry.completedExercises || [],
-            ...exerciseIds
-          ]);
-          
-          return api.put(`/player-progresses/${existingEntry.id}`, {
-            data: {
-              completedExercises: Array.from(updatedExercises),
-              lastUpdated: new Date().toISOString()
-            }
-          });
-        } else {
-          console.log('Creating new progress for series:', seriesId);
-          // Erstelle neuen Fortschritt
-          return api.post('/player-progresses', {
-            data: {
-              player: playerId,
-              methodicalSeries: seriesId,
-              completedExercises: Array.from(exerciseIds),
-              lastUpdated: new Date().toISOString()
-            }
-          });
-        }
-      });
-      
-      return Promise.all(updates);
-    });
-    
-    await Promise.all(playerUpdates);
-    console.log('Player progress updates completed');
-    
-  } catch (error) {
-    console.error('Fehler beim Aktualisieren der Spielerfortschritte:', error);
-    toast.add({
-      severity: 'warn',
-      summary: 'Hinweis',
-      detail: 'Fortschritte konnten nicht vollständig aktualisiert werden',
-      life: 3000
-    });
-  }
-};
 
 const saveTraining = async () => {
   try {
@@ -437,49 +326,7 @@ const saveTraining = async () => {
       life: 3000
     });
   }
-};
-
-// Funktion für das Abschließen eines Trainings
-const completeTraining = async (trainingId) => {
-  try {
-    // Hole das Training mit allen benötigten Daten
-    const trainingResponse = await api.get(`/trainings/${trainingId}?populate[exercises][populate]=*&populate[players][populate]=*`);
-    const training = trainingResponse.data;
-
-    if (!training) {
-      throw new Error('Training nicht gefunden');
-    }
-
-    // Aktualisiere den Status auf 'completed'
-    await api.put(`/trainings/${trainingId}`, {
-      data: {
-        training_status: 'completed'
-      }
-    });
-
-    // Aktualisiere die Spielerfortschritte
-    await updatePlayerProgress({
-      exercises: training.attributes.exercises.data,
-      players: training.attributes.players.data.map(player => player.id)
-    });
-
-    toast.add({
-      severity: 'success',
-      summary: 'Erfolg',
-      detail: 'Training wurde abgeschlossen und Fortschritte aktualisiert',
-      life: 3000
-    });
-
-  } catch (error) {
-    console.error('Fehler beim Abschließen des Trainings:', error);
-    toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Training konnte nicht abgeschlossen werden',
-      life: 3000
-    });
-  }
-};
+}
 
 const descriptionDialog = ref({
   visible: false,
@@ -494,6 +341,12 @@ const showDescription = (exercise) => {
 }
 
 const toast = useToast();
+
+// Hydration-Fix: Stelle sicher, dass clientseitige und serverseitige Renderung übereinstimmen
+const mounted = ref(false)
+onMounted(() => {
+  mounted.value = true
+})
 </script>
 
 <style scoped>
@@ -615,6 +468,7 @@ const toast = useToast();
   gap: 0.25rem;
   flex-wrap: wrap;
   flex: 1;
+  font-size: 0.75rem;
 }
 
 .time-badge {
@@ -629,23 +483,24 @@ const toast = useToast();
   text-align: center;
 }
 
-.category-tag, .focus-tag {
-  padding: 0.1rem 0.25rem;
-  border-radius: 0.5rem;
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-
 .category-tag {
   background: var(--surface-600);
   color: var(--surface-0);
   border: 1px solid var(--surface-500);
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
 }
 
 .focus-tag {
   background: var(--primary-900);
   color: var(--primary-200);
   border: 1px solid var(--primary-400);
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
 }
 
 .info-icon {
