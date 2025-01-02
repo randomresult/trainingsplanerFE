@@ -135,6 +135,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
@@ -181,18 +182,19 @@ const trainingGroupsOptions = ref([])
 // Validierung
 const validateForm = () => {
   errors.value = {}
+  let isValid = true
 
   if (!formData.value.Name?.trim()) {
     errors.value.Name = 'Der Nachname ist erforderlich'
-    return false
+    isValid = false
   }
 
   if (!formData.value.firstname?.trim()) {
     errors.value.firstname = 'Der Vorname ist erforderlich'
-    return false
+    isValid = false
   }
 
-  return true
+  return isValid
 }
 
 // Lade Optionen aus Strapi
@@ -343,14 +345,13 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-<style scoped>
-.exercise-form-container {
+.player-form-container {
   max-width: 1200px;
   margin: 0 auto;
   padding: 1.5rem;
 }
 
-.exercise-form-card {
+.player-form-card {
   background: var(--surface-card);
   border-radius: var(--border-radius);
 }
@@ -607,12 +608,4 @@ onMounted(async () => {
   background: var(--primary-500);
   color: var(--primary-color-text);
 }
-/* Hier können die gleichen Styles wie in ExerciseForm verwendet werden */
-.player-form-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 1.5rem;
-}
-
-/* ... Rest der Styles ... */
 </style> 

@@ -271,3 +271,128 @@ player: {
 - Dynamische Filterung der Übungen nach mehreren Kriterien
 - Sofortige Aktualisierung der Übungsliste bei Filteränderungen
 - Klare visuelle Darstellung der aktiven Filter
+
+## **Testing Guidelines**
+
+### **Test-Implementierung am Beispiel TrainerTableModal**
+
+#### 1. Grundstruktur und Setup
+
+##### Mocking der externen Abhängigkeiten
+```typescript
+// PrimeVue Toast Service Mock
+vi.mock('primevue/usetoast', () => ({
+  useToast: () => ({
+    add: vi.fn()
+  })
+}))
+
+// API Service Mock
+vi.mock('~/services/api', () => ({
+  api: {
+    get: vi.fn(),
+    put: vi.fn()
+  }
+}))
+```
+
+##### Mock-Daten Definition
+```typescript
+const mockFocusareas = [
+  { id: 1, Name: 'Vorhand', documentId: 'focus-1' },
+  { id: 2, Name: 'Rückhand', documentId: 'focus-2' }
+]
+
+const mockPlayerData = {
+  id: 1,
+  documentId: 'player-1',
+  Playerlog: []
+}
+```
+
+#### 2. Komponenten-Setup
+
+##### PrimeVue Komponenten Stubs
+```typescript
+stubs: {
+  Dialog: {
+    template: '<div><slot></slot><slot name="footer"></slot></div>',
+    props: ['visible'],
+    emits: ['update:visible']
+  },
+  Calendar: {
+    template: '<input type="date" v-model="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+    props: ['modelValue'],
+    emits: ['update:modelValue']
+  },
+  MultiSelect: {
+    template: '<select v-model="modelValue" multiple @change="$emit(\'update:modelValue\', $event.target.value)"><option v-for="option in options" :key="option.id" :value="option">{{ option.Name }}</option></select>',
+    props: ['modelValue', 'options'],
+    emits: ['update:modelValue']
+  }
+}
+```
+
+#### 3. Test Cases
+
+##### Initialisierung und Mounting
+```typescript
+it('lädt Schwerpunkte beim Mounten', async () => {
+  await wrapper.vm.$nextTick()
+  expect(api.get).toHaveBeenCalledWith('/focusareas?populate=*')
+  expect(wrapper.vm.availableFocusareas).toEqual(mockFocusareas)
+})
+```
+
+##### Datenspeicherung
+```typescript
+it('kann einen Eintrag speichern', async () => {
+  wrapper.vm.formData.Note = 'Test Notiz'
+  wrapper.vm.formData.workedonfocusareas = [mockFocusareas[0]]
+  wrapper.vm.formData.needfocusareas = [mockFocusareas[1]]
+
+  await wrapper.vm.saveEntry()
+
+  expect(api.put).toHaveBeenCalledWith(
+    '/players/player-1',
+    expect.objectContaining({
+      data: {
+        Playerlog: [{
+          __component: 'playerlog.trainertable',
+          Date: expect.any(String),
+          Note: 'Test Notiz',
+          workedonfocusareas: [1],
+          needfocusareas: [2]
+        }]
+      }
+    })
+  )
+})
+```
+
+#### 4. Best Practices
+
+1. **Präzise API-Mocks**: Exakte URL-Matches statt `.includes()` für bessere Testbarkeit
+2. **Komponenten-Stubs**: Vollständige Templates mit Event-Handling für realistische Tests
+3. **Toast-Service**: Globales Mocking des Services statt lokaler Mock-Objekte
+4. **Typsicherheit**: Vermeidung von `as any` durch korrekte Typdefinitionen
+5. **Cleanup**: Korrektes Unmounting der Komponente in `afterEach`
+6. **Assertions**: Verwendung von `expect.objectContaining()` und `expect.any()` für flexible Tests
+7. **Async/Await**: Korrekte Behandlung von asynchronen Operationen
+8. **Event Testing**: Überprüfung von emittierten Events und deren Payload
+
+#### 5. Tipps für neue Tests
+
+1. Immer zuerst die externen Abhängigkeiten mocken
+2. Mock-Daten so realitätsnah wie möglich gestalten
+3. Komponenten-Stubs mit minimaler, aber ausreichender Funktionalität erstellen
+4. Asynchrone Operationen korrekt abwarten
+5. Cleanup nach jedem Test durchführen
+6. Präzise Assertions verwenden
+7. Edge Cases und Fehlerfälle testen
+
+### **Git Hooks**
+- Pre-commit Hook via Husky:
+  - Automatische Ausführung der Unit Tests (`npm run test:unit`)
+  - Automatische Lint-Prüfung (`npm run lint`)
+  - Commits werden nur bei erfolgreichen Tests und Lint-Checks zugelassen
