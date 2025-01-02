@@ -189,6 +189,7 @@ const steps = [
 ]
 const currentStep = ref(0)
 const authStore = useAuthStore()
+const route = useRoute()
 
 // Überprüfe Auth-Status
 const checkAuth = () => {
@@ -205,11 +206,46 @@ const checkAuth = () => {
   }
 }
 
+// Lade Template-Training wenn vorhanden
+const loadTemplateTraining = async () => {
+  const templateId = route.query.template
+  if (!templateId) return
+
+  try {
+    const response = await api.get(
+      `/trainings/${templateId}?populate[exercises][populate][0]=Steps&populate[exercises][populate][1]=Steps.Image&populate[exercises][populate][2]=categories&populate[exercises][populate][3]=focusareas&populate[players]=*`
+    )
+    
+    if (response.data) {
+      // Setze die Übungen aus dem Template
+      selectedExercises.value = response.data.exercises || []
+      
+      // Setze den Namen als "Kopie von [Original]"
+      trainingDetails.value.name = `Kopie von ${response.data.Name}`
+      
+      // Setze das Datum auf heute
+      trainingDetails.value.date = new Date()
+      
+      // Kopiere die Beschreibung
+      trainingDetails.value.description = response.data.Description || ''
+    }
+  } catch (error) {
+    console.error('Error loading template training:', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Fehler',
+      detail: 'Vorlage konnte nicht geladen werden',
+      life: 3000
+    })
+  }
+}
+
 // Initialisierung
 onMounted(async () => {
   checkAuth()
   if (authStore.isAuthenticated) {
     await loadExercises()
+    await loadTemplateTraining()
   }
 })
 
