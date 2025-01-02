@@ -90,7 +90,8 @@
                     icon="pi pi-times" 
                     severity="danger" 
                     text 
-                    @click="removeExercise(element)" />
+                    @click="removeExercise(element)"
+                    aria-label="Übung entfernen" />
                 </div>
               </template>
             </draggable>
@@ -294,9 +295,9 @@ const selectExercise = (exercise) => {
   }
 }
 
-const removeExercise = (exerciseId) => {
+const removeExercise = (exercise) => {
   selectedExercises.value = selectedExercises.value.filter(
-      e => e.id !== exerciseId
+    e => e.id !== exercise.id
   )
 }
 
