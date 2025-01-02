@@ -17,6 +17,12 @@
           class="p-button-danger"
           @click="confirmDelete"
         />
+        <Button 
+          icon="pi pi-copy" 
+          label="In Training kopieren" 
+          @click="copyToTraining" 
+          class="p-button-secondary"
+        />
         <NuxtLink to="/methodische-reihen">
           <Button 
             label="Zurück zur Übersicht" 
@@ -464,6 +470,29 @@ const showExerciseDetails = (exercise) => {
 
 const isExerciseCompleted = (progress, exercise) => {
   return progress.completedExercises?.includes(exercise.id) || false
+}
+
+const copyToTraining = () => {
+  // Übungen in den Store speichern und zur Trainings-Erstellung navigieren
+  const exercises = methodicalSeries.value.exercises?.map(exercise => ({
+    id: exercise.id,
+    documentId: exercise.documentId,
+    Name: exercise.name,
+    Minutes: exercise.minutes,
+    Description: exercise.description,
+    categories: exercise.categories,
+    focusareas: exercise.focusareas,
+    playerlevels: exercise.playerlevels
+  })) || []
+
+  // Zur Trainings-Erstellung navigieren mit den Übungen als Query-Parameter
+  router.push({
+    path: '/trainings/create',
+    query: { 
+      exercises: JSON.stringify(exercises),
+      fromMethodicalSeries: methodicalSeries.value.name 
+    }
+  })
 }
 
 onMounted(() => {

@@ -247,6 +247,37 @@ onMounted(async () => {
     await loadExercises()
     await loadTemplateTraining()
   }
+  
+  // Prüfe ob Übungen aus einer methodischen Reihe übergeben wurden
+  const exercisesFromQuery = route.query.exercises
+  const fromMethodicalSeries = route.query.fromMethodicalSeries
+  
+  if (exercisesFromQuery) {
+    try {
+      const exercises = JSON.parse(String(exercisesFromQuery))
+      selectedExercises.value = exercises
+      
+      // Setze den Namen des Trainings wenn es aus einer methodischen Reihe kommt
+      if (fromMethodicalSeries) {
+        trainingDetails.value.name = `Training aus ${fromMethodicalSeries}`
+      }
+      
+      toast.add({
+        severity: 'success',
+        summary: 'Übungen geladen',
+        detail: `${exercises.length} Übungen aus der methodischen Reihe wurden übernommen`,
+        life: 3000
+      })
+    } catch (error) {
+      console.error('Fehler beim Laden der Übungen aus Query:', error)
+      toast.add({
+        severity: 'error',
+        summary: 'Fehler',
+        detail: 'Die Übungen konnten nicht geladen werden',
+        life: 3000
+      })
+    }
+  }
 })
 
 // Übungen
