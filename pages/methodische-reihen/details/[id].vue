@@ -6,6 +6,18 @@
       <h1 class="page-title">{{ methodicalSeries?.name || 'Methodische Reihe' }}</h1>
       <div class="button-group">
         <Button 
+          icon="pi pi-print" 
+          label="Drucken"
+          class="p-button-primary"
+          @click="printExercises"
+        />
+        <Button 
+          icon="pi pi-copy" 
+          label="In Training kopieren" 
+          @click="copyToTraining" 
+          class="p-button-secondary"
+        />
+        <Button 
           icon="pi pi-pencil" 
           label="Bearbeiten"
           class="p-button-secondary"
@@ -16,12 +28,6 @@
           label="Löschen"
           class="p-button-danger"
           @click="confirmDelete"
-        />
-        <Button 
-          icon="pi pi-copy" 
-          label="In Training kopieren" 
-          @click="copyToTraining" 
-          class="p-button-secondary"
         />
         <NuxtLink to="/methodische-reihen">
           <Button 
@@ -493,6 +499,142 @@ const copyToTraining = () => {
       fromMethodicalSeries: methodicalSeries.value.name 
     }
   })
+}
+
+const printExercises = () => {
+  // Erstelle ein neues Fenster für den Druck
+  const printWindow = window.open('', '_blank')
+  if (!printWindow) return
+
+  // HTML für den Druck erstellen
+  const printContent = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>${methodicalSeries.value?.name || 'Methodische Reihe'}</title>
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          line-height: 1.6;
+          color: #000;
+          margin: 2cm;
+        }
+        .header {
+          text-align: center;
+          margin-bottom: 2cm;
+        }
+        .header h1 {
+          font-size: 24pt;
+          margin: 0;
+        }
+        .header .category {
+          font-size: 12pt;
+          color: #666;
+          margin-top: 0.5cm;
+        }
+        .section {
+          margin-bottom: 1cm;
+        }
+        .section h2 {
+          font-size: 14pt;
+          border-bottom: 1px solid #ccc;
+          padding-bottom: 0.2cm;
+        }
+        .exercise {
+          margin-bottom: 0.5cm;
+          page-break-inside: avoid;
+        }
+        .exercise-header {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 0.2cm;
+        }
+        .exercise-title {
+          font-weight: bold;
+        }
+        .exercise-meta {
+          color: #666;
+          font-size: 10pt;
+        }
+        .exercise-description {
+          margin-left: 0.5cm;
+        }
+        .tags {
+          margin-top: 0.2cm;
+        }
+        .tag {
+          display: inline-block;
+          padding: 0.1cm 0.3cm;
+          margin-right: 0.2cm;
+          margin-bottom: 0.2cm;
+          background: #f0f0f0;
+          border-radius: 0.2cm;
+          font-size: 9pt;
+        }
+        @media print {
+          @page {
+            size: A4;
+            margin: 2cm;
+          }
+        }
+      </style>
+    </head>
+    <body>
+      <div class="header">
+        <h1>${methodicalSeries.value?.name || 'Methodische Reihe'}</h1>
+        <div class="category">Kategorie: ${methodicalSeries.value?.category || '-'}</div>
+      </div>
+
+      ${methodicalSeries.value?.goal ? `
+        <div class="section">
+          <h2>Ziel</h2>
+          <div>${methodicalSeries.value.goal}</div>
+        </div>
+      ` : ''}
+
+      ${methodicalSeries.value?.description ? `
+        <div class="section">
+          <h2>Beschreibung</h2>
+          <div>${methodicalSeries.value.description}</div>
+        </div>
+      ` : ''}
+
+      <div class="section">
+        <h2>Übungen</h2>
+        ${(methodicalSeries.value?.exercises || []).map((exercise, index) => `
+          <div class="exercise">
+            <div class="exercise-header">
+              <div class="exercise-title">${index + 1}. ${exercise.name}</div>
+              <div class="exercise-meta">${exercise.minutes || 0} Min.</div>
+            </div>
+            ${exercise.description ? `
+              <div class="exercise-description">${exercise.description}</div>
+            ` : ''}
+            <div class="tags">
+              ${(exercise.categories || []).map(cat => `
+                <span class="tag">${cat.name}</span>
+              `).join('')}
+              ${(exercise.focusareas || []).map(focus => `
+                <span class="tag">${focus.name}</span>
+              `).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </body>
+    </html>
+  `
+
+  // Inhalt in das neue Fenster schreiben und drucken
+  printWindow.document.write(printContent)
+  printWindow.document.close()
+
+  // Warte bis das Dokument geladen ist und drucke dann
+  printWindow.onload = () => {
+    printWindow.print()
+    // Optional: Schließe das Fenster nach dem Drucken
+    // printWindow.close()
+  }
 }
 
 onMounted(() => {

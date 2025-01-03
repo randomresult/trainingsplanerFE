@@ -6,6 +6,12 @@
           <h2 class="exercise-title">{{ exercise?.Name || 'Übungsdetails' }}</h2>
           <div class="header-actions">
             <Button
+                icon="pi pi-print"
+                class="p-button-primary"
+                @click="printExercise"
+                aria-label="Übung drucken"
+            />
+            <Button
                 icon="pi pi-pencil"
                 class="p-button-secondary"
                 @click="navigateToEdit"
@@ -242,6 +248,154 @@ const openImageModal = (step) => {
     selectedImageUrl.value = `https://trainingsplaner-strapi.onrender.com${step.Image.url}`
     selectedImageTitle.value = step.Name
     showImageModal.value = true
+  }
+}
+
+const printExercise = () => {
+  // Erstelle ein neues Fenster für den Druck
+  const printWindow = window.open('', '_blank')
+  if (!printWindow) return
+
+  // HTML für den Druck erstellen
+  const printContent = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>${exercise.value?.Name || 'Übung'}</title>
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          line-height: 1.6;
+          color: #000;
+          margin: 2cm;
+        }
+        .header {
+          text-align: center;
+          margin-bottom: 1cm;
+        }
+        .header h1 {
+          font-size: 24pt;
+          margin: 0;
+        }
+        .meta {
+          margin-top: 0.5cm;
+          font-size: 12pt;
+          color: #666;
+        }
+        .section {
+          margin-bottom: 1cm;
+        }
+        .section h2 {
+          font-size: 14pt;
+          border-bottom: 1px solid #ccc;
+          padding-bottom: 0.2cm;
+        }
+        .step {
+          margin-bottom: 0.5cm;
+          page-break-inside: avoid;
+        }
+        .step-header {
+          display: flex;
+          align-items: center;
+          gap: 0.5cm;
+          margin-bottom: 0.2cm;
+        }
+        .step-number {
+          background: #f0f0f0;
+          width: 1.5cm;
+          height: 1.5cm;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          font-weight: bold;
+        }
+        .step-title {
+          font-weight: bold;
+        }
+        .step-description {
+          margin-left: 2cm;
+        }
+        .tags {
+          margin-top: 0.5cm;
+        }
+        .tag {
+          display: inline-block;
+          padding: 0.1cm 0.3cm;
+          margin-right: 0.2cm;
+          margin-bottom: 0.2cm;
+          background: #f0f0f0;
+          border-radius: 0.2cm;
+          font-size: 9pt;
+        }
+        @media print {
+          @page {
+            size: A4;
+            margin: 2cm;
+          }
+        }
+      </style>
+    </head>
+    <body>
+      <div class="header">
+        <h1>${exercise.value?.Name || 'Übung'}</h1>
+        <div class="meta">
+          ${exercise.value?.Minutes ? `Dauer: ${exercise.value.Minutes} Minuten` : ''}
+        </div>
+      </div>
+
+      ${exercise.value?.Description ? `
+        <div class="section">
+          <h2>Beschreibung</h2>
+          <div>${exercise.value.Description}</div>
+        </div>
+      ` : ''}
+
+      ${exercise.value?.Steps?.length ? `
+        <div class="section">
+          <h2>Durchführung</h2>
+          ${exercise.value.Steps.map((step, index) => `
+            <div class="step">
+              <div class="step-header">
+                <div class="step-number">${index + 1}</div>
+                ${step.Name ? `<div class="step-title">${step.Name}</div>` : ''}
+              </div>
+              ${step.Description ? `
+                <div class="step-description">${step.Description}</div>
+              ` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      ${exercise.value?.Hint ? `
+        <div class="section">
+          <h2>Hinweise</h2>
+          <div>${exercise.value.Hint}</div>
+        </div>
+      ` : ''}
+
+      <div class="tags">
+        ${(exercise.value?.categories || []).map(category => `
+          <span class="tag">${category.Name}</span>
+        `).join('')}
+        ${(exercise.value?.focusareas || []).map(focus => `
+          <span class="tag">${focus.Name}</span>
+        `).join('')}
+      </div>
+    </body>
+    </html>
+  `
+
+  // Inhalt in das neue Fenster schreiben und drucken
+  printWindow.document.write(printContent)
+  printWindow.document.close()
+
+  // Warte bis das Dokument geladen ist und drucke dann
+  printWindow.onload = () => {
+    printWindow.print()
+    // Optional: Schließe das Fenster nach dem Drucken
+    // printWindow.close()
   }
 }
 </script>
