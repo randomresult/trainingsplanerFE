@@ -118,14 +118,19 @@ describe('TrainerTableModal', () => {
   })
 
   it('zeigt Fehlermeldung bei API-Fehler', async () => {
-    vi.mocked(api.put).mockRejectedValueOnce(new Error('API Error'))
+    vi.mocked(api.put).mockResolvedValueOnce({ 
+      error: { 
+        message: 'API Error' 
+      } 
+    })
     
     await wrapper.vm.saveEntry()
     
     expect(mockToast.add).toHaveBeenCalledWith(
       expect.objectContaining({
         severity: 'error',
-        summary: 'Fehler'
+        summary: 'Fehler',
+        detail: 'API Error'
       })
     )
   })

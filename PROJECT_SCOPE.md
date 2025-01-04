@@ -274,125 +274,375 @@ player: {
 
 ## **Testing Guidelines**
 
-### **Test-Implementierung am Beispiel TrainerTableModal**
+### **Test-Implementierung am Beispiel TrainingForm**
 
-#### 1. Grundstruktur und Setup
-
-##### Mocking der externen Abhängigkeiten
+#### 1. Mock-Setup
 ```typescript
-// PrimeVue Toast Service Mock
-vi.mock('primevue/usetoast', () => ({
-  useToast: () => ({
-    add: vi.fn()
-  })
-}))
+// Toast-Service Mock
+const mockToastService = {
+  add: vi.fn()
+}
 
-// API Service Mock
+// API Mock mit präzisen URL-Matches
 vi.mock('~/services/api', () => ({
   api: {
-    get: vi.fn(),
-    put: vi.fn()
+    get: vi.fn((url) => {
+      if (url === '/exercises?populate=*') {
+        return Promise.resolve({
+          data: [
+            { id: 1, documentId: 'exercise1', Name: 'Übung 1', Minutes: 30 },
+            { id: 2, documentId: 'exercise2', Name: 'Übung 2', Minutes: 45 }
+          ]
+        })
+      }
+      // ... weitere URL-Matches
+    }),
+    post: vi.fn()
   }
 }))
-```
-
-##### Mock-Daten Definition
-```typescript
-const mockFocusareas = [
-  { id: 1, Name: 'Vorhand', documentId: 'focus-1' },
-  { id: 2, Name: 'Rückhand', documentId: 'focus-2' }
-]
-
-const mockPlayerData = {
-  id: 1,
-  documentId: 'player-1',
-  Playerlog: []
-}
 ```
 
 #### 2. Komponenten-Setup
-
-##### PrimeVue Komponenten Stubs
 ```typescript
-stubs: {
-  Dialog: {
-    template: '<div><slot></slot><slot name="footer"></slot></div>',
-    props: ['visible'],
-    emits: ['update:visible']
-  },
-  Calendar: {
-    template: '<input type="date" v-model="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
-    props: ['modelValue'],
-    emits: ['update:modelValue']
-  },
-  MultiSelect: {
-    template: '<select v-model="modelValue" multiple @change="$emit(\'update:modelValue\', $event.target.value)"><option v-for="option in options" :key="option.id" :value="option">{{ option.Name }}</option></select>',
-    props: ['modelValue', 'options'],
-    emits: ['update:modelValue']
-  }
-}
-```
-
-#### 3. Test Cases
-
-##### Initialisierung und Mounting
-```typescript
-it('lädt Schwerpunkte beim Mounten', async () => {
-  await wrapper.vm.$nextTick()
-  expect(api.get).toHaveBeenCalledWith('/focusareas?populate=*')
-  expect(wrapper.vm.availableFocusareas).toEqual(mockFocusareas)
-})
-```
-
-##### Datenspeicherung
-```typescript
-it('kann einen Eintrag speichern', async () => {
-  wrapper.vm.formData.Note = 'Test Notiz'
-  wrapper.vm.formData.workedonfocusareas = [mockFocusareas[0]]
-  wrapper.vm.formData.needfocusareas = [mockFocusareas[1]]
-
-  await wrapper.vm.saveEntry()
-
-  expect(api.put).toHaveBeenCalledWith(
-    '/players/player-1',
-    expect.objectContaining({
-      data: {
-        Playerlog: [{
-          __component: 'playerlog.trainertable',
-          Date: expect.any(String),
-          Note: 'Test Notiz',
-          workedonfocusareas: [1],
-          needfocusareas: [2]
-        }]
+beforeEach(async () => {
+  wrapper = mount(TrainingForm, {
+    global: {
+      plugins: [pinia, PrimeVue, ToastService],
+      stubs: {
+        'ClientOnly': true,
+        'ExerciseFilter': true,
+        'Calendar': {
+          template: `<input type="date" :value="modelValue" @input="$emit('update:modelValue', $event.target.value)" />`,
+          props: ['modelValue']
+        },
+        // ... weitere Stubs
+      },
+      provide: {
+        [Symbol.for('primevue.usetoast')]: mockToastService
       }
-    })
-  )
+    }
+  })
 })
 ```
 
-#### 4. Best Practices
+#### 3. Testfälle für TrainingForm
+1. **Basis-Funktionalität**
+   - Erfolgreiches Mounting
+   - Formular-Rendering
+   - Vorhandensein erforderlicher Felder
 
-1. **Präzise API-Mocks**: Exakte URL-Matches statt `.includes()` für bessere Testbarkeit
-2. **Komponenten-Stubs**: Vollständige Templates mit Event-Handling für realistische Tests
-3. **Toast-Service**: Globales Mocking des Services statt lokaler Mock-Objekte
-4. **Typsicherheit**: Vermeidung von `as any` durch korrekte Typdefinitionen
-5. **Cleanup**: Korrektes Unmounting der Komponente in `afterEach`
-6. **Assertions**: Verwendung von `expect.objectContaining()` und `expect.any()` für flexible Tests
-7. **Async/Await**: Korrekte Behandlung von asynchronen Operationen
-8. **Event Testing**: Überprüfung von emittierten Events und deren Payload
+2. **Daten-Laden**
+   - Laden der Übungsdaten
+   - Laden von Template-Trainings
+   - Korrekte API-Aufrufe
 
-#### 5. Tipps für neue Tests
+3. **Benutzerinteraktion**
+   - Reaktion auf Eingaben
+   - Speichern von Trainings
+   - API-Integration beim Speichern
 
-1. Immer zuerst die externen Abhängigkeiten mocken
-2. Mock-Daten so realitätsnah wie möglich gestalten
-3. Komponenten-Stubs mit minimaler, aber ausreichender Funktionalität erstellen
-4. Asynchrone Operationen korrekt abwarten
-5. Cleanup nach jedem Test durchführen
-6. Präzise Assertions verwenden
-7. Edge Cases und Fehlerfälle testen
+4. **Erfolgsmeldungen**
+   - Korrekte Toast-Meldungen
+   - API-Aufruf-Validierung
+
+#### 4. Best Practices für TrainingForm Tests
+1. **Mock-Struktur**
+   - Einheitliche Toast-Service-Mocks
+   - Präzise API-URL-Matches
+   - Realistische Datenstrukturen
+
+2. **Komponenten-Setup**
+   - Korrekte Plugin-Integration
+   - Sinnvolle Stubs
+   - Toast-Service-Bereitstellung
+
+3. **Asynchrone Tests**
+   - Korrektes Warten auf Updates
+   - Mehrfache nextTick-Aufrufe
+   - Timeout für langsame Operationen
+
+4. **Assertions**
+   - Überprüfung von API-Aufrufen
+   - Validierung von Toast-Meldungen
+   - Verifizierung von Datenstrukturen
+
+#### 5. Spezielle Überlegungen
+1. **API-Integration**
+   - Verwendung von documentId
+   - Korrekte Datenstrukturen
+   - Fehlerbehandlung
+
+2. **Toast-Meldungen**
+   - Erfolgs- und Fehlermeldungen
+   - Korrekte Meldungsstruktur
+   - Lebensdauer der Meldungen
+
+3. **Formular-Handling**
+   - Direkte State-Manipulation
+   - Event-Handling
+   - Asynchrone Updates
 
 ### **Git Hooks**
 - Pre-commit Hook via Husky:
   - Automatische Ausführung der Unit Tests (`npm run test:unit`)
   - Automatische Lint-Prüfung (`npm run lint`)
   - Commits werden nur bei erfolgreichen Tests und Lint-Checks zugelassen
+
+## **Mandanten-System - Implementierungsdetails**
+
+### **Phasenplan**
+
+#### Phase 1: Grundlegende Vereinsstruktur
+1. **Strapi-Modelle**
+   - Club-Modell erstellen
+   - User-Modell erweitern (role, club)
+   - Erste Admin-Accounts einrichten
+
+2. **Auth-System Anpassung**
+   - Auth-Store erweitern
+   - Neue Rollen implementieren
+   - Basis-Berechtigungssystem
+
+3. **Migration**
+   - Ersten Verein anlegen
+   - Existierende Benutzer dem Verein zuordnen
+   - Existierende Übungen/MÜR als "global" markieren
+
+#### Phase 2: Vereins-Management
+1. **Vereinsverwaltung**
+   - Vereins-Dashboard
+   - Mitgliederverwaltung
+   - Vereinseinstellungen
+
+2. **Datenverknüpfung**
+   - Trainings mit Verein verknüpfen
+   - Spieler mit Verein verknüpfen
+   - Gegner mit Verein verknüpfen
+
+#### Phase 3: Übungs/MÜR-Workflow
+1. **Freigabe-System**
+   - Status-System für Übungen/MÜR
+   - Freigabe-Workflow
+   - Benachrichtigungssystem
+
+2. **Vereinsspezifische Ansichten**
+   - Filterung nach Vereinszugehörigkeit
+   - Unterscheidung global/vereinsspezifisch
+
+### **Datenmodelle**
+
+#### Club (Verein)
+```javascript
+{
+  Name: String (required),
+  ClubId: UID (targetField: Name),
+  Address: String,
+  Logo: Media (single),
+  Email: Email,
+  ClubStatus: Enum['active', 'inactive'] (default: 'active'),
+  Settings: JSON,
+  
+  // Relationen
+  Managers: Relation['plugin::users-permissions.user'] (manyToMany, inversedBy: 'clubs'),
+  players: Relation['api::player.player'] (oneToMany),
+  trainings: Relation['api::training.training'] (oneToMany),
+  opponents: Relation['api::opponent.opponent'] (oneToMany)
+}
+```
+
+#### User (Erweiterung)
+```javascript
+{
+  ...existingFields,
+  role: Enum['admin', 'manager', 'player'],
+  club: Relation[Club],
+  isActive: Boolean,
+  lastLogin: DateTime,
+  notifications: JSON,
+  preferences: JSON
+}
+```
+
+#### Training (Erweiterung)
+```javascript
+{
+  ...existingFields,
+  club: Relation[Club],
+  visibility: Enum['club_only', 'public'],
+  participants: Relation[User]
+}
+```
+
+### **Berechtigungshierarchie**
+
+#### Admin
+- Voller Zugriff auf alle Funktionen
+- Kann Vereine anlegen/verwalten
+- Kann globale Übungen/MÜR erstellen
+- Muss Übungen/MÜR von Managern freigeben
+- Globale Statistiken sehen
+- Vereine deaktivieren/reaktivieren
+- Globale Ankündigungen erstellen
+
+#### Manager
+- Kann nur eigenen Verein verwalten
+- Kann Übungen/MÜR vorschlagen (Status: 'draft' -> 'pending')
+- Voller Zugriff auf Vereins-Trainings
+- Kann Spieler/Gegner für den Verein verwalten
+- Vereinsstatistiken sehen
+- Vereinsankündigungen erstellen
+- Spielerstatistiken einsehen
+
+#### Spieler
+- Nur Lesezugriff auf freigegebene Inhalte
+- Sieht nur Inhalte des eigenen Vereins
+- Eigene Statistiken sehen
+- Vereinstrainings einsehen
+- An Übungen teilnehmen
+
+### **API-Endpoints**
+```javascript
+/api/clubs
+/api/clubs/:documentId/statistics
+/api/exercises/pending
+/api/exercises/approve/:documentId
+/api/clubs/:documentId/announcements
+```
+
+### **Frontend-Routes**
+```javascript
+/admin/clubs
+/admin/pending-exercises
+/club/:documentId/dashboard
+/club/:documentId/members
+/club/:documentId/settings
+```
+
+## **Strapi Implementation ToDo**
+
+### Schritt-für-Schritt Anleitung für Strapi Backend
+
+#### 1. Club (Verein) anlegen:
+1. Content-Type Builder öffnen
+2. "Create new collection type" wählen
+3. Name: "Club"
+4. Felder hinzufügen:
+   - `name`: Text (required)
+   - `documentId`: UID (required, unique)
+   - `address`: Text
+   - `logo`: Media (single file, nur Bilder)
+   - `contactEmail`: Email
+   - `status`: Enumeration (Werte: active, inactive)
+   - `settings`: JSON
+
+5. Relationen hinzufügen:
+   - Relation zu User (managers): Many-to-Many
+   - Relation zu User (players): Many-to-Many
+   - Relation zu Training: One-to-Many
+   - Relation zu Opponent: One-to-Many
+   - Relation zu Exercise: One-to-Many
+   - Relation zu MethodicalSeries: One-to-Many
+   - Relation zu User (createdBy): Many-to-One
+
+#### 2. User erweitern:
+1. Users & Permissions Plugin öffnen
+2. Neue Felder hinzufügen:
+   - `role`: Enumeration (Werte: admin, manager, player)
+   - `isActive`: Boolean (default: true)
+   - `lastLogin`: DateTime
+   - `notifications`: JSON
+   - `preferences`: JSON
+
+3. Relation hinzufügen:
+   - Relation zu Club: Many-to-One
+
+#### 3. Exercise erweitern:
+1. Zum bestehenden Exercise-Modell gehen
+2. Neue Felder hinzufügen:
+   - `status`: Enumeration (Werte: draft, pending, approved, rejected)
+   - `visibility`: Enumeration (Werte: club_only, public)
+
+3. Relationen hinzufügen:
+   - Relation zu Club: Many-to-One
+   - Relation zu User (approvedBy): Many-to-One
+   - Relation zu User (createdBy): Many-to-One
+
+#### 4. Training erweitern:
+1. Zum bestehenden Training-Modell gehen
+2. Neue Felder hinzufügen:
+   - `visibility`: Enumeration (Werte: club_only, public)
+
+3. Relationen hinzufügen:
+   - Relation zu Club: Many-to-One
+   - Relation zu User (participants): Many-to-Many
+   - Relation zu User (createdBy): Many-to-One
+
+#### 5. Opponent erweitern:
+1. Zum bestehenden Opponent-Modell gehen
+2. Relationen hinzufügen:
+   - Relation zu Club: Many-to-One
+   - Relation zu User (createdBy): Many-to-One
+
+#### 6. MethodicalSeries erweitern:
+1. Zum bestehenden MethodicalSeries-Modell gehen
+2. Neue Felder hinzufügen:
+   - `status`: Enumeration (Werte: draft, pending, approved, rejected)
+   - `visibility`: Enumeration (Werte: club_only, public)
+
+3. Relationen hinzufügen:
+   - Relation zu Club: Many-to-One
+   - Relation zu User (approvedBy): Many-to-One
+   - Relation zu User (createdBy): Many-to-One
+
+### Wichtige Hinweise:
+- Bei allen Relationen die "inversedBy" Felder entsprechend benennen
+- Bei UID-Feldern "Enable custom input" aktivieren
+- Bei Enumerationen die Default-Werte setzen
+- Bei den Media-Feldern die erlaubten Typen einschränken
+
+### Nach der Implementation:
+- [ ] Club-Model testen
+- [ ] User-Erweiterungen testen
+- [ ] Exercise-Erweiterungen testen
+- [ ] Training-Erweiterungen testen
+- [ ] Opponent-Erweiterungen testen
+- [ ] MethodicalSeries-Erweiterungen testen
+- [ ] Berechtigungen für alle Modelle setzen
+- [ ] API-Endpoints testen
+
+## **Club Implementation - Status**
+
+### Implementierte Features
+1. **Strapi Model**
+   - Name: Text (required)
+   - ClubId: UID (targetField: Name)
+   - Address: Text
+   - Logo: Media (single)
+   - Email: Email
+   - ClubStatus: Enum['active', 'inactive'] (default: 'active')
+   - Settings: JSON
+
+2. **Relationen**
+   - Managers: Many-to-Many mit users-permissions.user
+   - Players: One-to-Many mit player
+   - Trainings: One-to-Many mit training
+   - Opponents: One-to-Many mit opponent
+
+3. **API Tests**
+   - GET /clubs (Liste aller Clubs)
+   - GET /clubs/:id (Club-Details)
+   - POST /clubs (Neuen Club erstellen)
+   - PUT /clubs/:id (Club aktualisieren)
+   - DELETE /clubs/:id (Club löschen)
+
+### Wichtige Entscheidungen
+1. Übungen (Exercises) und MÜR sind global verfügbar, nicht club-spezifisch
+2. ClubId statt documentId für bessere Namensklarheit
+3. Großschreibung der Feldnamen für Konsistenz
+4. Keine createdBy Relation, da nicht benötigt
+
+### Nächste Schritte
+- [ ] Frontend-Komponenten für Club-Verwaltung erstellen
+- [ ] Berechtigungssystem implementieren
+- [ ] Club-spezifische Ansichten entwickeln
+- [ ] Migration existierender Daten planen
