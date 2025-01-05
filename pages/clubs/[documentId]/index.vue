@@ -75,6 +75,10 @@ import ProgressSpinner from 'primevue/progressspinner'
 import Message from 'primevue/message'
 import Tag from 'primevue/tag'
 
+definePageMeta({
+  layout: 'default'
+})
+
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()

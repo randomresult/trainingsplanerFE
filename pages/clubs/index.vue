@@ -51,7 +51,7 @@
             <Button 
               icon="pi pi-pencil" 
               class="p-button-rounded p-button-text"
-              @click="navigateToEdit(data.id)"
+              @click="navigateToEdit(data.documentId)"
               v-if="authStore.role === 'Admin' || authStore.role === 'admin' || authStore.role === 'Authenticated'"
             />
             <Button 
@@ -159,8 +159,8 @@ const navigateToCreate = () => {
   router.push('/clubs/create')
 }
 
-const navigateToEdit = (id) => {
-  router.push(`/clubs/${id}/edit`)
+const navigateToEdit = (documentId) => {
+  router.push(`/clubs/${documentId}/edit`)
 }
 
 const confirmDelete = (club) => {
