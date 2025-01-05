@@ -635,14 +635,102 @@ beforeEach(async () => {
    - PUT /clubs/:id (Club aktualisieren)
    - DELETE /clubs/:id (Club löschen)
 
+4. **Club-Erstellungsformular**
+   - Responsive Design mit PrimeVue Komponenten
+   - Validierung aller Pflichtfelder
+   - Manager-Auswahl via Dropdown (Benutzer mit Manager-Rolle)
+   - Automatische ClubId-Generierung aus dem Namen
+   - Adressverwaltung mit Straße, Hausnummer, PLZ, Stadt
+   - Logo-Upload mit Bildvorschau
+   - Status-Auswahl (active/inactive)
+   - Fehlerbehandlung und Benutzer-Feedback
+   - Dark Theme Integration
+
 ### Wichtige Entscheidungen
 1. Übungen (Exercises) und MÜR sind global verfügbar, nicht club-spezifisch
 2. ClubId statt documentId für bessere Namensklarheit
 3. Großschreibung der Feldnamen für Konsistenz
 4. Keine createdBy Relation, da nicht benötigt
+5. Manager-Zuweisung über documentId statt id für Strapi v5 Kompatibilität
+6. Verwendung von PrimeVue für einheitliches UI/UX
 
 ### Nächste Schritte
 - [ ] Frontend-Komponenten für Club-Verwaltung erstellen
 - [ ] Berechtigungssystem implementieren
 - [ ] Club-spezifische Ansichten entwickeln
 - [ ] Migration existierender Daten planen
+
+## Multi-Tenant System
+- Implementierung eines Club-basierten Multi-Tenant Systems
+- Jeder Club hat seine eigenen Benutzer, Daten und Einstellungen
+- Benutzer können verschiedene Rollen haben (Admin, Manager, Player)
+
+### Club Management
+- Clubs können erstellt, bearbeitet und gelöscht werden
+- Jeder Club hat folgende Attribute:
+  - Name (wird als URL-freundliche documentId verwendet)
+  - Email
+  - Status (active/inactive)
+  - Logo (optional)
+  - Adresse (Straße, Hausnummer, PLZ, Stadt)
+  - Manager (Benutzer mit Manager-Rolle)
+
+### Manager-System
+- Ein Manager kann mehrere Clubs betreuen
+- Manager sind Benutzer mit der Rolle "Manager" oder "Admin"
+- Beziehungen:
+  - Club -> Manager: Many-to-One
+  - Manager -> Clubs: One-to-Many
+
+### Offene Punkte
+- Frontend-Lösung für die Anzeige und Verwaltung mehrerer Clubs pro Manager
+  - Dashboard für Manager mit Übersicht ihrer Clubs
+  - Schnelle Umschaltung zwischen den verwalteten Clubs
+  - Statusanzeige für jeden verwalteten Club
+
+### Technische Implementierung
+- Strapi v5 Backend
+- Nuxt 3 Frontend
+- PrimeVue UI-Komponenten
+- Authentifizierung über JWT
+- Dokumentbasierte IDs für bessere URL-Struktur
+
+### Berechtigungen
+- Nur Admins und Manager können Clubs erstellen/bearbeiten
+- Manager können nur ihre zugewiesenen Clubs verwalten
+- Spieler sind einem Club zugeordnet
+
+### Datenmodell
+#### Club
+- documentId (generiert aus Name)
+- Name
+- Email
+- Status
+- Logo (Media)
+- Address {
+  - street
+  - number
+  - zip
+  - city
+}
+- Manager (Relation zu User)
+
+### Implementierte Features
+1. Club-Verwaltung:
+   - Übersichtsseite mit DataTable
+   - Erstellung neuer Clubs mit validiertem Formular
+   - Manager-Zuweisung über Dropdown
+   - Automatische documentId-Generierung
+   - Status-Management (active/inactive)
+
+2. Manager-Integration:
+   - Filterung der verfügbaren Manager (nur Admin und Manager-Rolle)
+   - Beziehung zwischen Club und Manager
+   - Mehrere Clubs pro Manager möglich
+
+3. UI/UX:
+   - Responsive Design
+   - Form-Validierung
+   - Fehlerbehandlung
+   - Benutzerfreundliche Nachrichten
+   - Dark Theme Integration

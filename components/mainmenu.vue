@@ -89,6 +89,11 @@ const menuItems = computed(() => {
     if (authStore.role === 'Admin' || authStore.role === 'admin' || authStore.role === 'Authenticated') {
       items.push(
         {
+          label: 'Vereine',
+          icon: 'pi pi-building',
+          to: '/clubs'
+        },
+        {
           label: 'Spieler',
           icon: 'pi pi-users',
           to: '/player'
