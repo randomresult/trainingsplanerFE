@@ -23,7 +23,7 @@
       <!-- Name -->
       <Column field="Name" header="Name" sortable>
         <template #body="{ data }">
-          <NuxtLink :to="'/clubs/' + data.id">{{ data.Name }}</NuxtLink>
+          <NuxtLink :to="'/clubs/' + data.documentId">{{ data.Name }}</NuxtLink>
         </template>
       </Column>
 
