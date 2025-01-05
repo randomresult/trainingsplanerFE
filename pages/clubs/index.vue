@@ -93,6 +93,11 @@ import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import { api } from '~/services/api'
 import { useAuthStore } from '~/stores/auth'
+import DataTable from 'primevue/datatable'
+import Column from 'primevue/column'
+import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
+import Tag from 'primevue/tag'
 
 const router = useRouter()
 const toast = useToast()
@@ -115,17 +120,32 @@ const loadClubs = async () => {
   try {
     loading.value = true
     const response = await api.get('/clubs?populate=*')
-    clubs.value = response.data.data.map(club => ({
-      id: club.id,
-      ...club.attributes
-    }))
+    console.log('API Response:', response)
+    
+    if (response?.data) {
+      // Konvertiere die Proxy-Struktur in ein normales Array und füge debug-Ausgabe hinzu
+      const rawData = JSON.parse(JSON.stringify(response.data))
+      console.log('Raw Club Data:', rawData)
+      
+      // Stelle sicher, dass wir ein Array haben
+      clubs.value = Array.isArray(rawData) ? rawData : []
+      
+      // Debug-Ausgabe für die verarbeiteten Clubs
+      console.log('Final Clubs Data:', clubs.value)
+      console.log('Sample Club Fields:', clubs.value[0] ? Object.keys(clubs.value[0]) : 'No clubs')
+    } else {
+      console.error('Unexpected API response format:', response)
+      clubs.value = []
+    }
   } catch (error) {
+    console.error('Error loading clubs:', error.response?.data || error)
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Vereine konnten nicht geladen werden',
+      detail: `Vereine konnten nicht geladen werden: ${error.message}`,
       life: 3000
     })
+    clubs.value = []
   } finally {
     loading.value = false
   }

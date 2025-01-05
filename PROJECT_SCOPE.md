@@ -616,7 +616,7 @@ beforeEach(async () => {
 1. **Strapi Model**
    - Name: Text (required)
    - ClubId: UID (targetField: Name)
-   - Address: Text
+   - Address: String (formatiert aus street, number, zip, city)
    - Logo: Media (single)
    - Email: Email
    - ClubStatus: Enum['active', 'inactive'] (default: 'active')
@@ -629,33 +629,47 @@ beforeEach(async () => {
    - Opponents: One-to-Many mit opponent
 
 3. **API Tests**
-   - GET /clubs (Liste aller Clubs)
-   - GET /clubs/:id (Club-Details)
-   - POST /clubs (Neuen Club erstellen)
-   - PUT /clubs/:id (Club aktualisieren)
-   - DELETE /clubs/:id (Club löschen)
+   - ✅ GET /clubs (Liste aller Clubs)
+   - ✅ GET /clubs/:id (Club-Details)
+   - ✅ POST /clubs (Neuen Club erstellen)
+   - ✅ PUT /clubs/:id (Club aktualisieren)
+   - ✅ DELETE /clubs/:id (Club löschen)
 
 4. **Club-Erstellungsformular**
-   - Responsive Design mit PrimeVue Komponenten
-   - Validierung aller Pflichtfelder
-   - Manager-Auswahl via Dropdown (Benutzer mit Manager-Rolle)
-   - Automatische ClubId-Generierung aus dem Namen
-   - Adressverwaltung mit Straße, Hausnummer, PLZ, Stadt
-   - Logo-Upload mit Bildvorschau
-   - Status-Auswahl (active/inactive)
-   - Fehlerbehandlung und Benutzer-Feedback
-   - Dark Theme Integration
+   - ✅ Responsive Design mit PrimeVue Komponenten
+   - ✅ Validierung aller Pflichtfelder (Name, Email, Status, Manager)
+   - ✅ Manager-Auswahl via Dropdown (Benutzer mit Manager-Rolle)
+   - ✅ Automatische ClubId-Generierung aus dem Namen (URL-freundlich)
+   - ✅ Adressverwaltung mit Straße, Hausnummer, PLZ, Stadt
+   - ✅ Konvertierung der Adressfelder in formatierten String für API
+   - ✅ Logo-Upload mit Bildvorschau
+   - ✅ Status-Auswahl (active/inactive)
+   - ✅ Fehlerbehandlung und Benutzer-Feedback
+   - ✅ Dark Theme Integration
+
+5. **Club-Listing**
+   - ✅ DataTable mit Pagination und Sortierung
+   - ✅ Anzeige von Name, Status und Email
+   - ✅ Status-Indikator mit farblichen Tags (active/inactive)
+   - ✅ Direkte Links zu Club-Details
+   - ✅ Bearbeiten- und Löschen-Aktionen
+   - ✅ Lösch-Bestätigungsdialog
+   - ✅ Rollenbasierte Aktionsbuttons (nur für Admin/Manager)
+   - ✅ Responsive Layout
+   - ✅ Dark Theme Integration
 
 ### Wichtige Entscheidungen
 1. Übungen (Exercises) und MÜR sind global verfügbar, nicht club-spezifisch
 2. ClubId statt documentId für bessere Namensklarheit
-3. Großschreibung der Feldnamen für Konsistenz
+3. Großschreibung der Feldnamen für Konsistenz mit Strapi v5
 4. Keine createdBy Relation, da nicht benötigt
 5. Manager-Zuweisung über documentId statt id für Strapi v5 Kompatibilität
 6. Verwendung von PrimeVue für einheitliches UI/UX
+7. Adresse wird als formatierter String gespeichert, nicht als JSON-Objekt
+8. Direkte Verwendung der API-Datenstruktur in DataTable ohne Transformation
 
 ### Nächste Schritte
-- [ ] Frontend-Komponenten für Club-Verwaltung erstellen
+- [ ] Club-Edit Komponente implementieren
 - [ ] Berechtigungssystem implementieren
 - [ ] Club-spezifische Ansichten entwickeln
 - [ ] Migration existierender Daten planen
