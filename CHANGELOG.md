@@ -150,6 +150,16 @@ Begin check-in process and document analysis.
 - Vollständige Test-Suite für TrainerTableModal Komponente als Referenzimplementierung
 - Standardisierte Test-Patterns für Vue.js Komponenten mit PrimeVue
 - Verbesserte Mock-Implementierungen für externe Services und UI-Komponenten
+- Club-Verwaltung implementiert
+  - Übersichtsseite mit DataTable
+  - Detailansicht mit Logo und Club-Informationen
+  - Erstellungs- und Bearbeitungsformulare
+  - Logo-Upload-Funktionalität
+  - Manager-Zuweisung
+  - Status-Verwaltung (active/inactive)
+  - Adressverwaltung
+  - Rollenbasierte Berechtigungen
+  - Responsives Design und Dark Theme
 
 ### Changed
 - Standardisierung der URL-Parameter: documentId für Root-Komponenten

@@ -748,3 +748,46 @@ beforeEach(async () => {
    - Fehlerbehandlung
    - Benutzerfreundliche Nachrichten
    - Dark Theme Integration
+
+## **Multi-Club Management - Wichtige Hinweise**
+
+### **Club-Switching**
+- Manager können mehreren Vereinen zugeordnet sein
+- Benötigt Club-Switcher in der Navigation
+- Aktiver Club muss im State gespeichert werden
+- Alle Datenabfragen müssen den aktiven Club berücksichtigen
+
+### **Daten-Isolation**
+1. **Globale Daten**
+   - Übungen und deren Bilder sind global verfügbar
+   - Methodische Reihen sind global
+   - Kategorien und Schwerpunkte sind global
+
+2. **Club-spezifische Daten**
+   - Trainings sind club-spezifisch
+   - Spieler sind club-spezifisch
+   - Gegner sind club-spezifisch
+   - Spieler- und Gegnerbilder müssen club-spezifisch sein ODER entfernt werden
+
+### **Nächste Implementierungsschritte**
+1. Club-Switcher
+   - Dropdown in der Navigation
+   - Speicherung des aktiven Clubs
+   - API-Middleware für Club-Context
+
+2. Daten-Isolation
+   - Anpassung der API-Aufrufe für Trainings
+   - Anpassung der API-Aufrufe für Spieler
+   - Anpassung der API-Aufrufe für Gegner
+   - Entscheidung über Bilder bei Spielern/Gegnern
+
+3. UI/UX
+   - Anzeige des aktiven Clubs
+   - Feedback bei Club-Wechsel
+   - Laden der club-spezifischen Daten
+
+### **Offene Entscheidungen**
+- [ ] Entscheidung über Bilder bei Spielern/Gegnern:
+  - Option 1: Komplett entfernen
+  - Option 2: Club-spezifische Speicherung
+  - Option 3: Temporäre Deaktivierung bis Lösung gefunden
