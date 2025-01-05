@@ -37,8 +37,12 @@
         </template>
       </Column>
 
-      <!-- Email -->
-      <Column field="Email" header="Email" sortable />
+      <!-- Manager -->
+      <Column field="Managers" header="Manager" sortable>
+        <template #body="{ data }">
+          {{ data.Managers?.[0]?.username || '-' }}
+        </template>
+      </Column>
 
       <!-- Aktionen -->
       <Column header="Aktionen" :exportable="false" style="min-width: 8rem">
@@ -119,7 +123,7 @@ onMounted(async () => {
 const loadClubs = async () => {
   try {
     loading.value = true
-    const response = await api.get('/clubs?populate=*')
+    const response = await api.get('/clubs?populate=Managers')
     console.log('API Response:', response)
     
     if (response?.data) {
