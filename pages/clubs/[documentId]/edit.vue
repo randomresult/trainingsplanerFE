@@ -29,6 +29,32 @@
             </small>
           </div>
 
+          <!-- Logo Field -->
+          <div class="form-field">
+            <label for="logo" class="field-label">Logo</label>
+            <div class="logo-upload">
+              <img 
+                v-if="formData.Logo?.url" 
+                :src="formData.Logo.url" 
+                :alt="formData.Name"
+                class="logo-preview"
+              />
+              <FileUpload
+                mode="basic"
+                :auto="true"
+                accept="image/*"
+                :maxFileSize="1000000"
+                @upload="onLogoUpload"
+                @error="onLogoError"
+                chooseLabel="Logo auswählen"
+                :class="{ 'p-invalid': errors.Logo }"
+              />
+              <small v-if="errors.Logo" class="error-text">
+                {{ errors.Logo }}
+              </small>
+            </div>
+          </div>
+
           <!-- Email Field -->
           <div class="form-field">
             <label for="email" class="field-label required">E-Mail</label>
@@ -158,6 +184,7 @@ import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Dropdown from 'primevue/dropdown'
 import ProgressSpinner from 'primevue/progressspinner'
+import FileUpload from 'primevue/fileupload'
 
 definePageMeta({
   layout: 'default'
@@ -178,7 +205,8 @@ const formData = ref({
     zip: '',
     city: ''
   },
-  Manager: null
+  Manager: null,
+  Logo: null
 })
 
 const loading = ref(true)
@@ -190,7 +218,7 @@ const statusOptions = ['active', 'inactive']
 // Lade Club-Daten
 const loadClub = async () => {
   try {
-    const response = await api.get(`/clubs?filters[documentId][$eq]=${route.params.documentId}&populate=Managers`)
+    const response = await api.get(`/clubs?filters[documentId][$eq]=${route.params.documentId}&populate=Managers&populate=Logo`)
     
     if (response?.data?.[0]) {
       const club = response.data[0]
@@ -209,7 +237,8 @@ const loadClub = async () => {
           zip,
           city
         },
-        Manager: club.Managers?.[0] || null
+        Manager: club.Managers?.[0] || null,
+        Logo: club.Logo || null
       }
     } else {
       toast.add({
@@ -282,6 +311,39 @@ const validateForm = () => {
   return Object.keys(errors.value).length === 0
 }
 
+// Logo Upload Handler
+const onLogoUpload = async (event) => {
+  const [file] = event.files
+  if (file) {
+    const formData = new FormData()
+    formData.append('files', file)
+    
+    try {
+      const response = await api.post('/upload', formData)
+      if (response?.[0]?.id) {
+        formData.value.Logo = response[0]
+      }
+    } catch (error) {
+      console.error('Error uploading logo:', error)
+      toast.add({
+        severity: 'error',
+        summary: 'Fehler',
+        detail: 'Logo konnte nicht hochgeladen werden',
+        life: 3000
+      })
+    }
+  }
+}
+
+const onLogoError = () => {
+  toast.add({
+    severity: 'error',
+    summary: 'Fehler',
+    detail: 'Logo konnte nicht hochgeladen werden. Bitte überprüfen Sie die Dateigröße und das Format.',
+    life: 3000
+  })
+}
+
 // Formular absenden
 const handleSubmit = async () => {
   if (!validateForm()) return
@@ -305,7 +367,8 @@ const handleSubmit = async () => {
         Address: formattedAddress,
         Managers: {
           connect: [formData.value.Manager?.documentId]
-        }
+        },
+        Logo: formData.value.Logo?.id || null
       }
     }
     
@@ -403,5 +466,19 @@ h2 {
   align-items: center;
   gap: 1rem;
   padding: 2rem;
+}
+
+.logo-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.logo-preview {
+  max-width: 200px;
+  max-height: 200px;
+  object-fit: contain;
+  border-radius: 8px;
+  margin-bottom: 1rem;
 }
 </style> 

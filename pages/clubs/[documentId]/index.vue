@@ -33,6 +33,15 @@
 
         <template #content>
           <div class="club-info">
+            <div class="info-group logo-group" v-if="club?.Logo?.url">
+              <label>Logo:</label>
+              <img 
+                :src="club.Logo.url" 
+                :alt="`Logo ${club.Name}`"
+                class="club-logo"
+              />
+            </div>
+
             <div class="info-group">
               <label>Name:</label>
               <span>{{ club?.Name }}</span>
@@ -96,7 +105,7 @@ const loadClub = async () => {
     loading.value = true
     error.value = null
     
-    const response = await api.get(`/clubs?filters[documentId][$eq]=${route.params.documentId}&populate=Managers`)
+    const response = await api.get(`/clubs?filters[documentId][$eq]=${route.params.documentId}&populate=Managers&populate=Logo`)
     console.log('API Response:', response)
     
     if (response?.data?.[0]) {
@@ -181,5 +190,16 @@ h1 {
 
 .info-group span {
   color: var(--text-color);
+}
+
+.club-logo {
+  max-width: 200px;
+  max-height: 200px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.logo-group {
+  margin-bottom: 1rem;
 }
 </style> 

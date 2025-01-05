@@ -41,15 +41,27 @@
           <!-- Logo Field -->
           <div class="form-field">
             <label for="logo" class="field-label">Logo</label>
-            <ClientOnly>
-              <ImageUpload
-                id="logo"
-                v-model="formData.Logo"
-                :preview="true"
+            <div class="logo-upload">
+              <img 
+                v-if="formData.Logo?.url" 
+                :src="formData.Logo.url" 
+                :alt="formData.Name"
+                class="logo-preview"
+              />
+              <FileUpload
+                mode="basic"
+                :auto="true"
                 accept="image/*"
                 :maxFileSize="1000000"
+                @upload="onLogoUpload"
+                @error="onLogoError"
+                chooseLabel="Logo auswählen"
+                :class="{ 'p-invalid': errors.Logo }"
               />
-            </ClientOnly>
+              <small v-if="errors.Logo" class="error-text">
+                {{ errors.Logo }}
+              </small>
+            </div>
           </div>
 
           <!-- Adresse Fields -->
@@ -161,6 +173,7 @@ import InputText from 'primevue/inputtext'
 import Dropdown from 'primevue/dropdown'
 import ImageUpload from '~/components/ImageUpload.client.vue'
 import { api } from '~/services/api'
+import FileUpload from 'primevue/fileupload'
 
 const router = useRouter()
 const toast = useToast()
@@ -272,6 +285,39 @@ onMounted(async () => {
   await loadManagers()
 })
 
+// Logo Upload Handler
+const onLogoUpload = async (event) => {
+  const [file] = event.files
+  if (file) {
+    const formData = new FormData()
+    formData.append('files', file)
+    
+    try {
+      const response = await api.post('/upload', formData)
+      if (response?.[0]?.id) {
+        formData.value.Logo = response[0]
+      }
+    } catch (error) {
+      console.error('Error uploading logo:', error)
+      toast.add({
+        severity: 'error',
+        summary: 'Fehler',
+        detail: 'Logo konnte nicht hochgeladen werden',
+        life: 3000
+      })
+    }
+  }
+}
+
+const onLogoError = () => {
+  toast.add({
+    severity: 'error',
+    summary: 'Fehler',
+    detail: 'Logo konnte nicht hochgeladen werden. Bitte überprüfen Sie die Dateigröße und das Format.',
+    life: 3000
+  })
+}
+
 // Form Submit
 const handleSubmit = async () => {
   if (!validateForm()) return
@@ -294,7 +340,7 @@ const handleSubmit = async () => {
         Email: formData.value.Email,
         ClubStatus: formData.value.ClubStatus,
         ClubId: clubId,
-        Logo: formData.value.Logo,
+        Logo: formData.value.Logo?.id || null,
         Address: formattedAddress,
         Managers: {
           connect: [formData.value.Manager?.documentId]
@@ -455,5 +501,19 @@ const navigateBack = () => {
   .form-actions .p-button {
     width: 100%;
   }
+}
+
+.logo-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.logo-preview {
+  max-width: 200px;
+  max-height: 200px;
+  object-fit: contain;
+  border-radius: 8px;
+  margin-bottom: 1rem;
 }
 </style> 
