@@ -91,6 +91,7 @@ import TrainerTableModal from '~/components/players/TrainerTableModal.vue'
 import Paginator from 'primevue/paginator'
 import { useToast } from 'primevue/usetoast'
 import { api } from '~/services/api'
+import { useAuthStore } from '~/stores/auth'
 
 const toast = useToast()
 const players = ref([])
@@ -132,19 +133,93 @@ const onPageChange = (event) => {
 
 const loadPlayers = async () => {
   try {
-    const response = await api.get('/players?populate=*')
-    players.value = response.data
-    totalPlayers.value = response.meta.pagination.total
+    const authStore = useAuthStore()
+    console.log('AuthStore State:', {
+      activeClubDocumentId: authStore.activeClubDocumentId,
+      userClubs: authStore.userClubs,
+      isAuthenticated: authStore.isAuthenticated,
+      user: authStore.user
+    })
+
+    const activeClub = authStore.activeClub
+    console.log('Active Club:', {
+      id: activeClub?.id,
+      documentId: activeClub?.documentId,
+      name: activeClub?.Name,
+      fullClub: activeClub
+    })
+
+    if (!activeClub?.documentId) {
+      console.warn('Kein aktiver Club ausgewählt')
+      players.value = []
+      totalPlayers.value = 0
+      return
+    }
+
+    // Schritt 1: Hole die Spieler des aktiven Clubs
+    const clubResponse = await api.get(`/clubs?filters[documentId][$eq]=${activeClub.documentId}&populate=Players`)
+    console.log('Raw Club Response:', {
+      data: clubResponse?.data,
+      firstClub: clubResponse?.data?.[0],
+      players: clubResponse?.data?.[0]?.Players,
+      playerCount: clubResponse?.data?.[0]?.Players?.length
+    })
+
+    if (!clubResponse?.data?.[0]) {
+      console.warn('Club nicht gefunden')
+      players.value = []
+      totalPlayers.value = 0
+      return
+    }
+
+    const clubData = clubResponse.data[0]
+    const clubPlayers = clubData.Players || []
+    console.log('Club Details:', {
+      id: clubData.id,
+      documentId: clubData.documentId,
+      name: clubData.Name,
+      players: clubPlayers,
+      playerCount: clubPlayers.length
+    })
+
+    if (!clubPlayers.length) {
+      console.log('Keine Spieler im Club gefunden')
+      players.value = []
+      totalPlayers.value = 0
+      return
+    }
+
+    // Verarbeite die Spieler direkt aus der Club-Antwort
+    players.value = clubPlayers.map(player => {
+      console.log('Processing player:', player)
+      return {
+        id: player.id,
+        documentId: player.documentId,
+        firstname: player.firstname,
+        Name: player.Name,
+        ttrating: player.ttrating,
+        playinghand: player.playinghand
+      }
+    })
+    
+    console.log('Final processed players:', {
+      count: players.value.length,
+      players: players.value
+    })
+    totalPlayers.value = players.value.length
   } catch (error) {
     console.error('Error loading players:', error)
+    console.error('Error details:', {
+      message: error.message,
+      response: error.response,
+      stack: error.stack
+    })
     toast.add({
       severity: 'error',
       summary: 'Fehler',
       detail: 'Fehler beim Laden der Spieler',
       life: 3000
     })
-  } finally {
-    loading.value = false
   }
 }
 
@@ -169,8 +244,15 @@ const deletePlayer = async (documentId) => {
   }
 }
 
-onMounted(() => {
-  loadPlayers()
+onMounted(async () => {
+  const authStore = useAuthStore()
+  await authStore.initializeFromStorage()
+  console.log('After initialization:', {
+    activeClubDocumentId: authStore.activeClubDocumentId,
+    userClubs: authStore.userClubs,
+    activeClub: authStore.activeClub
+  })
+  await loadPlayers()
 })
 </script>
 

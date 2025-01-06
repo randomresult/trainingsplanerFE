@@ -167,18 +167,25 @@ const loading = ref(true)
 
 const loadTrainings = async () => {
   try {
-    const response = await api.get('/trainings?populate=*')
-    trainings.value = response.data
+    const response = await api.get('/trainings?populate=*&sort[0]=Date:desc')
+    if (response?.data) {
+      trainings.value = response.data.map(training => ({
+        id: training.id,
+        documentId: training.documentId,
+        Date: training.Date,
+        Name: training.Name,
+        training_status: training.training_status,
+        club: training.club
+      }))
+    }
   } catch (error) {
-    console.error('Error loading trainings:', error)
+    console.error('Fehler beim Laden der Trainings:', error)
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Fehler beim Laden der Trainings',
+      detail: 'Trainings konnten nicht geladen werden',
       life: 3000
     })
-  } finally {
-    loading.value = false
   }
 }
 
@@ -315,15 +322,15 @@ const loadExercises = async () => {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Übungen konnten nicht geladen werden. Bitte überprüfen Sie die Berechtigungen in Strapi.',
-      life: 5000
+      detail: 'Übungen konnten nicht geladen werden',
+      life: 3000
     })
   }
 }
 
 const loadPlayers = async () => {
   try {
-    const response = await api.get('/players')
+    const response = await api.get('/players?populate=*')
     console.log('Players Response:', response)
     
     if (response.data) {
@@ -334,8 +341,8 @@ const loadPlayers = async () => {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Spieler konnten nicht geladen werden. Bitte überprüfen Sie die Berechtigungen in Strapi.',
-      life: 5000
+      detail: 'Spieler konnten nicht geladen werden',
+      life: 3000
     })
   }
 }

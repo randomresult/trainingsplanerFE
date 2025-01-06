@@ -15,7 +15,19 @@ export const useAuthStore = defineStore('auth', {
     isAdmin: (state) => state.role === 'Admin' || state.role === 'admin' || state.role === 'Authenticated',
     isUser: (state) => state.role === 'User' || state.role === 'user',
     activeClub: (state) => state.userClubs.find(club => club.documentId === state.activeClubDocumentId),
-    hasMultipleClubs: (state) => state.userClubs.length > 1
+    hasMultipleClubs: (state) => state.userClubs.length > 1,
+    activeClubFilter: (state) => {
+      if (!state.activeClubDocumentId) return {}
+      return {
+        filters: {
+          Club: {
+            documentId: {
+              $eq: state.activeClubDocumentId
+            }
+          }
+        }
+      }
+    }
   },
 
   actions: {
@@ -78,7 +90,7 @@ export const useAuthStore = defineStore('auth', {
       navigateTo('/login')
     },
 
-    initializeFromStorage() {
+    async initializeFromStorage() {
       if (typeof window !== 'undefined') {
         const token = localStorage.getItem('auth_token')
         const user = localStorage.getItem('auth_user')
@@ -89,17 +101,47 @@ export const useAuthStore = defineStore('auth', {
           this.token = token
           this.user = JSON.parse(user)
           this.role = role
-          if (clubId) {
+          
+          // Lade zuerst die Clubs
+          await this.loadUserClubs()
+          
+          // Setze den aktiven Club
+          if (clubId && this.userClubs.some(club => club.documentId === clubId)) {
             this.activeClubDocumentId = clubId
+          } else if (this.userClubs.length > 0) {
+            // Wenn kein Club gespeichert ist oder der gespeicherte nicht gefunden wurde,
+            // setze den ersten verfügbaren Club
+            this.setActiveClub(this.userClubs[0].documentId)
           }
+          
+          console.log('Auth Store initialisiert:', {
+            activeClubDocumentId: this.activeClubDocumentId,
+            activeClub: this.activeClub,
+            userClubs: this.userClubs
+          })
         }
       }
     },
 
     async setActiveClub(clubDocumentId) {
+      // Wenn der gleiche Club gewählt wird, nichts tun
+      if (this.activeClubDocumentId === clubDocumentId) {
+        return
+      }
+      
       this.activeClubDocumentId = clubDocumentId
       // Speichern in localStorage für Persistenz
       localStorage.setItem('activeClubDocumentId', clubDocumentId)
+      
+      // Trigger ein Custom Event für den Club-Wechsel
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('club-changed', {
+          detail: { clubDocumentId }
+        }))
+      }
+      
+      // Seite nur neu laden, wenn es eine echte Änderung gab
+      window.location.reload()
     },
 
     async loadUserClubs() {
@@ -144,10 +186,13 @@ export const useAuthStore = defineStore('auth', {
         // Lade gespeicherten Club aus localStorage
         const savedClubId = localStorage.getItem('activeClubDocumentId')
         if (savedClubId && this.userClubs.some(club => club.documentId === savedClubId)) {
+          // Setze den Club direkt ohne reload
           this.activeClubDocumentId = savedClubId
-        } else if (this.userClubs.length > 0) {
+        } else if (this.userClubs.length > 0 && !this.activeClubDocumentId) {
           // Setze den ersten Club als aktiv, wenn keiner gespeichert ist
-          this.setActiveClub(this.userClubs[0].documentId)
+          // und kein aktiver Club gesetzt ist
+          this.activeClubDocumentId = this.userClubs[0].documentId
+          localStorage.setItem('activeClubDocumentId', this.userClubs[0].documentId)
         }
       } catch (error) {
         console.error('Fehler beim Laden der Vereine:', error)

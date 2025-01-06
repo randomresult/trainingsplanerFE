@@ -166,53 +166,43 @@ const handleImageError = (error) => {
 }
 
 const createOpponent = async () => {
-  saving.value = true
   try {
-    const requestData = {
+    const authStore = useAuthStore()
+    if (!authStore.activeClubDocumentId) {
+      toast.add({
+        severity: 'error',
+        summary: 'Fehler',
+        detail: 'Bitte wählen Sie zuerst einen Club aus',
+        life: 3000
+      })
+      return
+    }
+
+    const opponentData = {
       data: {
-        Name: form.value.Name,
-        Playhand: form.value.Playhand,
-        Playstyle: form.value.Playstyle,
-        Forehandrubber: form.value.Forehandrubber,
-        Backhandrubber: form.value.Backhandrubber,
-        LinkMyTischtennis: form.value.LinkMyTischtennis,
-        Note: form.value.Note,
-        Image: form.value.Image
+        ...form,
+        club: authStore.activeClubDocumentId
       }
     }
 
-    const response = await fetch(`${API_URL}/api/opponents`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${authStore.token}`
-      },
-      body: JSON.stringify(requestData)
-    })
-
-    if (!response.ok) {
-      const errorData = await response.json()
-      console.error('API Error:', errorData)
-      throw new Error(`Fehler beim Erstellen: ${JSON.stringify(errorData)}`)
+    const response = await api.post('/opponents', opponentData)
+    if (response?.data) {
+      toast.add({
+        severity: 'success',
+        summary: 'Erfolg',
+        detail: 'Gegner wurde erfolgreich erstellt',
+        life: 3000
+      })
+      router.push('/opponent')
     }
-
-    toast.add({
-      severity: 'success',
-      summary: 'Erfolg',
-      detail: 'Gegner wurde erfolgreich erstellt',
-      life: 3000
-    })
-    router.push('/opponent')
   } catch (error) {
-    console.error('Create error:', error)
+    console.error('Error creating opponent:', error)
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: `Beim Erstellen ist ein Fehler aufgetreten: ${error.message}`,
+      detail: 'Gegner konnte nicht erstellt werden',
       life: 3000
     })
-  } finally {
-    saving.value = false
   }
 }
 </script>

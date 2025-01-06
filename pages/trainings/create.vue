@@ -370,36 +370,42 @@ const removeExercise = (exercise) => {
 
 const saveTraining = async () => {
   try {
-    const training = {
+    const authStore = useAuthStore()
+    if (!authStore.activeClubDocumentId) {
+      toast.add({
+        severity: 'error',
+        summary: 'Fehler',
+        detail: 'Bitte wählen Sie zuerst einen Club aus',
+        life: 3000
+      })
+      return
+    }
+
+    const trainingData = {
       data: {
-        Name: trainingDetails.value.name,
-        Date: trainingDetails.value.date,
-        Description: trainingDetails.value.description,
-        exercises: selectedExercises.value.map(exercise => exercise.id),
-        training_status: 'draft'
+        ...trainingDetails.value,
+        club: authStore.activeClubDocumentId
       }
     }
 
-    const response = await api.post('/trainings', training)
-
-    if (response) {
+    const response = await api.post('/trainings', trainingData)
+    if (response?.data) {
       toast.add({
         severity: 'success',
         summary: 'Erfolg',
-        detail: 'Training wurde gespeichert',
+        detail: 'Training wurde erfolgreich erstellt',
         life: 3000
-      });
-
+      })
       navigateTo('/trainings')
     }
   } catch (error) {
-    console.error('Fehler beim Speichern:', error)
+    console.error('Error creating training:', error)
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Training konnte nicht gespeichert werden',
+      detail: 'Training konnte nicht erstellt werden',
       life: 3000
-    });
+    })
   }
 }
 

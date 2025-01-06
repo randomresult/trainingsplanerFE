@@ -132,6 +132,7 @@ import InputNumber from 'primevue/inputnumber'
 import Calendar from 'primevue/calendar'
 import Dropdown from 'primevue/dropdown'
 import MultiSelect from 'primevue/multiselect'
+import { useAuthStore } from '~/stores/auth'
 
 const router = useRouter()
 const toast = useToast()
@@ -216,42 +217,40 @@ const handleSubmit = async () => {
 
   saving.value = true
   try {
-    const payload = {
+    const authStore = useAuthStore()
+    if (!authStore.activeClubDocumentId) {
+      toast.add({
+        severity: 'error',
+        summary: 'Fehler',
+        detail: 'Bitte wählen Sie zuerst einen Club aus',
+        life: 3000
+      })
+      return
+    }
+
+    const playerData = {
       data: {
-        Name: formData.value.Name,
-        firstname: formData.value.firstname,
-        QTTR: formData.value.QTTR,
-        dateofbirth: formData.value.dateofbirth,
-        playerlevel: formData.value.playerlevel?.id,
-        teams: formData.value.teams.map(team => team.id),
-        traininggroups: formData.value.traininggroups.map(group => group.id)
+        ...formData.value,
+        club: authStore.activeClubDocumentId
       }
     }
 
-    const response = await fetch('https://trainingsplaner-strapi.onrender.com/api/players', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    })
-
-    if (!response.ok) {
-      const errorData = await response.json()
-      throw new Error(errorData?.error?.message || 'Server Error')
+    const response = await api.post('/players', playerData)
+    if (response?.data) {
+      toast.add({
+        severity: 'success',
+        summary: 'Erfolg',
+        detail: 'Spieler wurde erfolgreich erstellt',
+        life: 3000
+      })
+      router.push('/player')
     }
-
-    toast.add({
-      severity: 'success',
-      summary: 'Erfolg',
-      detail: 'Spieler erfolgreich erstellt',
-      life: 3000
-    })
-    navigateBack()
   } catch (error) {
     console.error('Error creating player:', error)
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: error.message || 'Fehler beim Erstellen des Spielers',
+      detail: 'Spieler konnte nicht erstellt werden',
       life: 3000
     })
   } finally {

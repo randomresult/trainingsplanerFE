@@ -857,3 +857,48 @@ club: {
 ## **Abgeschlossene Migrationen**
 - Spieler zu Club-Relation erfolgreich migriert
 - Gegner zu Club-Relation manuell migriert (7 Gegner zum TTC Bammental)
+
+### **API-Struktur**
+- Strapi v5 API-Endpunkte geben Daten direkt im Objekt zurück (nicht unter attributes)
+- Beispiel Club-Response:
+```javascript
+{
+  id: number,
+  documentId: string,
+  Name: string,
+  ClubId: string,
+  Address: string,
+  Email: string,
+  ClubStatus: 'active' | 'inactive',
+  Settings: object,
+  Managers: Array
+}
+```
+
+### **Club-Switcher**
+- Implementiert in der Hauptnavigation
+- Styling:
+  - Dunkles Theme (surface-800 Hintergrund)
+  - Weiße Schrift (surface-0)
+  - Hover-Effekte mit helleren Grautönen
+  - Responsive Design für mobile Ansicht
+- Funktionalität:
+  - Automatisches Laden der verfügbaren Clubs
+  - Persistenz der Club-Auswahl im localStorage
+  - Bidirektionale Synchronisation mit dem Store
+
+### **Abgeschlossene Migrationen**
+- Spieler zu Club-Relation erfolgreich migriert
+- Gegner zu Club-Relation manuell migriert (7 Gegner zum TTC Bammental)
+
+### **Nächste Implementierungsschritte**
+1. Daten-Isolation
+   - Anpassung der API-Aufrufe für Trainings
+   - Anpassung der API-Aufrufe für Spieler
+   - Anpassung der API-Aufrufe für Gegner
+   - Entscheidung über Bilder bei Spielern/Gegnern
+
+2. UI/UX
+   - Feedback bei Club-Wechsel
+   - Laden der club-spezifischen Daten
+   - Optimierung der mobilen Ansicht

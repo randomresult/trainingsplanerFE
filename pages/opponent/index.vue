@@ -179,7 +179,12 @@ const getPlayerImage = (opponent) => {
 const loadOpponents = async () => {
   try {
     const response = await api.get('/opponents?populate=*')
-    opponents.value = response.data
+    if (response?.data) {
+      opponents.value = response.data.map(opponent => ({
+        ...opponent,
+        club: opponent.club
+      }))
+    }
   } catch (error) {
     console.error('Error loading opponents:', error)
     toast.add({
