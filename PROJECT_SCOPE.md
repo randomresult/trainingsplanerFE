@@ -902,3 +902,51 @@ club: {
    - Feedback bei Club-Wechsel
    - Laden der club-spezifischen Daten
    - Optimierung der mobilen Ansicht
+
+## Club-Spieler Beziehung
+
+Die Beziehung zwischen Clubs und Spielern ist wie folgt strukturiert:
+
+### Datenmodell
+- Ein Club hat eine oneToMany-Beziehung zu Spielern
+- Die Beziehung wird im Club-Modell als `Players` definiert
+- Spieler werden über ihre ID mit dem Club verknüpft
+
+### API-Zugriff
+- Um die Spieler eines Clubs zu laden:
+  ```javascript
+  // Club über documentId finden und Spieler laden
+  GET /api/clubs?filters[documentId][$eq]=${clubDocumentId}&populate=Players
+  ```
+- Die Antwort enthält den Club mit seinen Spielern in der Struktur:
+  ```javascript
+  {
+    data: [{
+      id: number,
+      documentId: string,
+      Name: string,
+      Players: [
+        {
+          id: number,
+          documentId: string,
+          firstname: string,
+          Name: string,
+          // ... weitere Spielerattribute
+        }
+      ]
+    }]
+  }
+  ```
+
+### Wichtige Hinweise
+- Immer die `documentId` zum Filtern von Clubs verwenden, nicht die numerische `id`
+- Die Spieler sind direkt in der Club-Antwort unter `Players` verfügbar
+- Beim Anzeigen von Spielern immer den aktiven Club berücksichtigen
+- Die Beziehung wird vom Club verwaltet, nicht vom Spieler
+
+### Code-Beispiel
+```javascript
+// Spieler des aktiven Clubs laden
+const clubResponse = await api.get(`/clubs?filters[documentId][$eq]=${activeClub.documentId}&populate=Players`)
+const clubPlayers = clubResponse.data[0]?.Players || []
+```
