@@ -234,6 +234,38 @@ player: {
    - Verschachtelte Datenstrukturen mit Beziehungen
    - Automatische Aktualisierung von Zeitstempeln
 
+### Wichtige Hinweise
+- Immer die `documentId` zum Filtern von Clubs verwenden, nicht die numerische `id`
+- Die Spieler sind direkt in der Club-Antwort unter `Players` verfügbar
+- Beim Anzeigen von Spielern immer den aktiven Club berücksichtigen
+- Die Beziehung wird vom Club verwaltet, nicht vom Spieler
+- In der Spieler-Detailansicht muss geprüft werden, ob der aktive Club Zugriff auf den Spieler hat
+
+### Zugriffskontrolle
+```javascript
+// Prüfen ob ein Spieler zum aktiven Club gehört
+const checkPlayerAccess = async (playerDocumentId, activeClubDocumentId) => {
+  const clubResponse = await api.get(`/clubs?filters[documentId][$eq]=${activeClubDocumentId}&populate=Players`)
+  const clubPlayers = clubResponse.data[0]?.Players || []
+  return clubPlayers.some(player => player.documentId === playerDocumentId)
+}
+
+// Verwendung in der Spieler-Detailansicht
+if (!await checkPlayerAccess(playerDocumentId, activeClub.documentId)) {
+  // Zugriff verweigern und zur Übersicht zurückleiten
+  router.push('/player')
+  toast.add({
+    severity: 'error',
+    summary: 'Zugriff verweigert',
+    detail: 'Sie haben keine Berechtigung diesen 
+    Spieler anzuzeigen',
+    life: 3000
+  })
+}
+
+### Code-Beispiel
+```
+
 # Projekt-Umfang
 
 ## Aktuelle Features
@@ -943,10 +975,28 @@ Die Beziehung zwischen Clubs und Spielern ist wie folgt strukturiert:
 - Die Spieler sind direkt in der Club-Antwort unter `Players` verfügbar
 - Beim Anzeigen von Spielern immer den aktiven Club berücksichtigen
 - Die Beziehung wird vom Club verwaltet, nicht vom Spieler
+- In der Spieler-Detailansicht muss geprüft werden, ob der aktive Club Zugriff auf den Spieler hat
+
+### Zugriffskontrolle
+```javascript
+// Prüfen ob ein Spieler zum aktiven Club gehört
+const checkPlayerAccess = async (playerDocumentId, activeClubDocumentId) => {
+  const clubResponse = await api.get(`/clubs?filters[documentId][$eq]=${activeClubDocumentId}&populate=Players`)
+  const clubPlayers = clubResponse.data[0]?.Players || []
+  return clubPlayers.some(player => player.documentId === playerDocumentId)
+}
+
+// Verwendung in der Spieler-Detailansicht
+if (!await checkPlayerAccess(playerDocumentId, activeClub.documentId)) {
+  // Zugriff verweigern und zur Übersicht zurückleiten
+  router.push('/player')
+  toast.add({
+    severity: 'error',
+    summary: 'Zugriff verweigert',
+    detail: 'Sie haben keine Berechtigung diesen 
+    Spieler anzuzeigen',
+    life: 3000
+  })
+}
 
 ### Code-Beispiel
-```javascript
-// Spieler des aktiven Clubs laden
-const clubResponse = await api.get(`/clubs?filters[documentId][$eq]=${activeClub.documentId}&populate=Players`)
-const clubPlayers = clubResponse.data[0]?.Players || []
-```
