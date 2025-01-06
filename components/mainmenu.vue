@@ -29,6 +29,19 @@
             />
           </NuxtLink>
           
+          <!-- Club Switcher -->
+          <div v-if="authStore.isAuthenticated" class="club-switcher">
+            <Dropdown
+              v-model="selectedClub"
+              :options="authStore.userClubs"
+              optionLabel="Name"
+              placeholder="Verein auswählen"
+              class="club-dropdown"
+              panelClass="club-dropdown-panel"
+              optionClass="club-dropdown-item"
+            />
+          </div>
+          
           <!-- Auth Buttons -->
           <div class="auth-buttons">
             <Button
@@ -55,15 +68,42 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '~/stores/auth'
+import Dropdown from 'primevue/dropdown'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const isMenuOpen = ref(false)
 const isMobile = ref(false)
+const selectedClub = ref<any>(null)
+
+// Watch für Club-Änderungen
+watch(() => authStore.activeClub, (newClub) => {
+  if (newClub) {
+    selectedClub.value = newClub
+  }
+}, { immediate: true })
+
+// Watch für Club-Auswahl
+watch(selectedClub, (newClub) => {
+  if (newClub && newClub.documentId) {
+    authStore.setActiveClub(newClub.documentId)
+  }
+})
+
+onMounted(async () => {
+  if (!process.client) return
+  handleResize()
+  window.addEventListener('resize', handleResize)
+  
+  if (authStore.isAuthenticated) {
+    await authStore.loadUserClubs()
+    selectedClub.value = authStore.activeClub
+  }
+})
 
 const menuItems = computed(() => {
   const items = []
@@ -120,11 +160,6 @@ const menuItems = computed(() => {
           label: 'Übungen',
           icon: 'pi pi-list',
           to: '/exercises'
-        },
-        {
-          label: 'Analyse',
-          icon: 'pi pi-chart-line',
-          to: '/match-analysis'
         }
       )
     }
@@ -147,12 +182,6 @@ const handleLogout = async () => {
   await authStore.logout()
   router.push('/login')
 }
-
-onMounted(() => {
-  if (!process.client) return
-  handleResize()
-  window.addEventListener('resize', handleResize)
-})
 
 onUnmounted(() => {
   if (!process.client) return
@@ -206,7 +235,48 @@ nav {
 }
 
 .auth-buttons {
+  margin-left: 1rem;
+}
+
+.club-switcher {
   margin-left: auto;
+}
+
+:deep(.club-dropdown) {
+  min-width: 200px;
+  background: var(--surface-800);
+  border-color: var(--surface-400);
+  color: var(--surface-0);
+}
+
+:deep(.club-dropdown .p-dropdown-label) {
+  color: var(--surface-0);
+}
+
+:deep(.club-dropdown .p-dropdown-trigger) {
+  color: var(--surface-0);
+}
+
+:deep(.club-dropdown:hover) {
+  border-color: var(--surface-200);
+}
+
+:deep(.club-dropdown-panel) {
+  background: var(--surface-800);
+}
+
+:deep(.club-dropdown-item) {
+  color: var(--surface-0);
+  padding: 0.5rem 1rem;
+}
+
+:deep(.club-dropdown-item:hover) {
+  background: var(--surface-700);
+}
+
+:deep(.club-dropdown-item.p-highlight) {
+  background: var(--surface-600);
+  color: var(--surface-0);
 }
 
 :deep(.nav-button) {
@@ -255,6 +325,15 @@ nav {
   .auth-buttons {
     margin-left: 0;
     margin-top: 1rem;
+  }
+
+  .club-switcher {
+    margin: 0.5rem 0;
+    width: 100%;
+  }
+
+  :deep(.club-dropdown) {
+    width: 100%;
   }
 
   :deep(.nav-button) {

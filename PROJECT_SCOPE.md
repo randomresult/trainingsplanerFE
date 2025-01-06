@@ -791,3 +791,69 @@ beforeEach(async () => {
   - Option 1: Komplett entfernen
   - Option 2: Club-spezifische Speicherung
   - Option 3: Temporäre Deaktivierung bis Lösung gefunden
+
+## **Clubs - Implementierungsdetails**
+
+### **Datenstruktur**
+```javascript
+club: {
+  id: number,
+  documentId: string,
+  Name: string,
+  ClubStatus: string, // 'active' | 'inactive'
+  Managers: [{
+    id: number,
+    username: string
+  }]
+}
+```
+
+### **API-Endpunkte**
+- GET `/api/clubs?populate=Managers`
+- POST `/api/clubs`
+- GET `/api/clubs/${documentId}`
+- PUT `/api/clubs/${documentId}`
+- DELETE `/api/clubs/${id}`
+
+### **Implementierte Features**
+1. Club-Übersicht:
+   - Tabellarische Darstellung aller Vereine
+   - Sortierbare Spalten (Name, Status, Manager)
+   - Paginierung (5, 10, 20, 50 Einträge)
+   - Rollenbasierte Berechtigungen (Admin/Authenticated)
+   - Schnellzugriff auf Details und Bearbeitung
+
+2. Club-Verwaltung:
+   - Vollständiges CRUD-Interface
+   - Status-Management (aktiv/inaktiv)
+   - Manager-Zuweisung
+   - Validierung aller Eingaben
+   - Bestätigungsdialoge für kritische Aktionen
+
+3. Berechtigungen:
+   - Nur authentifizierte Benutzer können Clubs erstellen
+   - Admin-Rechte für Lösch- und Bearbeitungsfunktionen
+   - Eingeschränkte Ansicht für nicht-authentifizierte Benutzer
+
+### **Geplante Erweiterungen**
+1. Team-Integration:
+   - Verwaltung von Teams innerhalb der Clubs
+   - Team-Hierarchie und Beziehungen
+
+2. Spieler-Verknüpfung:
+   - Zuordnung von Spielern zu Clubs
+   - Spielertransfer-Management
+
+3. Club-Statistiken:
+   - Leistungsübersicht
+   - Mitgliederstatistiken
+   - Trainingsauswertungen
+
+4. Erweiterte Berechtigungen:
+   - Club-Manager-Rollen
+   - Team-Manager-Hierarchie
+   - Differenzierte Zugriffsrechte
+
+## **Abgeschlossene Migrationen**
+- Spieler zu Club-Relation erfolgreich migriert
+- Gegner zu Club-Relation manuell migriert (7 Gegner zum TTC Bammental)
