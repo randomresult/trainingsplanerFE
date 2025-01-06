@@ -115,11 +115,14 @@ import Dropdown from 'primevue/dropdown'
 import RichTextEditor from '~/components/RichTextEditor.client.vue'
 import ImageUpload from '~/components/ImageUpload.client.vue'
 import { useAuthStore } from '~/stores/auth'
+import { api } from '~/services/api'
 
 const router = useRouter()
 const route = useRoute()
 const toast = useToast()
 const saving = ref(false)
+const isLoading = ref(true)
+const opponent = ref(null)
 const API_URL = 'https://trainingsplaner-strapi.onrender.com'
 const authStore = useAuthStore()
 
@@ -170,11 +173,27 @@ const handleImageError = (error) => {
   })
 }
 
-const fetchOpponent = async () => {
-  if (!isEdit.value) return
+const loadOpponent = async (documentId) => {
+  isLoading.value = true
   try {
+    if (!authStore.activeClub?.documentId) {
+      console.warn('Kein aktiver Club ausgewählt')
+      router.push('/opponent')
+      toast.add({
+        severity: 'error',
+        summary: 'Fehler',
+        detail: 'Kein aktiver Club ausgewählt',
+        life: 3000
+      })
+      return
+    }
+
+    console.log('Loading opponent with documentId:', documentId)
+    console.log('Active club:', authStore.activeClub)
+
+    // Direkte Abfrage des Gegners mit documentId
     const response = await fetch(
-      `${API_URL}/api/opponents/${route.params.documentId}?populate=*`,
+      `${API_URL}/api/opponents/${documentId}?populate=*`,
       {
         headers: {
           'Authorization': `Bearer ${authStore.token}`,
@@ -182,23 +201,22 @@ const fetchOpponent = async () => {
         }
       }
     )
-    
+
     if (!response.ok) {
-      const errorData = await response.json()
-      console.error('API Error:', errorData)
       throw new Error('Fehler beim Laden der Daten')
     }
-    
+
     const result = await response.json()
-    console.log('Full API Response:', result)
+    console.log('Opponent response:', result)
 
     if (!result.data) {
       throw new Error('Keine Daten vom Server erhalten')
     }
 
     const opponentData = result.data
-    console.log('Opponent Data:', opponentData)
+    console.log('Loaded opponent data:', opponentData)
 
+    // Setze die Formulardaten direkt aus den Daten
     form.value = {
       Name: opponentData.Name || '',
       Playhand: opponentData.Playhand || null,
@@ -210,75 +228,113 @@ const fetchOpponent = async () => {
       Image: opponentData.Image?.id || null
     }
 
-    console.log('Form after setting:', form.value)
+    console.log('Form data set:', form.value)
 
   } catch (error) {
-    console.error('Error fetching opponent:', error)
+    console.error('Fehler beim Laden der Gegnerdaten:', error)
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: `Gegner konnte nicht geladen werden: ${error.message}`,
+      detail: 'Fehler beim Laden der Gegnerdaten',
       life: 3000
     })
+  } finally {
+    isLoading.value = false
   }
 }
 
-// Fügen Sie einen watch hinzu, um Änderungen am Formular zu überwachen
-watch(form, (newValue) => {
-  console.log('Form changed:', newValue);
-}, { deep: true });
-// Save or update opponent
 const saveOpponent = async () => {
   saving.value = true
   try {
-    const url = isEdit.value
-        ? `${API_URL}/api/opponents/${route.params.documentId}`
-        : `${API_URL}/api/opponents`
+    if (!authStore.activeClub?.documentId) {
+      throw new Error('Kein aktiver Club ausgewählt')
+    }
 
-    const method = isEdit.value ? 'PUT' : 'POST'
+    console.log('Starting saveOpponent with form data:', form.value)
+    console.log('Active club:', authStore.activeClub)
 
-    const requestData = {
-      data: {
-        Name: form.value.Name,
-        Playhand: form.value.Playhand,
-        Playstyle: form.value.Playstyle,
-        Forehandrubber: form.value.Forehandrubber,
-        Backhandrubber: form.value.Backhandrubber,
-        LinkMyTischtennis: form.value.LinkMyTischtennis,
-        Note: form.value.Note,
-        Image: form.value.Image
+    const updateData = {
+      ...form.value,
+      clubs: [authStore.activeClub.documentId]
+    }
+
+    console.log('Prepared update data:', updateData)
+
+    let response
+    if (isEdit.value) {
+      console.log('Editing existing opponent with documentId:', route.params.documentId)
+      
+      // Direkte Abfrage ohne zusätzliche Filter
+      const findResponse = await fetch(
+        `${API_URL}/api/opponents/${route.params.documentId}`,
+        {
+          headers: {
+            'Authorization': `Bearer ${authStore.token}`,
+            'Content-Type': 'application/json'
+          }
+        }
+      )
+      
+      if (!findResponse.ok) {
+        throw new Error('Gegner nicht gefunden')
       }
+      
+      const result = await findResponse.json()
+      const opponentId = result.data.id
+      console.log('Found opponent with ID:', opponentId)
+      
+      // Update durchführen
+      console.log('Updating opponent with ID:', opponentId)
+      console.log('Update data:', updateData)
+      
+      response = await fetch(
+        `${API_URL}/api/opponents/${opponentId}`,
+        {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${authStore.token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ data: updateData })
+        }
+      )
+      
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(`Update fehlgeschlagen: ${errorData.error?.message || 'Unbekannter Fehler'}`)
+      }
+      
+      response = await response.json()
+    } else {
+      console.log('Creating new opponent')
+      response = await api.post('/opponents', { data: updateData })
     }
-
-    const updateResponse = await fetch(url, {
-      method,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${authStore.token}`
-      },
-      body: JSON.stringify(requestData),
-    })
-
-    if (!updateResponse.ok) {
-      const errorData = await updateResponse.json()
-      console.error('API Error:', errorData)
-      throw new Error(`Fehler beim Speichern: ${JSON.stringify(errorData)}`)
+    
+    console.log('API Response:', response)
+    
+    if (response?.data) {
+      toast.add({
+        severity: 'success',
+        summary: 'Erfolg',
+        detail: `Gegner erfolgreich ${isEdit.value ? 'aktualisiert' : 'erstellt'}`,
+        life: 3000
+      })
+      router.push('/opponent')
     }
-
-    toast.add({
-      severity: 'success',
-      summary: isEdit.value ? 'Aktualisiert' : 'Erstellt',
-      detail: `${form.value.Name} wurde erfolgreich ${isEdit.value ? 'aktualisiert' : 'erstellt'}`,
-      life: 3000
-    })
-
-    router.push('/opponent')
   } catch (error) {
-    console.error('Error saving opponent:', error)
+    console.error('Error saving opponent:', {
+      message: error.message,
+      error,
+      requestData: {
+        documentId: route.params.documentId,
+        form: form.value,
+        activeClub: authStore.activeClub
+      }
+    })
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: error.message || 'Beim Speichern ist ein Fehler aufgetreten',
+      detail: `Fehler beim ${isEdit.value ? 'Aktualisieren' : 'Erstellen'} des Gegners: ${error.message}`,
       life: 3000
     })
   } finally {
@@ -286,8 +342,29 @@ const saveOpponent = async () => {
   }
 }
 
+// Watch für activeClub
+watch(() => authStore.activeClub, (newClub) => {
+  console.log('Active club changed:', newClub)
+  if (newClub?.documentId && route.params.documentId) {
+    loadOpponent(route.params.documentId)
+  } else {
+    form.value = {
+      Name: '',
+      Playhand: null,
+      Playstyle: null,
+      Forehandrubber: null,
+      Backhandrubber: null,
+      LinkMyTischtennis: '',
+      Note: '',
+      Image: null
+    }
+  }
+}, { deep: true })
+
 onMounted(() => {
-  fetchOpponent()
+  if (route.params.documentId) {
+    loadOpponent(route.params.documentId)
+  }
 })
 </script>
 

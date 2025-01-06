@@ -23,6 +23,7 @@
           </div>
         </template>
 
+        
         <template #title>
           <div class="text-lg font-semibold">
             {{ player.firstname || '' }} {{ player.Name || 'Name nicht verfügbar' }}

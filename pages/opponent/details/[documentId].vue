@@ -104,20 +104,20 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
 import ProgressSpinner from 'primevue/progressspinner'
 import { useAuthStore } from '~/stores/auth'
 import { useToast } from 'primevue/usetoast'
+import { api } from '~/services/api'
 
 const router = useRouter()
 const route = useRoute()
 const opponent = ref(null)
 const isLoading = ref(true)
 const API_URL = 'https://trainingsplaner-strapi.onrender.com'
-
 const authStore = useAuthStore()
 const toast = useToast()
 
@@ -143,48 +143,82 @@ const navigateToEdit = (documentId) => {
   router.push(`/opponent/edit/${documentId}`)
 }
 
-const fetchOpponent = async () => {
+const loadOpponent = async (documentId) => {
   isLoading.value = true
   try {
-    const response = await fetch(
-        `${API_URL}/api/opponents/${route.params.documentId}?populate=*`,
-        {
-          headers: {
-            'Authorization': `Bearer ${authStore.token}`,
-            'Content-Type': 'application/json'
-          }
-        }
-    )
+    if (!authStore.activeClub?.documentId) {
+      console.warn('Kein aktiver Club ausgewählt')
+      router.push('/opponent')
+      toast.add({
+        severity: 'error',
+        summary: 'Fehler',
+        detail: 'Kein aktiver Club ausgewählt',
+        life: 3000
+      })
+      return
+    }
 
-    if (!response.ok) {
-      console.error('Full API Response:', await response.json())
-      if (response.status === 403) {
-        throw new Error('Keine Berechtigung zum Abrufen der Daten')
+    // Prüfe die Zugehörigkeit über den Club mit documentId
+    const clubResponse = await api.get(`/clubs?filters[documentId][$eq]=${authStore.activeClub.documentId}&populate[Opponents][filters][documentId][$eq]=${documentId}`)
+    
+    if (!clubResponse?.data?.[0]?.Opponents?.length) {
+      console.warn('Keine Berechtigung für diesen Gegner')
+      router.push('/opponent')
+      toast.add({
+        severity: 'error',
+        summary: 'Zugriff verweigert',
+        detail: 'Sie haben keine Berechtigung diesen Gegner anzuzeigen',
+        life: 3000
+      })
+      return
+    }
+
+    // Wenn Zugriff erlaubt, lade die Gegnerdetails direkt aus der Club-Response
+    const opponentData = clubResponse.data[0].Opponents[0]
+    if (opponentData) {
+      opponent.value = {
+        ...opponentData,
+        documentId: opponentData.documentId,
+        Name: opponentData.Name,
+        Playhand: opponentData.Playhand,
+        Playstyle: opponentData.Playstyle,
+        Forehandrubber: opponentData.Forehandrubber,
+        Backhandrubber: opponentData.Backhandrubber,
+        Note: opponentData.Note,
+        LinkMyTischtennis: opponentData.LinkMyTischtennis,
+        Image: opponentData.Image,
+        updatedAt: opponentData.updatedAt
       }
-      throw new Error('Opponent nicht gefunden')
+      console.log('Loaded opponent data:', opponent.value)
+    } else {
+      throw new Error('Gegner nicht gefunden')
     }
-
-    const result = await response.json()
-    if (!result.data) {
-      throw new Error('Keine Daten vom Server erhalten')
-    }
-    opponent.value = result.data
   } catch (error) {
-    console.error('Error fetching opponent:', error)
-    opponent.value = null
+    console.error('Fehler beim Laden der Gegnerdaten:', error)
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: error.message,
+      detail: 'Fehler beim Laden der Gegnerdaten',
       life: 3000
     })
+    opponent.value = null
   } finally {
     isLoading.value = false
   }
 }
 
+// Watch für activeClub
+watch(() => authStore.activeClub, (newClub) => {
+  console.log('Active club changed:', newClub)
+  if (newClub?.documentId && route.params.documentId) {
+    loadOpponent(route.params.documentId)
+  } else {
+    opponent.value = null
+  }
+}, { deep: true })
+
 onMounted(() => {
-  fetchOpponent()
+  loadOpponent(route.params.documentId)
 })
 </script>
 
