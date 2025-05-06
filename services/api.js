@@ -117,7 +117,14 @@ export const api = {
       config.headers.Authorization = `Bearer ${token}`;
     }
 
-    return await $fetch(url, {
+    // Füge die API-Basis-URL hinzu
+    const apiUrl = "https://trainingsplaner-strapi.onrender.com/api";
+    const fullUrl = url.startsWith("http") ? url : `${apiUrl}${url}`;
+
+    console.log("API Put URL:", fullUrl);
+    console.log("API Put Data:", data);
+
+    return await $fetch(fullUrl, {
       ...config,
       method: "PUT",
       body: JSON.stringify(data),
