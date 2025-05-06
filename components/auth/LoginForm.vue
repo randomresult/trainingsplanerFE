@@ -11,13 +11,7 @@
         <form @submit.prevent="handleSubmit" class="login-form">
           <div class="form-field">
             <label for="email" class="field-label required">E-Mail</label>
-            <InputText
-              id="email"
-              v-model="email"
-              type="email"
-              :class="{ 'p-invalid': errors.email }"
-              aria-describedby="email-error"
-            />
+            <InputText id="email" v-model="email" type="email" :class="{ 'p-invalid': errors.email }" aria-describedby="email-error" />
             <small v-if="errors.email" id="email-error" class="error-text">
               {{ errors.email }}
             </small>
@@ -25,14 +19,7 @@
 
           <div class="form-field">
             <label for="password" class="field-label required">Passwort</label>
-            <Password
-              id="password"
-              v-model="password"
-              :feedback="false"
-              :toggleMask="true"
-              :class="{ 'p-invalid': errors.password }"
-              aria-describedby="password-error"
-            />
+            <Password id="password" v-model="password" :feedback="false" :toggleMask="true" :class="{ 'p-invalid': errors.password }" aria-describedby="password-error" />
             <small v-if="errors.password" id="password-error" class="error-text">
               {{ errors.password }}
             </small>
@@ -42,13 +29,7 @@
 
       <template #footer>
         <div class="form-actions">
-          <Button
-            type="submit"
-            label="Anmelden"
-            icon="pi pi-sign-in"
-            :loading="loading"
-            @click="handleSubmit"
-          />
+          <Button type="submit" label="Anmelden" icon="pi pi-sign-in" :loading="loading" @click="handleSubmit" />
         </div>
       </template>
     </Card>
@@ -56,63 +37,86 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useToast } from 'primevue/usetoast'
-import { useRouter } from 'vue-router'
-import { useAuthStore } from '~/stores/auth'
-import Card from 'primevue/card'
-import Button from 'primevue/button'
-import InputText from 'primevue/inputtext'
-import Password from 'primevue/password'
+import { ref } from "vue";
+import { useToast } from "primevue/usetoast";
+import { useRouter } from "vue-router";
+import { useAuthStore } from "~/stores/auth";
+import Card from "primevue/card";
+import Button from "primevue/button";
+import InputText from "primevue/inputtext";
+import Password from "primevue/password";
 
-const router = useRouter()
-const toast = useToast()
-const authStore = useAuthStore()
-const loading = ref(false)
-const error = ref(null)
-const errors = ref({})
+const router = useRouter();
+const toast = useToast();
+const authStore = useAuthStore();
+const loading = ref(false);
+const error = ref(null);
+const errors = ref({});
 
-const email = ref('')
-const password = ref('')
+const email = ref("");
+const password = ref("");
 
 const handleSubmit = async () => {
-  loading.value = true
-  errors.value = {}
-  
+  console.log("Login attempt with:", { email: email.value, passwordLength: password.value?.length });
+  loading.value = true;
+  errors.value = {};
+
   try {
+    // Validierung nur ausführen, wenn loading bereits wieder false ist
+    if (!loading.value) return;
+
     if (!email.value?.trim()) {
-      errors.value.email = 'E-Mail ist erforderlich'
-      return
+      errors.value.email = "E-Mail ist erforderlich";
+      loading.value = false;
+      return;
     }
     if (!password.value?.trim()) {
-      errors.value.password = 'Passwort ist erforderlich'
-      return
+      errors.value.password = "Passwort ist erforderlich";
+      loading.value = false;
+      return;
     }
 
-    const response = await authStore.login(email.value, password.value)
-    console.log('Login response:', response)
-    
+    // Mehr Debug-Logging vor dem API-Aufruf
+    console.log("Login validation passed, calling auth store...");
+
+    const response = await authStore.login(email.value, password.value);
+    console.log("Login response:", response);
+
+    // Nach dem Login die Clubs laden
     if (response.jwt) {
+      try {
+        console.log("Login successful, loading user clubs...");
+        // Clubs explicitly laden
+        await authStore.loadUserClubs();
+        console.log("User clubs loaded:", authStore.userClubs);
+      } catch (clubError) {
+        console.error("Error loading clubs after login:", clubError);
+      }
+
       toast.add({
-        severity: 'success',
-        summary: 'Erfolg',
-        detail: 'Sie wurden erfolgreich angemeldet',
-        life: 3000
-      })
-      router.push('/')
+        severity: "success",
+        summary: "Erfolg",
+        detail: "Sie wurden erfolgreich angemeldet",
+        life: 3000,
+      });
+
+      // Kurze Verzögerung vor der Weiterleitung
+      setTimeout(() => {
+        router.push("/");
+      }, 100);
     }
   } catch (err) {
-    console.error('Login error:', err)
+    console.error("Login error:", err);
     toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Anmeldung fehlgeschlagen. Bitte überprüfen Sie Ihre Eingaben.',
-      life: 3000
-    })
+      severity: "error",
+      summary: "Fehler",
+      detail: "Anmeldung fehlgeschlagen. Bitte überprüfen Sie Ihre Eingaben.",
+      life: 3000,
+    });
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 </script>
 
 <style scoped>
@@ -180,4 +184,4 @@ const handleSubmit = async () => {
 :deep(.p-inputtext) {
   width: 100%;
 }
-</style> 
+</style>

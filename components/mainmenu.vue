@@ -11,11 +11,7 @@
 
         <!-- Navigation Links -->
         <div class="nav-links">
-          <NuxtLink
-            v-for="item in menuItems"
-            :key="item.to"
-            :to="item.to"
-          >
+          <NuxtLink v-for="item in menuItems" :key="item.to" :to="item.to">
             <Button
               :label="item.label"
               :icon="item.icon"
@@ -23,42 +19,22 @@
                 'nav-button',
                 {
                   'p-button-primary': isActivePath(item.to),
-                  'p-button-outlined': !isActivePath(item.to)
-                }
+                  'p-button-outlined': !isActivePath(item.to),
+                },
               ]"
             />
           </NuxtLink>
-          
+
           <!-- Club Switcher -->
           <div v-if="authStore.isAuthenticated" class="club-switcher">
-            <Dropdown
-              v-model="selectedClub"
-              :options="authStore.userClubs"
-              optionLabel="Name"
-              placeholder="Verein auswählen"
-              class="club-dropdown"
-              panelClass="club-dropdown-panel"
-              optionClass="club-dropdown-item"
-            />
+            <Dropdown v-model="selectedClub" :options="authStore.userClubs" optionLabel="Name" placeholder="Verein auswählen" class="club-dropdown" panelClass="club-dropdown-panel" optionClass="club-dropdown-item" />
           </div>
-          
+
           <!-- Auth Buttons -->
           <div class="auth-buttons">
-            <Button
-              v-if="authStore.isAuthenticated"
-              icon="pi pi-power-off"
-              label="Abmelden"
-              severity="danger"
-              @click="handleLogout"
-              class="nav-button logout-button"
-            />
+            <Button v-if="authStore.isAuthenticated" icon="pi pi-power-off" label="Abmelden" severity="danger" @click="handleLogout" class="nav-button logout-button" />
             <NuxtLink v-else to="/login">
-              <Button
-                icon="pi pi-sign-in"
-                label="Anmelden"
-                severity="success"
-                class="nav-button login-button"
-              />
+              <Button icon="pi pi-sign-in" label="Anmelden" severity="success" class="nav-button login-button" />
             </NuxtLink>
           </div>
         </div>
@@ -68,125 +44,143 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import { useAuthStore } from '~/stores/auth'
-import Dropdown from 'primevue/dropdown'
+import { ref, onMounted, onUnmounted, computed, watch } from "vue";
+import { useRouter, useRoute } from "vue-router";
+import { useAuthStore } from "~/stores/auth";
+import Dropdown from "primevue/dropdown";
 
-const route = useRoute()
-const router = useRouter()
-const authStore = useAuthStore()
-const isMenuOpen = ref(false)
-const isMobile = ref(false)
-const selectedClub = ref<any>(null)
+const route = useRoute();
+const router = useRouter();
+const authStore = useAuthStore();
+const isMenuOpen = ref(false);
+const isMobile = ref(false);
+const selectedClub = ref<any>(null);
+
+// Debug-Logging für Club-Tracking
+const logClubState = () => {
+  console.log("Club State:", {
+    activeClub: authStore.activeClub,
+    activeClubDocumentId: authStore.activeClubDocumentId,
+    userClubs: authStore.userClubs,
+    selectedClub: selectedClub.value,
+  });
+};
 
 // Watch für Club-Änderungen
-watch(() => authStore.activeClub, (newClub) => {
-  if (newClub) {
-    selectedClub.value = newClub
-  }
-}, { immediate: true })
+watch(
+  () => authStore.activeClub,
+  (newClub) => {
+    console.log("activeClub changed:", newClub);
+    if (newClub) {
+      selectedClub.value = newClub;
+      console.log("selectedClub set to:", selectedClub.value);
+    }
+    logClubState();
+  },
+  { immediate: true }
+);
 
 // Watch für Club-Auswahl
 watch(selectedClub, (newClub) => {
+  console.log("selectedClub changed:", newClub);
   if (newClub && newClub.documentId) {
-    authStore.setActiveClub(newClub.documentId)
+    console.log("Setting active club to:", newClub.documentId);
+    authStore.setActiveClub(newClub.documentId);
   }
-})
+  logClubState();
+});
 
 onMounted(async () => {
-  if (!process.client) return
-  handleResize()
-  window.addEventListener('resize', handleResize)
-  
+  if (!process.client) return;
+  handleResize();
+  window.addEventListener("resize", handleResize);
+
   if (authStore.isAuthenticated) {
-    await authStore.loadUserClubs()
-    selectedClub.value = authStore.activeClub
+    console.log("Loading user clubs...");
+    await authStore.loadUserClubs();
+    console.log("User clubs loaded:", authStore.userClubs);
+    selectedClub.value = authStore.activeClub;
+    console.log("selectedClub set to activeClub:", selectedClub.value);
+    logClubState();
   }
-})
+});
 
 const menuItems = computed(() => {
-  const items = []
+  const items = [];
 
   // Dashboard für alle authentifizierten Benutzer
   if (authStore.isAuthenticated) {
     items.push({
-      label: '',
-      icon: 'pi pi-home',
-      to: '/'
-    })
+      label: "",
+      icon: "pi pi-home",
+      to: "/",
+    });
 
     // Basis-Menüpunkte für alle authentifizierten Benutzer
-    items.push(
-      {
-        label: 'Training',
-        icon: 'pi pi-calendar',
-        to: '/trainings'
-      }
-    )
+    items.push({
+      label: "Training",
+      icon: "pi pi-calendar",
+      to: "/trainings",
+    });
 
     // Admin-spezifische Menüpunkte
-    if (authStore.role === 'Admin' || authStore.role === 'admin' || authStore.role === 'Authenticated') {
+    if (authStore.role === "Admin" || authStore.role === "admin" || authStore.role === "Authenticated") {
       items.push(
         {
-          label: 'Vereine',
-          icon: 'pi pi-building',
-          to: '/clubs'
+          label: "Vereine",
+          icon: "pi pi-building",
+          to: "/clubs",
         },
         {
-          label: 'Spieler',
-          icon: 'pi pi-users',
-          to: '/player'
+          label: "Spieler",
+          icon: "pi pi-users",
+          to: "/player",
         },
         {
-          label: 'Gegner',
-          icon: 'pi pi-user',
-          to: '/opponent'
+          label: "Gegner",
+          icon: "pi pi-user",
+          to: "/opponent",
         }
-      )
+      );
     }
 
-    items.push(
-      {
-        label: 'MÜR',
-        icon: 'pi pi-list',
-        to: '/methodische-reihen'
-      }
-    )
+    items.push({
+      label: "MÜR",
+      icon: "pi pi-list",
+      to: "/methodische-reihen",
+    });
 
-    if (authStore.role === 'Admin' || authStore.role === 'admin' || authStore.role === 'Authenticated') {
-      items.push(
-        {
-          label: 'Übungen',
-          icon: 'pi pi-list',
-          to: '/exercises'
-        }
-      )
+    if (authStore.role === "Admin" || authStore.role === "admin" || authStore.role === "Authenticated") {
+      items.push({
+        label: "Übungen",
+        icon: "pi pi-list",
+        to: "/exercises",
+      });
     }
   }
 
-  return items
-})
+  return items;
+});
 
 const isActivePath = (path: string) => {
-  return route.path === path
-}
+  return route.path === path;
+};
 
 const handleResize = () => {
-  if (!process.client) return
-  isMobile.value = window.innerWidth < 768
-  if (!isMobile.value) isMenuOpen.value = false
-}
+  if (!process.client) return;
+  isMobile.value = window.innerWidth < 768;
+  if (!isMobile.value) isMenuOpen.value = false;
+};
 
 const handleLogout = async () => {
-  await authStore.logout()
-  router.push('/login')
-}
+  await authStore.logout();
+  router.push("/login");
+};
 
 onUnmounted(() => {
-  if (!process.client) return
-  window.removeEventListener('resize', handleResize)
-})
+  if (!process.client) return;
+  window.removeEventListener("resize", handleResize);
+});
 </script>
 
 <style scoped>
@@ -287,7 +281,7 @@ nav {
 
 :deep(.nav-button:hover) {
   transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 }
 
 .logout-button {

@@ -2,25 +2,16 @@
   <div class="page-container">
     <Toast position="top-right" />
     <ConfirmDialog />
-    
+
     <div class="page-header">
       <h1 class="page-title">Gegner</h1>
-      <Button
-        icon="pi pi-plus"
-        label="Neuer Gegner"
-        class="p-button-primary"
-        @click="navigateToCreate"
-      />
+      <Button icon="pi pi-plus" label="Neuer Gegner" class="p-button-primary" @click="navigateToCreate" />
     </div>
 
     <div class="search-container">
       <span class="p-input-icon-left w-full">
         <i class="pi pi-search" />
-        <InputText
-          v-model="searchQuery"
-          placeholder="Nach Name suchen..."
-          class="w-full"
-        />
+        <InputText v-model="searchQuery" placeholder="Nach Name suchen..." class="w-full" />
       </span>
     </div>
 
@@ -30,21 +21,16 @@
     </div>
     <div v-else>
       <div class="grid">
-        <Card v-for="opponent in filteredOpponents"
-              :key="opponent.documentId"
-              class="card-container">
+        <Card v-for="opponent in filteredOpponents" :key="opponent.documentId" class="card-container">
           <template #header>
             <div class="image-container">
-              <img
-                :src="getPlayerImage(opponent)"
-                :alt="opponent.Name"
-              />
+              <img :src="getPlayerImage(opponent)" :alt="opponent.Name" />
             </div>
           </template>
 
           <template #title>
             <div class="text-lg font-semibold">
-              {{ opponent.Name || 'Name nicht verfügbar' }}
+              {{ opponent.Name || "Name nicht verfügbar" }}
             </div>
           </template>
 
@@ -67,22 +53,9 @@
 
           <template #footer>
             <div class="card-footer">
-              <Button
-                icon="pi pi-pencil"
-                class="p-button-secondary p-button-sm"
-                @click="navigateToEdit(opponent.documentId)"
-              />
-              <Button
-                icon="pi pi-trash"
-                class="p-button-danger p-button-sm"
-                @click="confirmDelete(opponent)"
-              />
-              <Button
-                icon="pi pi-arrow-right"
-                label="Details"
-                class="p-button-primary p-button-sm"
-                @click="navigateToPlayer(opponent.documentId)"
-              />
+              <Button icon="pi pi-pencil" class="p-button-secondary p-button-sm" @click="navigateToEdit(opponent.documentId)" />
+              <Button icon="pi pi-trash" class="p-button-danger p-button-sm" @click="confirmDelete(opponent)" />
+              <Button icon="pi pi-arrow-right" label="Details" class="p-button-primary p-button-sm" @click="navigateToPlayer(opponent.documentId)" />
             </div>
           </template>
         </Card>
@@ -92,151 +65,155 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { useConfirm } from "primevue/useconfirm"
-import { useToast } from "primevue/usetoast"
-import Card from 'primevue/card'
-import Button from 'primevue/button'
-import InputText from 'primevue/inputtext'
-import ProgressSpinner from 'primevue/progressspinner'
-import ConfirmDialog from 'primevue/confirmdialog'
-import Toast from 'primevue/toast'
-import { api } from '~/services/api'
-import { useAuthStore } from '~/stores/auth'
+import { ref, computed, onMounted, watch } from "vue";
+import { useRouter } from "vue-router";
+import { useConfirm } from "primevue/useconfirm";
+import { useToast } from "primevue/usetoast";
+import Card from "primevue/card";
+import Button from "primevue/button";
+import InputText from "primevue/inputtext";
+import ProgressSpinner from "primevue/progressspinner";
+import ConfirmDialog from "primevue/confirmdialog";
+import Toast from "primevue/toast";
+import { api } from "~/services/api";
+import { useAuthStore } from "~/stores/auth";
 
-const router = useRouter()
-const confirm = useConfirm()
-const toast = useToast()
-const opponents = ref([])
-const isLoading = ref(true)
-const opponentToDelete = ref(null)
-const API_URL = 'https://trainingsplaner-strapi.onrender.com'
-const authStore = useAuthStore()
+const router = useRouter();
+const confirm = useConfirm();
+const toast = useToast();
+const opponents = ref([]);
+const isLoading = ref(true);
+const opponentToDelete = ref(null);
+const API_URL = "https://trainingsplaner-strapi.onrender.com";
+const authStore = useAuthStore();
 
 // Suchzustand
-const searchQuery = ref('')
+const searchQuery = ref("");
 
 const formatDate = (dateString) => {
-  if (!dateString) return '-'
-  return new Date(dateString).toLocaleDateString('de-DE', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric'
-  })
-}
+  if (!dateString) return "-";
+  return new Date(dateString).toLocaleDateString("de-DE", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+};
 
 const getPlayerImage = (opponent) => {
   if (opponent.Image?.url) {
-    return opponent.Image.url.startsWith('/')
-        ? `${API_URL}${opponent.Image.url}`
-        : opponent.Image.url
+    return opponent.Image.url.startsWith("/") ? `${API_URL}${opponent.Image.url}` : opponent.Image.url;
   }
-  return `https://www.gravatar.com/avatar/${opponent.documentId}?d=mp`
-}
+  return `https://www.gravatar.com/avatar/${opponent.documentId}?d=mp`;
+};
 
 // Navigation functions
 const navigateToPlayer = (documentId) => {
-  router.push(`/opponent/details/${documentId}`)
-}
+  router.push(`/opponent/details/${documentId}`);
+};
 
 const navigateToEdit = (documentId) => {
-  router.push(`/opponent/edit/${documentId}`)
-}
+  router.push(`/opponent/edit/${documentId}`);
+};
 
 const navigateToCreate = () => {
-  router.push('/opponent/create')
-}
+  router.push("/opponent/create");
+};
 
 // Delete functions
 const deleteOpponent = async (documentId) => {
   try {
-    await api.delete(`/opponents/${documentId}`)
-    await loadOpponents()
+    await api.delete(`/opponents/${documentId}`);
+    await loadOpponents();
     toast.add({
-      severity: 'success',
-      summary: 'Erfolg',
-      detail: 'Gegner erfolgreich gelöscht',
-      life: 3000
-    })
+      severity: "success",
+      summary: "Erfolg",
+      detail: "Gegner erfolgreich gelöscht",
+      life: 3000,
+    });
   } catch (error) {
-    console.error('Error deleting opponent:', error)
+    console.error("Error deleting opponent:", error);
     toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Fehler beim Löschen des Gegners',
-      life: 3000
-    })
+      severity: "error",
+      summary: "Fehler",
+      detail: "Fehler beim Löschen des Gegners",
+      life: 3000,
+    });
   }
-}
+};
 
 const confirmDelete = (opponent) => {
-  opponentToDelete.value = opponent
+  opponentToDelete.value = opponent;
   confirm.require({
     accept: () => deleteOpponent(opponent.documentId),
     reject: () => {
-      opponentToDelete.value = null
+      opponentToDelete.value = null;
     },
-    message: 'Möchtest du diesen Gegner wirklich löschen?'
-  })
-}
+    message: "Möchtest du diesen Gegner wirklich löschen?",
+  });
+};
 
 const filteredOpponents = computed(() => {
-  return opponents.value.filter(opponent => {
-    const matchesSearch = opponent.Name?.toLowerCase().includes(searchQuery.value.toLowerCase())
-    return matchesSearch
-  })
-})
+  return opponents.value.filter((opponent) => {
+    const matchesSearch = opponent.Name?.toLowerCase().includes(searchQuery.value.toLowerCase());
+    return matchesSearch;
+  });
+});
 
 const loadOpponents = async () => {
-  isLoading.value = true
+  isLoading.value = true;
   try {
     if (!authStore.activeClub?.documentId) {
-      console.warn('Kein aktiver Club ausgewählt')
+      console.warn("Kein aktiver Club ausgewählt");
       toast.add({
-        severity: 'error',
-        summary: 'Fehler',
-        detail: 'Kein aktiver Club ausgewählt',
-        life: 3000
-      })
-      return
+        severity: "error",
+        summary: "Fehler",
+        detail: "Kein aktiver Club ausgewählt",
+        life: 3000,
+      });
+      return;
     }
 
     // Lade die Gegner über die Club documentId
-    const response = await api.get(`/clubs?filters[documentId][$eq]=${authStore.activeClub.documentId}&populate[Opponents][populate]=*`)
-    
+    console.log(`Fetching club with documentId ${authStore.activeClub.documentId} to get opponents`);
+    // Korrekter Endpunkt: 'Club' (Singular) statt 'clubs' (Plural)
+    const response = await api.get(`/Club?filters[documentId][$eq]=${authStore.activeClub.documentId}&populate[Opponents][populate]=*`);
+
     if (response?.data?.[0]?.Opponents) {
-      opponents.value = response.data[0].Opponents
-      console.log('Loaded opponents:', opponents.value)
+      opponents.value = response.data[0].Opponents;
+      console.log("Loaded opponents:", opponents.value);
     } else {
-      opponents.value = []
+      opponents.value = [];
     }
   } catch (error) {
-    console.error('Error loading opponents:', error)
+    console.error("Error loading opponents:", error);
     toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Fehler beim Laden der Gegner',
-      life: 3000
-    })
+      severity: "error",
+      summary: "Fehler",
+      detail: "Fehler beim Laden der Gegner",
+      life: 3000,
+    });
   } finally {
-    isLoading.value = false
+    isLoading.value = false;
   }
-}
+};
 
 // Watch für activeClub
-watch(() => authStore.activeClub, (newClub) => {
-  console.log('Active club changed:', newClub)
-  if (newClub?.documentId) {
-    loadOpponents()
-  } else {
-    opponents.value = []
-  }
-}, { deep: true })
+watch(
+  () => authStore.activeClub,
+  (newClub) => {
+    console.log("Active club changed:", newClub);
+    if (newClub?.documentId) {
+      loadOpponents();
+    } else {
+      opponents.value = [];
+    }
+  },
+  { deep: true }
+);
 
 onMounted(async () => {
-  await loadOpponents()
-})
+  await loadOpponents();
+});
 </script>
 
 <style scoped>

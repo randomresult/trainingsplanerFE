@@ -8,20 +8,26 @@ export default defineNuxtConfig({
     '@/assets/styles/primevue.css',
     '@/assets/styles/layout.css'
   ],
+
   plugins: [
     '~/plugins/primevue.js'
   ],
+
   build: {
     transpile: ['primevue']
   },
+
   modules: [
     '@pinia/nuxt',
   ],
+
+  // Middleware wird in Nuxt 3 automatisch aus dem middleware-Verzeichnis geladen
   primevue: {
     components: {
       include: ['*']
     },
     directives: ['Tooltip']
   },
-  // Middleware wird in Nuxt 3 automatisch aus dem middleware-Verzeichnis geladen
+
+  compatibilityDate: '2025-05-05'
 })

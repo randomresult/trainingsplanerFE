@@ -14,14 +14,7 @@
     <div class="nav-right">
       <!-- Club Switcher -->
       <div v-if="authStore.isAuthenticated" class="club-switcher">
-        <Dropdown
-          v-model="selectedClub"
-          :options="authStore.userClubs"
-          optionLabel="Name"
-          placeholder="Verein auswählen"
-          class="club-dropdown"
-          @change="switchClub"
-        />
+        <Dropdown v-model="selectedClub" :options="authStore.userClubs" optionLabel="Name" placeholder="Verein auswählen" class="club-dropdown" @change="switchClub" />
       </div>
 
       <!-- User Menu -->
@@ -35,28 +28,43 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { useAuthStore } from '~/stores/auth'
-import Dropdown from 'primevue/dropdown'
-import Button from 'primevue/button'
+import { ref, onMounted, watch } from "vue";
+import { useAuthStore } from "~/stores/auth";
+import Dropdown from "primevue/dropdown";
+import Button from "primevue/button";
 
-const authStore = useAuthStore()
-const selectedClub = ref(null)
+const authStore = useAuthStore();
+const selectedClub = ref(null);
 
 onMounted(async () => {
   if (authStore.isAuthenticated) {
-    await authStore.loadUserClubs()
-    selectedClub.value = authStore.activeClub
+    console.log("Navigation: Loading user clubs...");
+    await authStore.loadUserClubs();
+    console.log("Navigation: User clubs loaded:", authStore.userClubs);
+    selectedClub.value = authStore.activeClub;
+    console.log("Navigation: Selected club set to:", selectedClub.value);
   }
-})
+});
+
+// Watch für Club-Änderungen
+watch(
+  () => authStore.activeClub,
+  (newClub) => {
+    console.log("Navigation: Active club changed:", newClub);
+    if (newClub) {
+      selectedClub.value = newClub;
+    }
+  }
+);
 
 const switchClub = (event) => {
-  authStore.setActiveClub(event.value.documentId)
-}
+  console.log("Navigation: Switching to club:", event.value);
+  authStore.setActiveClub(event.value.documentId);
+};
 
 const logout = () => {
-  authStore.logout()
-}
+  authStore.logout();
+};
 </script>
 
 <style scoped>
@@ -95,6 +103,7 @@ const logout = () => {
 .club-switcher {
   display: flex;
   align-items: center;
+  position: relative;
 }
 
 .club-dropdown {
@@ -105,4 +114,4 @@ const logout = () => {
   display: flex;
   align-items: center;
 }
-</style> 
+</style>

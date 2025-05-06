@@ -2,32 +2,19 @@
   <div class="page-container">
     <div class="page-header">
       <h1 class="page-title">Tischtennisspieler</h1>
-      <Button
-        icon="pi pi-plus"
-        class="p-button-rounded p-button-primary"
-        @click="navigateToCreatePlayer"
-        aria-label="Spieler erstellen"
-      />
+      <Button icon="pi pi-plus" class="p-button-rounded p-button-primary" @click="navigateToCreatePlayer" aria-label="Spieler erstellen" />
     </div>
 
     <div class="grid grid-cols-1 grid-cols-2 grid-cols-3">
-      <Card v-for="player in displayedPlayers"
-            :key="player.documentId"
-            class="card-container">
+      <Card v-for="player in displayedPlayers" :key="player.documentId" class="card-container">
         <template #header>
           <div class="image-container">
-            <img
-                :src="`https://www.gravatar.com/avatar/${player.documentId}?d=mp`"
-                :alt="player.firstname"
-            />
+            <img :src="`https://www.gravatar.com/avatar/${player.documentId}?d=mp`" :alt="player.firstname" />
           </div>
         </template>
 
-        
         <template #title>
-          <div class="text-lg font-semibold">
-            {{ player.firstname || '' }} {{ player.Name || 'Name nicht verfügbar' }}
-          </div>
+          <div class="text-lg font-semibold">{{ player.firstname || "" }} {{ player.Name || "Name nicht verfügbar" }}</div>
         </template>
 
         <template #content>
@@ -45,18 +32,8 @@
 
         <template #footer>
           <div class="card-footer">
-            <Button
-              icon="pi pi-plus"
-              label="Eintrag Trainertisch"
-              class="p-button-secondary p-button-sm"
-              @click="openTrainerTable(player)"
-            />
-            <Button
-              icon="pi pi-arrow-right"
-              label="Details"
-              class="p-button-primary p-button-sm"
-              @click="navigateToPlayer(player.documentId)"
-            />
+            <Button icon="pi pi-plus" label="Eintrag Trainertisch" class="p-button-secondary p-button-sm" @click="openTrainerTable(player)" />
+            <Button icon="pi pi-arrow-right" label="Details" class="p-button-primary p-button-sm" @click="navigateToPlayer(player.documentId)" />
           </div>
         </template>
       </Card>
@@ -75,186 +52,184 @@
       @page="onPageChange"
     />
 
-    <TrainerTableModal
-      v-model="showTrainerTable"
-      :player-id="selectedPlayerId"
-      @saved="onTrainerTableSaved"
-    />
+    <TrainerTableModal v-model="showTrainerTable" :player-id="selectedPlayerId" @saved="onTrainerTableSaved" />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import Card from 'primevue/card'
-import Button from 'primevue/button'
-import TrainerTableModal from '~/components/players/TrainerTableModal.vue'
-import Paginator from 'primevue/paginator'
-import { useToast } from 'primevue/usetoast'
-import { api } from '~/services/api'
-import { useAuthStore } from '~/stores/auth'
+import { ref, computed, onMounted } from "vue";
+import { useRouter } from "vue-router";
+import Card from "primevue/card";
+import Button from "primevue/button";
+import TrainerTableModal from "~/components/players/TrainerTableModal.vue";
+import Paginator from "primevue/paginator";
+import { useToast } from "primevue/usetoast";
+import { api } from "~/services/api";
+import { useAuthStore } from "~/stores/auth";
 
-const toast = useToast()
-const players = ref([])
-const totalPlayers = ref(0)
-const first = ref(0)
-const itemsPerPage = ref(12)
-const router = useRouter()
-const showTrainerTable = ref(false)
-const selectedPlayerId = ref(null)
-const loading = ref(true)
+const toast = useToast();
+const players = ref([]);
+const totalPlayers = ref(0);
+const first = ref(0);
+const itemsPerPage = ref(12);
+const router = useRouter();
+const showTrainerTable = ref(false);
+const selectedPlayerId = ref(null);
+const loading = ref(true);
 
 const displayedPlayers = computed(() => {
-  const start = first.value
-  const end = start + itemsPerPage.value
-  return players.value.slice(start, end)
-})
+  const start = first.value;
+  const end = start + itemsPerPage.value;
+  return players.value.slice(start, end);
+});
 
 const navigateToPlayer = (documentId) => {
-  router.push(`/player/${documentId}`)
-}
+  router.push(`/player/${documentId}`);
+};
 
 const openTrainerTable = (player) => {
-  selectedPlayerId.value = player.documentId
-  showTrainerTable.value = true
-}
+  selectedPlayerId.value = player.documentId;
+  showTrainerTable.value = true;
+};
 
 const onTrainerTableSaved = () => {
   // Optional: Aktualisieren Sie die Spielerliste
-}
+};
 
 const navigateToCreatePlayer = () => {
-  router.push('/player/create')
-}
+  router.push("/player/create");
+};
 
 const onPageChange = (event) => {
-  first.value = event.first
-  itemsPerPage.value = event.rows
-}
+  first.value = event.first;
+  itemsPerPage.value = event.rows;
+};
 
 const loadPlayers = async () => {
   try {
-    const authStore = useAuthStore()
-    console.log('AuthStore State:', {
+    const authStore = useAuthStore();
+    console.log("AuthStore State:", {
       activeClubDocumentId: authStore.activeClubDocumentId,
       userClubs: authStore.userClubs,
       isAuthenticated: authStore.isAuthenticated,
-      user: authStore.user
-    })
+      user: authStore.user,
+    });
 
-    const activeClub = authStore.activeClub
-    console.log('Active Club:', {
+    const activeClub = authStore.activeClub;
+    console.log("Active Club:", {
       id: activeClub?.id,
       documentId: activeClub?.documentId,
       name: activeClub?.Name,
-      fullClub: activeClub
-    })
+      fullClub: activeClub,
+    });
 
     if (!activeClub?.documentId) {
-      console.warn('Kein aktiver Club ausgewählt')
-      players.value = []
-      totalPlayers.value = 0
-      return
+      console.warn("Kein aktiver Club ausgewählt");
+      players.value = [];
+      totalPlayers.value = 0;
+      return;
     }
 
     // Schritt 1: Hole die Spieler des aktiven Clubs
-    const clubResponse = await api.get(`/clubs?filters[documentId][$eq]=${activeClub.documentId}&populate=Players`)
-    console.log('Raw Club Response:', {
+    console.log(`Fetching club with documentId ${activeClub.documentId}`);
+    // Korrekter Endpunkt: 'Club' (Singular) statt 'clubs' (Plural)
+    const clubResponse = await api.get(`/Club?filters[documentId][$eq]=${activeClub.documentId}&populate=Players`);
+    console.log("Raw Club Response:", {
       data: clubResponse?.data,
       firstClub: clubResponse?.data?.[0],
       players: clubResponse?.data?.[0]?.Players,
-      playerCount: clubResponse?.data?.[0]?.Players?.length
-    })
+      playerCount: clubResponse?.data?.[0]?.Players?.length,
+    });
 
     if (!clubResponse?.data?.[0]) {
-      console.warn('Club nicht gefunden')
-      players.value = []
-      totalPlayers.value = 0
-      return
+      console.warn("Club nicht gefunden");
+      players.value = [];
+      totalPlayers.value = 0;
+      return;
     }
 
-    const clubData = clubResponse.data[0]
-    const clubPlayers = clubData.Players || []
-    console.log('Club Details:', {
+    const clubData = clubResponse.data[0];
+    const clubPlayers = clubData.Players || [];
+    console.log("Club Details:", {
       id: clubData.id,
       documentId: clubData.documentId,
       name: clubData.Name,
       players: clubPlayers,
-      playerCount: clubPlayers.length
-    })
+      playerCount: clubPlayers.length,
+    });
 
     if (!clubPlayers.length) {
-      console.log('Keine Spieler im Club gefunden')
-      players.value = []
-      totalPlayers.value = 0
-      return
+      console.log("Keine Spieler im Club gefunden");
+      players.value = [];
+      totalPlayers.value = 0;
+      return;
     }
 
     // Verarbeite die Spieler direkt aus der Club-Antwort
-    players.value = clubPlayers.map(player => {
-      console.log('Processing player:', player)
+    players.value = clubPlayers.map((player) => {
+      console.log("Processing player:", player);
       return {
         id: player.id,
         documentId: player.documentId,
         firstname: player.firstname,
         Name: player.Name,
         ttrating: player.ttrating,
-        playinghand: player.playinghand
-      }
-    })
-    
-    console.log('Final processed players:', {
+        playinghand: player.playinghand,
+      };
+    });
+
+    console.log("Final processed players:", {
       count: players.value.length,
-      players: players.value
-    })
-    totalPlayers.value = players.value.length
+      players: players.value,
+    });
+    totalPlayers.value = players.value.length;
   } catch (error) {
-    console.error('Error loading players:', error)
-    console.error('Error details:', {
+    console.error("Error loading players:", error);
+    console.error("Error details:", {
       message: error.message,
       response: error.response,
-      stack: error.stack
-    })
+      stack: error.stack,
+    });
     toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Fehler beim Laden der Spieler',
-      life: 3000
-    })
+      severity: "error",
+      summary: "Fehler",
+      detail: "Fehler beim Laden der Spieler",
+      life: 3000,
+    });
   }
-}
+};
 
 const deletePlayer = async (documentId) => {
   try {
-    await api.delete(`/players/${documentId}`)
-    await loadPlayers()
+    await api.delete(`/players/${documentId}`);
+    await loadPlayers();
     toast.add({
-      severity: 'success',
-      summary: 'Erfolg',
-      detail: 'Spieler erfolgreich gelöscht',
-      life: 3000
-    })
+      severity: "success",
+      summary: "Erfolg",
+      detail: "Spieler erfolgreich gelöscht",
+      life: 3000,
+    });
   } catch (error) {
-    console.error('Error deleting player:', error)
+    console.error("Error deleting player:", error);
     toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Fehler beim Löschen des Spielers',
-      life: 3000
-    })
+      severity: "error",
+      summary: "Fehler",
+      detail: "Fehler beim Löschen des Spielers",
+      life: 3000,
+    });
   }
-}
+};
 
 onMounted(async () => {
-  const authStore = useAuthStore()
-  await authStore.initializeFromStorage()
-  console.log('After initialization:', {
+  const authStore = useAuthStore();
+  await authStore.initializeFromStorage();
+  console.log("After initialization:", {
     activeClubDocumentId: authStore.activeClubDocumentId,
     userClubs: authStore.userClubs,
-    activeClub: authStore.activeClub
-  })
-  await loadPlayers()
-})
+    activeClub: authStore.activeClub,
+  });
+  await loadPlayers();
+});
 </script>
 
 <style>
