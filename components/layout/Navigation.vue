@@ -5,7 +5,7 @@
         <i class="pi pi-home"></i>
       </NuxtLink>
       <NuxtLink v-if="authStore.isAuthenticated" to="/training" class="nav-item">Training</NuxtLink>
-      <NuxtLink v-if="authStore.isAuthenticated" to="/players" class="nav-item">Spieler</NuxtLink>
+      <NuxtLink v-if="authStore.isAuthenticated" to="/player" class="nav-item">Spieler</NuxtLink>
       <NuxtLink v-if="authStore.isAuthenticated" to="/opponents" class="nav-item">Gegner</NuxtLink>
       <NuxtLink v-if="authStore.isAuthenticated" to="/mur" class="nav-item">MÜR</NuxtLink>
       <NuxtLink v-if="authStore.isAuthenticated" to="/exercises" class="nav-item">Übungen</NuxtLink>

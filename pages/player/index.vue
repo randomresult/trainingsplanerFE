@@ -132,8 +132,8 @@ const loadPlayers = async () => {
 
     // Schritt 1: Hole die Spieler des aktiven Clubs
     console.log(`Fetching club with documentId ${activeClub.documentId}`);
-    // Korrekter Endpunkt: 'Club' (Singular) statt 'clubs' (Plural)
-    const clubResponse = await api.get(`/Club?filters[documentId][$eq]=${activeClub.documentId}&populate=Players`);
+    // Korrekter Endpunkt: 'clubs' (Plural) statt 'Club' (Singular)
+    const clubResponse = await api.get(`/clubs?filters[documentId][$eq]=${activeClub.documentId}&populate=Players`);
     console.log("Raw Club Response:", {
       data: clubResponse?.data,
       firstClub: clubResponse?.data?.[0],
@@ -149,11 +149,32 @@ const loadPlayers = async () => {
     }
 
     const clubData = clubResponse.data[0];
-    const clubPlayers = clubData.Players || [];
+
+    // Überprüfe die Struktur der API-Antwort für Strapi v5
+    console.log("Club Structure:", {
+      attributes: clubData.attributes,
+      hasAttributes: !!clubData.attributes,
+      hasPlayers: !!clubData.attributes?.Players,
+    });
+
+    // Berücksichtige beide möglichen Strukturen
+    let clubPlayers = [];
+    if (clubData.attributes && clubData.attributes.Players && clubData.attributes.Players.data) {
+      // Strapi v5-Struktur mit data-Array für Relationen
+      clubPlayers = clubData.attributes.Players.data.map((player) => ({
+        id: player.id,
+        ...player.attributes,
+        documentId: player.attributes.documentId,
+      }));
+    } else if (clubData.Players) {
+      // Alte Struktur direkt im Objekt
+      clubPlayers = clubData.Players || [];
+    }
+
     console.log("Club Details:", {
       id: clubData.id,
-      documentId: clubData.documentId,
-      name: clubData.Name,
+      documentId: clubData.attributes?.documentId || clubData.documentId,
+      name: clubData.attributes?.Name || clubData.Name,
       players: clubPlayers,
       playerCount: clubPlayers.length,
     });
@@ -165,16 +186,18 @@ const loadPlayers = async () => {
       return;
     }
 
-    // Verarbeite die Spieler direkt aus der Club-Antwort
+    // Verarbeite die Spieler mit Berücksichtigung verschiedener Datenstrukturen
     players.value = clubPlayers.map((player) => {
       console.log("Processing player:", player);
+      // Extrahiere Daten entweder direkt oder aus attributes
+      const playerData = player.attributes || player;
       return {
         id: player.id,
-        documentId: player.documentId,
-        firstname: player.firstname,
-        Name: player.Name,
-        ttrating: player.ttrating,
-        playinghand: player.playinghand,
+        documentId: playerData.documentId,
+        firstname: playerData.firstname,
+        Name: playerData.Name,
+        ttrating: playerData.ttrating,
+        playinghand: playerData.playinghand,
       };
     });
 
