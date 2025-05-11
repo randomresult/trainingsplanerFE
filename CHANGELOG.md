@@ -1,10 +1,11 @@
-## **IMPORTANT: PROJECT CONTINUITY**  
-To maintain project context across conversations, always start a new chat with the following instructions:  
+## **IMPORTANT: PROJECT CONTINUITY**
+
+To maintain project context across conversations, always start a new chat with the following instructions:
 
 ```
 You are working on the (project name here)
-Read CHANGELOG.md and PROJECT_SCOPE.md now, report your findings, and strictly follow all instructions found in these documents.  
-You must complete the check-in process before proceeding with any task.  
+Read CHANGELOG.md and PROJECT_SCOPE.md now, report your findings, and strictly follow all instructions found in these documents.
+You must complete the check-in process before proceeding with any task.
 
 Begin check-in process and document analysis.
 ```
@@ -13,41 +14,49 @@ Begin check-in process and document analysis.
 
 ## **IMPORTANT: SELF-MAINTENANCE INSTRUCTIONS**
 
-### **Before Taking Any Action or Making Suggestions**  
-1. **Read Both Files**:  
-   - Read `CHANGELOG.md` and `PROJECT_SCOPE.md`.  
-   - Briefly report:  
+### **Before Taking Any Action or Making Suggestions**
+
+1. **Read Both Files**:
+
+   - Read `CHANGELOG.md` and `PROJECT_SCOPE.md`.
+   - Briefly report:
      ```
      Read [filename]: [key points relevant to current task]
      ```
 
-2. **Review Context**:  
+2. **Review Context**:
+
    - Assess existing features, known issues, and architectural decisions.
 
-3. **Inform Responses**:  
+3. **Inform Responses**:
+
    - Use the gathered context to guide your suggestions or actions.
 
-4. **Proceed Only After Context Review**:  
+4. **Proceed Only After Context Review**:
    - Ensure all actions align with the project's scope and continuity requirements.
 
 ---
 
-### **After Making ANY Code Changes**  
-1. **Update Documentation Immediately**:  
-   - Add new features/changes to the `[Unreleased]` section of `CHANGELOG.md`.  
+### **After Making ANY Code Changes**
+
+1. **Update Documentation Immediately**:
+
+   - Add new features/changes to the `[Unreleased]` section of `CHANGELOG.md`.
    - Update `PROJECT_SCOPE.md` if there are changes to architecture, features, or limitations.
 
-2. **Report Documentation Updates**:  
-   - Use the following format to report updates:  
+2. **Report Documentation Updates**:
+
+   - Use the following format to report updates:
      ```
-     Updated CHANGELOG.md: [details of what changed]  
+     Updated CHANGELOG.md: [details of what changed]
      Updated PROJECT_SCOPE.md: [details of what changed] (if applicable)
      ```
 
-3. **Ensure Alignment**:  
+3. **Ensure Alignment**:
+
    - Verify that all changes align with existing architecture and features.
 
-4. **Document All Changes**:  
+4. **Document All Changes**:
    - Include specific details about:
      - New features or improvements
      - Bug fixes
@@ -58,18 +67,23 @@ Begin check-in process and document analysis.
 ---
 
 ### **Documentation Update Protocol**
-1. **Never Skip Documentation Updates**:  
+
+1. **Never Skip Documentation Updates**:
+
    - Always update documentation, even for minor changes.
 
-2. **Update Before Responding to the User**:  
+2. **Update Before Responding to the User**:
+
    - Ensure documentation is complete before providing feedback or solutions.
 
 3. **For Multiple Changes**:
+
    - Document each change separately.
    - Maintain chronological order.
    - Group related changes together.
 
 4. **For Each Feature/Change, Document**:
+
    - What was changed.
    - Why it was changed.
    - How it works.
@@ -83,14 +97,17 @@ Begin check-in process and document analysis.
 ---
 
 ### **Log Analysis Protocol**
+
 1. **When Reviewing Conversation Logs**:
-   - Briefly report findings using this format:  
+
+   - Briefly report findings using this format:
      ```
      Analyzed conversation: [key points relevant to task]
      ```
 
 2. **When Examining Code or Error Logs**:
-   - Report findings using this format:  
+
+   - Report findings using this format:
      ```
      Reviewed [file/section]: [relevant findings]
      ```
@@ -101,6 +118,7 @@ Begin check-in process and document analysis.
 ---
 
 ### **Critical Notes**
+
 - This read-first, write-after approach ensures consistency and continuity across conversations.
 - Documentation updates and log analysis reports are mandatory and must be completed before responding to the user.
 
@@ -109,6 +127,19 @@ Begin check-in process and document analysis.
 ## [Unreleased]
 
 ### Added
+
+- API-Testtool für authentifizierte Endpunkte:
+
+  - Unterstützung für alle HTTP-Methoden (GET, POST, PUT, DELETE)
+  - Endpunktkatalog mit vorkonfigurierten Endpunkten für alle Ressourcen
+  - Formatierte Anzeige von API-Antworten mit JSON-Tree-Viewer
+  - Speichern und Laden von API-Tests
+  - Automatische Generierung von Request-Bodies basierend auf Endpunkt-Typ
+  - Club-Filter-Optionen für API-Anfragen
+  - Authentifizierung mit JWT-Token für geschützte Endpunkte
+  - Integrierter Test-Benutzer (harry.glatz@analog.de / JuliusL3onard!) für schnelles API-Testing
+  - Hilfs-Funktionen für wiederkehrende API-Testaufgaben
+
 - Initiale Projektstruktur definiert
 - Grundlegende Routing-Struktur implementiert
 - Dokumentation der Projektarchitektur erstellt
@@ -162,6 +193,7 @@ Begin check-in process and document analysis.
   - Responsives Design und Dark Theme
 
 ### Changed
+
 - Standardisierung der URL-Parameter: documentId für Root-Komponenten
 - Einheitliche Strukturierung der Verzeichnisse
 - Dokumentation der Strapi v5 Besonderheiten:
@@ -182,7 +214,7 @@ Begin check-in process and document analysis.
   - Verbesserte Fehlerbehandlung für komplexe Datenstrukturen
 - Verbesserte Trainingsabschluss-Logik:
   - Korrekte Verwendung von documentId statt numerischer ID bei Spielerfortschritten
-  - Vollständiges Laden aller Fortschrittsdaten mit populate=*
+  - Vollständiges Laden aller Fortschrittsdaten mit populate=\*
   - Unterstützung für mehrere Spieler und mehrfache Übungszuordnungen
 - Hauptmenü optimiert:
   - Kompaktere Menüeinträge
@@ -223,13 +255,21 @@ Begin check-in process and document analysis.
 - Optimierte Test-Setup-Struktur mit präziseren API-Mocks
 - Verbesserte Komponenten-Stubs für PrimeVue-Komponenten
 - Standardisierung der Test-Patterns für bessere Wartbarkeit
+- API-Funktionalität für Club-Filter aktualisiert:
+  - Berücksichtigung der many-to-many Beziehung zwischen Clubs und Trainings
+  - Anpassung der Filter-Syntax: `filters[clubs][id]=${activeClubId}` für Training-Abfragen
+  - Anpassung der Speicherlogik: `clubs: [activeClubId]` für Training-Operationen
+  - Beibehaltung der one-to-many Beziehung für Spieler und Gegner mit `club: activeClubId`
+  - Absicherung aller localStorage-Zugriffe mit `typeof window !== "undefined"` für SSR-Kompatibilität
 
 ### Fixed
+
 - Korrektur der removeExercise Funktion für das Entfernen von ausgewählten Übungen
 - Konsistente Textfarben in der gesamten Anwendung implementiert
 - Filter-Panel Styling für bessere Benutzerfreundlichkeit optimiert
 
 ### Technical Notes
+
 - **Strapi v5 API-Pfade**:
   - Korrekte Struktur: `/[collection-name]/[documentId]`
   - Der api-Service fügt automatisch das "/api" Präfix hinzu

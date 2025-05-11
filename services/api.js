@@ -16,14 +16,16 @@ export const withClubFilter = (url) => {
 
   const activeClubId = authStore.activeClub.id;
 
-  // Für Gegner und Trainings behalten wir die normale Filterlogik bei
+  // Für Gegner und Trainings Many-to-Many Beziehung berücksichtigen
   if (url.includes("/opponents") || url.includes("/trainings")) {
     const separator = url.includes("?") ? "&" : "?";
-    const finalUrl = `${url}${separator}populate=*&filters[$and][0][club][id][$eq]=${activeClubId}`;
+    // Für Many-to-Many Beziehung müssen wir nach Clubs filtern
+    const finalUrl = `${url}${separator}filters[clubs][id]=${activeClubId}`;
     console.log("Request URL with club filter:", finalUrl);
     return finalUrl;
   }
 
+  // Für andere Entitäten deaktivieren wir die serverseitige Filterung
   return url;
 };
 
@@ -33,13 +35,13 @@ export const api = {
       headers: {},
     };
 
-    const token = localStorage.getItem("auth_token");
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
 
-    // Füge Club-Filter hinzu, außer bei Auth-Endpunkten
-    const finalUrl = url.includes("auth/") ? url : withClubFilter(url);
+    // URL mit Club-Filter verarbeiten
+    const finalUrl = withClubFilter(url);
 
     // Füge die API-Basis-URL hinzu
     const apiUrl = "https://trainingsplaner-strapi.onrender.com/api";
@@ -60,7 +62,7 @@ export const api = {
       },
     };
 
-    const token = localStorage.getItem("auth_token");
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -82,11 +84,17 @@ export const api = {
       if (!data.data) data.data = {};
 
       // Füge die Club-Beziehung für alle relevanten Entitäten hinzu
-      if (url.includes("/players") || url.includes("/opponents") || url.includes("/trainings")) {
-        // Strapi v5: Verknüpfe mit dem Club
+      if (url.includes("/players") || url.includes("/opponents")) {
+        // Für Player/Opponent: one-to-many Beziehung
         data.data = {
           ...data.data,
           club: activeClubId,
+        };
+      } else if (url.includes("/trainings")) {
+        // Für Trainings: many-to-many Beziehung
+        data.data = {
+          ...data.data,
+          clubs: [activeClubId],
         };
       }
     }
@@ -112,9 +120,41 @@ export const api = {
       },
     };
 
-    const token = localStorage.getItem("auth_token");
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    // Füge Club zu den Daten hinzu, außer bei Auth-Endpunkten
+    if (!url.includes("auth/")) {
+      const authStore = useAuthStore();
+      const activeClubId = authStore.activeClub?.id;
+
+      if (!activeClubId) {
+        console.warn("Kein aktiver Club gefunden oder Club-ID nicht verfügbar:", {
+          activeClubDocumentId: authStore.activeClubDocumentId,
+          activeClub: authStore.activeClub,
+          userClubs: authStore.userClubs,
+        });
+        throw new Error("Kein aktiver Club ausgewählt oder Club-ID nicht verfügbar");
+      }
+
+      if (!data.data) data.data = {};
+
+      // Füge die Club-Beziehung für alle relevanten Entitäten hinzu
+      if (url.includes("/players") || url.includes("/opponents")) {
+        // Für Player/Opponent: one-to-many Beziehung
+        data.data = {
+          ...data.data,
+          club: activeClubId,
+        };
+      } else if (url.includes("/trainings")) {
+        // Für Trainings: many-to-many Beziehung
+        data.data = {
+          ...data.data,
+          clubs: [activeClubId],
+        };
+      }
     }
 
     // Füge die API-Basis-URL hinzu
@@ -136,12 +176,18 @@ export const api = {
       headers: {},
     };
 
-    const token = localStorage.getItem("auth_token");
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
 
-    return await $fetch(url, {
+    // Füge die API-Basis-URL hinzu
+    const apiUrl = "https://trainingsplaner-strapi.onrender.com/api";
+    const fullUrl = url.startsWith("http") ? url : `${apiUrl}${url}`;
+
+    console.log("API Delete URL:", fullUrl);
+
+    return await $fetch(fullUrl, {
       ...config,
       method: "DELETE",
     });

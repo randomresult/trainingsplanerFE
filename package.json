@@ -30,6 +30,7 @@
     "primeicons": "^7.0.0",
     "primevue": "^3.53.0",
     "vue": "latest",
+    "vue-json-tree": "^0.4.3",
     "vue-router": "latest",
     "vuedraggable": "^4.1.0"
   },

@@ -156,6 +156,13 @@ const menuItems = computed(() => {
         icon: "pi pi-list",
         to: "/exercises",
       });
+
+      // API Tester nur für Admin/Entwickler
+      items.push({
+        label: "API-Test",
+        icon: "pi pi-server",
+        to: "/tests/api-tester",
+      });
     }
   }
 
