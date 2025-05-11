@@ -145,7 +145,11 @@ const loadTrainings = async () => {
         // Wir prüfen verschiedene Felder, um sicherzustellen, dass wir einen Match finden
         let matchesActiveClub = false;
 
-        if (trainingClub) {
+        // Wenn kein Club zugeordnet ist, zeigen wir es für alle Clubs an
+        if (!trainingClub) {
+          matchesActiveClub = true;
+          console.log(`Training '${training.Name}' hat keinen zugeordneten Club - wird angezeigt`);
+        } else if (trainingClub) {
           // Prüfung 1: ID-basierte Übereinstimmung
           if (trainingClub.id && trainingClub.id.toString() === authStore.activeClub.id.toString()) {
             matchesActiveClub = true;
@@ -170,8 +174,6 @@ const loadTrainings = async () => {
               activeClubName: authStore.activeClub.Name,
             });
           }
-        } else {
-          console.log(`Training '${training.Name}' hat keinen zugeordneten Club`);
         }
 
         if (matchesActiveClub) {

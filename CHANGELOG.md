@@ -267,6 +267,7 @@ Begin check-in process and document analysis.
 - Korrektur der removeExercise Funktion für das Entfernen von ausgewählten Übungen
 - Konsistente Textfarben in der gesamten Anwendung implementiert
 - Filter-Panel Styling für bessere Benutzerfreundlichkeit optimiert
+- Trainings ohne Club-Zuordnung werden jetzt in der Hauptansicht wie auch im Archiv angezeigt
 
 ### Technical Notes
 
