@@ -10,41 +10,27 @@
       <div class="exercises-selection">
         <div class="available-exercises">
           <ClientOnly>
-            <ExerciseFilter 
-              :exercises="exercisesData || []"
-              @update:filteredExercises="filteredExercises = $event"
-            />
+            <ExerciseFilter :exercises="exercisesData || []" @update:filteredExercises="filteredExercises = $event" />
           </ClientOnly>
           <div class="exercises-grid">
-            <div v-for="exercise in filteredExercises"
-                 :key="exercise.id"
-                 class="exercise-select-card"
-                 @click="selectExercise(exercise)">
+            <div v-for="exercise in filteredExercises" :key="exercise.id" class="exercise-select-card" @click="selectExercise(exercise)">
               <div class="card-header">
                 <div class="title-container">
                   <span class="card-title">{{ exercise.Name }}</span>
                 </div>
                 <div class="card-meta">
                   <span class="meta-tag time-badge">{{ exercise.Minutes }} Min.</span>
-                  <i class="pi pi-info-circle info-icon" 
-                     @click.stop="showDescription(exercise)"
-                     v-tooltip="'Beschreibung anzeigen'" />
+                  <i class="pi pi-info-circle info-icon" @click.stop="showDescription(exercise)" v-tooltip="'Beschreibung anzeigen'" />
                 </div>
               </div>
               <div class="card-tags">
-                <span v-for="category in exercise.categories" 
-                      :key="category.id" 
-                      class="meta-tag category-tag">
+                <span v-for="category in exercise.categories" :key="category.id" class="meta-tag category-tag">
                   {{ category.Name }}
                 </span>
-                <span v-for="focus in exercise.focusareas" 
-                      :key="focus.id" 
-                      class="meta-tag focus-tag">
+                <span v-for="focus in exercise.focusareas" :key="focus.id" class="meta-tag focus-tag">
                   {{ focus.Name }}
                 </span>
-                <span v-for="level in exercise.playerlevels" 
-                      :key="level.id" 
-                      class="meta-tag level-tag">
+                <span v-for="level in exercise.playerlevels" :key="level.id" class="meta-tag level-tag">
                   {{ level.Name }}
                 </span>
               </div>
@@ -55,29 +41,15 @@
         <div class="selected-exercises">
           <h3>
             Ausgewählte Übungen
-            <span class="time-info" :class="{ 'time-warning': totalTime > 120 }">
-              {{ totalTime }} Min <small v-if="totalTime > 120">(Hinweis: Übliche Trainingsdauer ist 120 Min)</small>
-            </span>
+            <span class="time-info" :class="{ 'time-warning': totalTime > 120 }"> {{ totalTime }} Min <small v-if="totalTime > 120">(Hinweis: Übliche Trainingsdauer ist 120 Min)</small> </span>
           </h3>
 
-          <Button 
-            label="Weiter" 
-            icon="pi pi-arrow-right" 
-            iconPos="right"
-            class="next-button"
-            :disabled="!canProceed"
-            @click="currentStep++" />
+          <Button label="Weiter" icon="pi pi-arrow-right" iconPos="right" class="next-button" :disabled="!canProceed" @click="currentStep++" />
 
-          <div v-if="selectedExercises.length === 0" class="empty-selection">
-            Klicke auf Übungen um sie hinzuzufügen
-          </div>
+          <div v-if="selectedExercises.length === 0" class="empty-selection">Klicke auf Übungen um sie hinzuzufügen</div>
 
           <div v-else class="selected-list">
-            <draggable 
-              v-model="selectedExercises" 
-              item-key="id"
-              handle=".handle"
-              @end="updateOrder">
+            <draggable v-model="selectedExercises" item-key="id" handle=".handle" @end="updateOrder">
               <template #item="{ element, index }">
                 <div class="selected-exercise">
                   <i class="pi pi-bars handle"></i>
@@ -86,12 +58,7 @@
                     <span>{{ element.Name }}</span>
                   </div>
                   <span class="time-badge">{{ element.Minutes }} Min.</span>
-                  <Button 
-                    icon="pi pi-times" 
-                    severity="danger" 
-                    text 
-                    @click="removeExercise(element)"
-                    aria-label="Übung entfernen" />
+                  <Button icon="pi pi-times" severity="danger" text @click="removeExercise(element)" aria-label="Übung entfernen" />
                 </div>
               </template>
             </draggable>
@@ -105,329 +72,373 @@
       <form @submit.prevent="saveTraining" class="training-form">
         <div class="form-group">
           <label for="name">Titel*</label>
-          <InputText
-              id="name"
-              v-model="trainingDetails.name"
-              required
-              class="w-full"
-          />
+          <InputText id="name" v-model="trainingDetails.name" required class="w-full" />
         </div>
 
         <div class="form-group">
           <label for="date">Datum*</label>
-          <Calendar
-              id="date"
-              v-model="trainingDetails.date"
-              required
-              class="w-full"
-              dateFormat="dd.mm.yy"
-          />
+          <Calendar id="date" v-model="trainingDetails.date" required class="w-full" dateFormat="dd.mm.yy" />
         </div>
 
         <div class="form-group">
           <label for="description">Beschreibung</label>
-          <Textarea
-              id="description"
-              v-model="trainingDetails.description"
-              rows="5"
-              class="w-full"
-              autoResize
-          />
+          <Textarea id="description" v-model="trainingDetails.description" rows="5" class="w-full" autoResize />
         </div>
       </form>
     </div>
 
     <!-- Navigation -->
     <div class="wizard-actions">
-      <Button
-          v-if="currentStep > 0"
-          label="Zurück"
-          @click="currentStep--"
-          class="p-button-secondary"
-      />
-      <Button
-          v-if="currentStep === 1"
-          label="Speichern"
-          @click="saveTraining"
-          :disabled="!canSave"
-      />
+      <Button v-if="currentStep > 0" label="Zurück" @click="currentStep--" class="p-button-secondary" />
+      <Button v-if="currentStep === 1" label="Speichern" @click="saveTraining" :disabled="!canSave" />
     </div>
 
-    <Dialog 
-      v-model:visible="descriptionDialog.visible" 
-      :header="descriptionDialog.exercise?.Name"
-      modal
-      class="description-dialog">
+    <Dialog v-model:visible="descriptionDialog.visible" :header="descriptionDialog.exercise?.Name" modal class="description-dialog">
       <div class="dialog-content" v-html="descriptionDialog.exercise?.Description || 'Keine Beschreibung verfügbar'"></div>
     </Dialog>
   </div>
 </template>
 
 <script setup>
-import Textarea from 'primevue/textarea'
-import draggable from 'vuedraggable'
-import { ref, computed, defineComponent, onMounted } from 'vue'
-import Steps from 'primevue/steps'
-import Button from 'primevue/button'
-import Panel from 'primevue/panel'
-import FilterSection from '~/components/filters/FilterSection.vue'
-import InputText from 'primevue/inputtext'
-import Calendar from 'primevue/calendar'
-import Dialog from 'primevue/dialog'
-import { useAuthStore } from '~/stores/auth'
-import Tooltip from 'primevue/tooltip'
-import { api } from '~/services/api'
-import { useToast } from 'primevue/usetoast'
-import ExerciseFilter from '~/components/exercises/ExerciseFilter.vue'
+import Textarea from "primevue/textarea";
+import draggable from "vuedraggable";
+import { ref, computed, defineComponent, onMounted } from "vue";
+import Steps from "primevue/steps";
+import Button from "primevue/button";
+import Panel from "primevue/panel";
+import FilterSection from "~/components/filters/FilterSection.vue";
+import InputText from "primevue/inputtext";
+import Calendar from "primevue/calendar";
+import Dialog from "primevue/dialog";
+import { useAuthStore } from "~/stores/auth";
+import Tooltip from "primevue/tooltip";
+import { api } from "~/services/api";
+import { useToast } from "primevue/usetoast";
+import ExerciseFilter from "~/components/exercises/ExerciseFilter.vue";
 
-const vtooltip = Tooltip
+const vtooltip = Tooltip;
 
 // Wizard Steps
-const steps = [
-  { label: 'Übungen auswählen' },
-  { label: 'Details' }
-]
-const currentStep = ref(0)
-const authStore = useAuthStore()
-const route = useRoute()
+const steps = [{ label: "Übungen auswählen" }, { label: "Details" }];
+const currentStep = ref(0);
+const authStore = useAuthStore();
+const route = useRoute();
 
 // Überprüfe Auth-Status
 const checkAuth = () => {
-  console.log('Training Create - Auth Store Status:', {
+  console.log("Training Create - Auth Store Status:", {
     isAuthenticated: authStore.isAuthenticated,
     token: authStore.token,
-    user: authStore.user
-  })
+    user: authStore.user,
+  });
 
   if (!authStore.isAuthenticated) {
-    console.log('User not authenticated, redirecting to login')
-    navigateTo('/login')
-    return
+    console.log("User not authenticated, redirecting to login");
+    navigateTo("/login");
+    return;
   }
-}
+};
 
 // Lade Template-Training wenn vorhanden
 const loadTemplateTraining = async () => {
-  const templateId = route.query.template
-  if (!templateId) return
+  const templateId = route.query.template;
+  if (!templateId) return;
 
   try {
     const response = await api.get(
       `/trainings/${templateId}?populate[exercises][populate][0]=Steps&populate[exercises][populate][1]=Steps.Image&populate[exercises][populate][2]=categories&populate[exercises][populate][3]=focusareas&populate[players]=*`
-    )
-    
+    );
+
     if (response.data) {
       // Setze die Übungen aus dem Template
-      selectedExercises.value = response.data.exercises || []
-      
+      selectedExercises.value = response.data.exercises || [];
+
       // Setze den Namen als "Kopie von [Original]"
-      trainingDetails.value.name = `Kopie von ${response.data.Name}`
-      
+      trainingDetails.value.name = `Kopie von ${response.data.Name}`;
+
       // Setze das Datum auf heute
-      trainingDetails.value.date = new Date()
-      
+      trainingDetails.value.date = new Date();
+
       // Kopiere die Beschreibung
-      trainingDetails.value.description = response.data.Description || ''
+      trainingDetails.value.description = response.data.Description || "";
     }
   } catch (error) {
-    console.error('Error loading template training:', error)
+    console.error("Error loading template training:", error);
     toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Vorlage konnte nicht geladen werden',
-      life: 3000
-    })
+      severity: "error",
+      summary: "Fehler",
+      detail: "Vorlage konnte nicht geladen werden",
+      life: 3000,
+    });
   }
-}
+};
 
 // Initialisierung
 onMounted(async () => {
-  checkAuth()
+  checkAuth();
   if (authStore.isAuthenticated) {
-    await loadExercises()
-    await loadTemplateTraining()
+    await loadExercises();
+    await loadTemplateTraining();
   }
-  
+
   // Prüfe ob Übungen aus einer methodischen Reihe übergeben wurden
-  const exercisesFromQuery = route.query.exercises
-  const fromMethodicalSeries = route.query.fromMethodicalSeries
-  
+  const exercisesFromQuery = route.query.exercises;
+  const fromMethodicalSeries = route.query.fromMethodicalSeries;
+
   if (exercisesFromQuery) {
     try {
-      const exercises = JSON.parse(String(exercisesFromQuery))
-      selectedExercises.value = exercises
-      
+      const exercises = JSON.parse(String(exercisesFromQuery));
+      selectedExercises.value = exercises;
+
       // Setze den Namen des Trainings wenn es aus einer methodischen Reihe kommt
       if (fromMethodicalSeries) {
-        trainingDetails.value.name = `Training aus ${fromMethodicalSeries}`
+        trainingDetails.value.name = `Training aus ${fromMethodicalSeries}`;
       }
-      
+
       toast.add({
-        severity: 'success',
-        summary: 'Übungen geladen',
+        severity: "success",
+        summary: "Übungen geladen",
         detail: `${exercises.length} Übungen aus der methodischen Reihe wurden übernommen`,
-        life: 3000
-      })
+        life: 3000,
+      });
     } catch (error) {
-      console.error('Fehler beim Laden der Übungen aus Query:', error)
+      console.error("Fehler beim Laden der Übungen aus Query:", error);
       toast.add({
-        severity: 'error',
-        summary: 'Fehler',
-        detail: 'Die Übungen konnten nicht geladen werden',
-        life: 3000
-      })
+        severity: "error",
+        summary: "Fehler",
+        detail: "Die Übungen konnten nicht geladen werden",
+        life: 3000,
+      });
     }
   }
-})
+});
 
 // Übungen
-const selectedExercises = ref([])
+const selectedExercises = ref([]);
 const activeFilters = ref({
   categories: [],
   focusAreas: [],
-  levels: []
-})
+  levels: [],
+});
 
-const exercisesData = ref(null)
-const filteredExercises = ref([])
+const exercisesData = ref(null);
+const filteredExercises = ref([]);
 const trainingDetails = ref({
-  name: '',
+  name: "",
   date: new Date(),
-  description: ''
-})
+  description: "",
+});
 
 // Lade verfügbare Übungen
 const loadExercises = async () => {
   try {
-    const response = await api.get('/exercises?populate=*')
-    console.log('Raw Exercises Response:', response)
-    exercisesData.value = response.data.map(item => ({
-      ...item,
-      id: item.id,
-      documentId: item.documentId,
-      Name: item.Name,
-      Minutes: item.Minutes,
-      Description: item.Description,
-      categories: item.categories || [],
-      focusareas: item.focusareas || [],
-      playerlevels: item.playerlevels || []
-    })).filter(exercise => !exercise.deleted)
-    
+    const response = await api.get("/exercises?populate=*");
+    console.log("Raw Exercises Response:", response);
+    exercisesData.value = response.data
+      .map((item) => ({
+        ...item,
+        id: item.id,
+        documentId: item.documentId,
+        Name: item.Name,
+        Minutes: item.Minutes,
+        Description: item.Description,
+        categories: item.categories || [],
+        focusareas: item.focusareas || [],
+        playerlevels: item.playerlevels || [],
+      }))
+      .filter((exercise) => !exercise.deleted);
+
     // Initial die ungefilterten Übungen anzeigen
-    filteredExercises.value = exercisesData.value
-    
-    console.log('Processed Exercises:', exercisesData.value)
-    console.log('Sample Exercise Categories:', exercisesData.value[0]?.categories)
-    console.log('Sample Exercise Focus Areas:', exercisesData.value[0]?.focusareas)
-    console.log('Sample Exercise Player Levels:', exercisesData.value[0]?.playerlevels)
+    filteredExercises.value = exercisesData.value;
+
+    console.log("Processed Exercises:", exercisesData.value);
+    console.log("Sample Exercise Categories:", exercisesData.value[0]?.categories);
+    console.log("Sample Exercise Focus Areas:", exercisesData.value[0]?.focusareas);
+    console.log("Sample Exercise Player Levels:", exercisesData.value[0]?.playerlevels);
   } catch (error) {
-    console.error('Error loading exercises:', error)
+    console.error("Error loading exercises:", error);
   }
-}
+};
 
 // Berechnete Gesamtzeit
 const totalTime = computed(() => {
-  return selectedExercises.value.reduce((total, exercise) =>
-      total + (exercise.Minutes || 0), 0
-  )
-})
+  return selectedExercises.value.reduce((total, exercise) => total + (exercise.Minutes || 0), 0);
+});
 
 // Validierung
 const canProceed = computed(() => {
-  return selectedExercises.value.length > 0
-})
+  return selectedExercises.value.length > 0;
+});
 
 const canSave = computed(() => {
-  return trainingDetails.value.name &&
-      trainingDetails.value.date &&
-      selectedExercises.value.length > 0
-})
+  return trainingDetails.value.name && trainingDetails.value.date && selectedExercises.value.length > 0;
+});
 
 // Event Handler für Filter-Änderungen
 const handleFilterChange = (filters) => {
-  console.log('Empfangene Filter:', filters)
+  console.log("Empfangene Filter:", filters);
   activeFilters.value = {
     categories: filters.categories || [],
     focusAreas: filters.focusAreas || [],
-    levels: filters.levels || []
-  }
-  console.log('Aktive Filter nach Update:', activeFilters.value)
-  console.log('Verfügbare Übungen:', exercisesData.value)
-  console.log('Gefilterte Übungen:', filteredExercises.value)
-}
+    levels: filters.levels || [],
+  };
+  console.log("Aktive Filter nach Update:", activeFilters.value);
+  console.log("Verfügbare Übungen:", exercisesData.value);
+  console.log("Gefilterte Übungen:", filteredExercises.value);
+};
 
 const selectExercise = (exercise) => {
-  if (!selectedExercises.value.find(e => e.id === exercise.id)) {
-    selectedExercises.value.push(exercise)
+  if (!selectedExercises.value.find((e) => e.id === exercise.id)) {
+    selectedExercises.value.push(exercise);
   }
-}
+};
 
 const removeExercise = (exercise) => {
-  selectedExercises.value = selectedExercises.value.filter(
-    e => e.id !== exercise.id
-  )
-}
+  selectedExercises.value = selectedExercises.value.filter((e) => e.id !== exercise.id);
+};
+
+// Implement updateOrder function that was missing
+const updateOrder = () => {
+  console.log("Reordering exercises:", selectedExercises.value);
+};
 
 const saveTraining = async () => {
   try {
-    const authStore = useAuthStore()
-    if (!authStore.activeClubDocumentId) {
-      toast.add({
-        severity: 'error',
-        summary: 'Fehler',
-        detail: 'Bitte wählen Sie zuerst einen Club aus',
-        life: 3000
-      })
-      return
-    }
+    const authStore = useAuthStore();
 
-    const trainingData = {
-      data: {
-        ...trainingDetails.value,
-        club: authStore.activeClubDocumentId
+    // Club-ID für API-Anfrage vorbereiten und prüfen
+    let activeClubId = authStore.activeClub?.id;
+
+    if (!authStore.activeClubDocumentId) {
+      console.log("Club-Status:", {
+        activeClubDocumentId: authStore.activeClubDocumentId,
+        activeClub: authStore.activeClub,
+        userClubs: authStore.userClubs,
+      });
+
+      // Prüfen, ob überhaupt Clubs verfügbar sind
+      if (!authStore.userClubs || authStore.userClubs.length === 0) {
+        // Versuche, die Clubs neu zu laden
+        await authStore.loadUserClubs();
+
+        // Prüfe erneut nach dem Laden
+        if (authStore.userClubs.length === 0) {
+          toast.add({
+            severity: "error",
+            summary: "Fehler",
+            detail: "Es sind keine Clubs verfügbar. Bitte kontaktieren Sie den Administrator.",
+            life: 5000,
+          });
+          return;
+        }
+      }
+
+      // Automatisch den ersten Club auswählen, wenn vorhanden
+      if (authStore.userClubs.length > 0) {
+        const firstClub = authStore.userClubs[0];
+        console.log("Wähle automatisch den ersten Club:", firstClub);
+
+        // Club setzen ohne Seitenneuladen
+        authStore.activeClubDocumentId = firstClub.documentId;
+        localStorage.setItem("activeClubDocumentId", firstClub.documentId);
+
+        // Club-ID für die aktuelle Anfrage setzen
+        activeClubId = firstClub.id;
+
+        toast.add({
+          severity: "info",
+          summary: "Club ausgewählt",
+          detail: `Der Club "${firstClub.Name}" wurde automatisch ausgewählt.`,
+          life: 3000,
+        });
+      } else {
+        toast.add({
+          severity: "error",
+          summary: "Fehler",
+          detail: "Bitte wählen Sie zuerst einen Club aus",
+          life: 3000,
+        });
+        return;
       }
     }
 
-    const response = await api.post('/trainings', trainingData)
+    // Sicherstellen, dass activeClubId verfügbar ist
+    if (!activeClubId && authStore.activeClub) {
+      activeClubId = authStore.activeClub.id;
+    }
+
+    // Fehler ausgeben, wenn keine Club-ID verfügbar ist
+    if (!activeClubId) {
+      toast.add({
+        severity: "error",
+        summary: "Fehler",
+        detail: "Keine Club-ID verfügbar. Bitte wählen Sie erneut einen Club aus.",
+        life: 3000,
+      });
+      return;
+    }
+
+    // Korrekte Datenstruktur für Strapi v5
+    const trainingData = {
+      data: {
+        Name: trainingDetails.value.name,
+        Date: trainingDetails.value.date,
+        Description: trainingDetails.value.description || "",
+        training_status: "draft", // korrekte Feldbezeichnung laut API-Antwort
+        clubs: activeClubId ? [activeClubId] : [], // leeres Array, falls keine Club-ID verfügbar ist
+        exercises: selectedExercises.value.map((exercise) => exercise.id),
+      },
+    };
+
+    console.log("Aktueller Club-Status:", {
+      activeClubDocumentId: authStore.activeClubDocumentId,
+      activeClub: authStore.activeClub,
+      activeClubId: activeClubId,
+      clubs: activeClubId ? [activeClubId] : [],
+    });
+
+    console.log("Speichere Training mit korrigierter Datenstruktur:", trainingData);
+
+    const response = await api.post("/trainings", trainingData);
     if (response?.data) {
       toast.add({
-        severity: 'success',
-        summary: 'Erfolg',
-        detail: 'Training wurde erfolgreich erstellt',
-        life: 3000
-      })
-      navigateTo('/trainings')
+        severity: "success",
+        summary: "Erfolg",
+        detail: "Training wurde erfolgreich erstellt",
+        life: 3000,
+      });
+      navigateTo("/trainings");
     }
   } catch (error) {
-    console.error('Error creating training:', error)
+    console.error("Error creating training:", error);
     toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Training konnte nicht erstellt werden',
-      life: 3000
-    })
+      severity: "error",
+      summary: "Fehler",
+      detail: error.message || "Training konnte nicht erstellt werden",
+      life: 5000,
+    });
   }
-}
+};
 
 const descriptionDialog = ref({
   visible: false,
-  exercise: null
-})
+  exercise: null,
+});
 
 const showDescription = (exercise) => {
   descriptionDialog.value = {
     visible: true,
-    exercise
-  }
-}
+    exercise,
+  };
+};
 
 const toast = useToast();
 
 // Hydration-Fix: Stelle sicher, dass clientseitige und serverseitige Renderung übereinstimmen
-const mounted = ref(false)
+const mounted = ref(false);
 onMounted(() => {
-  mounted.value = true
-})
+  mounted.value = true;
+});
 </script>
 
 <style scoped>
@@ -463,7 +474,6 @@ onMounted(() => {
 
 /* Content Layout */
 
-
 .step-content {
   background: var(--surface-card);
   border-radius: var(--border-radius);
@@ -471,7 +481,6 @@ onMounted(() => {
   margin-bottom: 2rem;
   border: 1px solid var(--surface-border);
 }
-
 
 .exercises-selection {
   display: flex;
@@ -504,7 +513,6 @@ onMounted(() => {
   margin-top: 0.5rem;
 }
 
-/* Exercise Card Styling */
 .exercise-select-card {
   background: var(--surface-800);
   padding: 0.75rem;
@@ -1069,7 +1077,7 @@ onMounted(() => {
 }
 
 /* Filter Panel Styles */
-:deep(.p-panel) { 
+:deep(.p-panel) {
   margin-bottom: 2rem;
   background: rgb(255, 255, 255, 0.1);
   border-radius: var(--border-radius);
@@ -1154,7 +1162,7 @@ onMounted(() => {
     flex-direction: column;
     gap: 1.5rem;
   }
-  
+
   :deep(.filter-group) {
     min-width: 100%;
   }
@@ -1162,24 +1170,24 @@ onMounted(() => {
 
 /* Filter Panel Styles */
 :deep(.filter-section) {
-  color: var(--surface-0);  /* Basis-Textfarbe auf Weiß */
+  color: var(--surface-0); /* Basis-Textfarbe auf Weiß */
 }
 
 :deep(.filter-group h3) {
-  color: white;  /* Weiße Überschriften */
+  color: white; /* Weiße Überschriften */
   font-weight: 700;
 }
 
 :deep(.filter-option label) {
-  color: white !important;  /* Weiße Labels mit höherer Spezifität */
+  color: white !important; /* Weiße Labels mit höherer Spezifität */
 }
 
 :deep(.p-panel-header-text) {
-  color: var(--surface-0);  /* Weißer Panel-Header-Text */
+  color: var(--surface-0); /* Weißer Panel-Header-Text */
 }
 
 :deep(.p-checkbox-label) {
-  color: var(--surface-0) !important;  /* Weiße Checkbox-Labels */
+  color: var(--surface-0) !important; /* Weiße Checkbox-Labels */
 }
 
 /* Falls MultiSelect verwendet wird */

@@ -78,7 +78,21 @@ export const api = {
           activeClub: authStore.activeClub,
           userClubs: authStore.userClubs,
         });
-        throw new Error("Kein aktiver Club ausgewählt oder Club-ID nicht verfügbar");
+
+        // Versuche, einen Fallback zu verwenden, falls User Clubs vorhanden sind
+        if (authStore.userClubs && authStore.userClubs.length > 0) {
+          console.log("Verwende ersten verfügbaren Club als Fallback");
+          const fallbackClub = authStore.userClubs[0];
+          activeClubId = fallbackClub.id;
+
+          // Club auch im Store aktualisieren für zukünftige Anfragen
+          authStore.activeClubDocumentId = fallbackClub.documentId;
+          if (typeof window !== "undefined") {
+            localStorage.setItem("activeClubDocumentId", fallbackClub.documentId);
+          }
+        } else {
+          throw new Error("Kein aktiver Club ausgewählt oder Club-ID nicht verfügbar");
+        }
       }
 
       if (!data.data) data.data = {};
@@ -94,7 +108,7 @@ export const api = {
         // Für Trainings: many-to-many Beziehung
         data.data = {
           ...data.data,
-          clubs: [activeClubId],
+          clubs: activeClubId ? [activeClubId] : [],
         };
       }
     }
@@ -136,7 +150,21 @@ export const api = {
           activeClub: authStore.activeClub,
           userClubs: authStore.userClubs,
         });
-        throw new Error("Kein aktiver Club ausgewählt oder Club-ID nicht verfügbar");
+
+        // Versuche, einen Fallback zu verwenden, falls User Clubs vorhanden sind
+        if (authStore.userClubs && authStore.userClubs.length > 0) {
+          console.log("Verwende ersten verfügbaren Club als Fallback");
+          const fallbackClub = authStore.userClubs[0];
+          activeClubId = fallbackClub.id;
+
+          // Club auch im Store aktualisieren für zukünftige Anfragen
+          authStore.activeClubDocumentId = fallbackClub.documentId;
+          if (typeof window !== "undefined") {
+            localStorage.setItem("activeClubDocumentId", fallbackClub.documentId);
+          }
+        } else {
+          throw new Error("Kein aktiver Club ausgewählt oder Club-ID nicht verfügbar");
+        }
       }
 
       if (!data.data) data.data = {};
@@ -152,7 +180,7 @@ export const api = {
         // Für Trainings: many-to-many Beziehung
         data.data = {
           ...data.data,
-          clubs: [activeClubId],
+          clubs: activeClubId ? [activeClubId] : [],
         };
       }
     }

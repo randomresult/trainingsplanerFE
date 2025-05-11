@@ -128,6 +128,13 @@ Begin check-in process and document analysis.
 
 ### Added
 
+- Verbesserte Club-Auswahl-Logik:
+
+  - Automatische Auswahl des ersten verfügbaren Clubs, wenn kein Club aktiv ist
+  - Robuste Fallback-Mechanismen in der API-Integration
+  - Detaillierte Fehlerbehandlung mit benutzerfreundlichen Hinweisen
+  - Verbesserte Fehlerbehandlung beim Speichern von Trainings
+
 - API-Testtool für authentifizierte Endpunkte:
 
   - Unterstützung für alle HTTP-Methoden (GET, POST, PUT, DELETE)
@@ -268,6 +275,12 @@ Begin check-in process and document analysis.
 - Konsistente Textfarben in der gesamten Anwendung implementiert
 - Filter-Panel Styling für bessere Benutzerfreundlichkeit optimiert
 - Trainings ohne Club-Zuordnung werden jetzt in der Hauptansicht wie auch im Archiv angezeigt
+- Automatische Club-Auswahl beim Erstellen eines Trainings:
+  - Trainings können jetzt gespeichert werden, auch wenn kein Club aktiv ausgewählt ist
+  - Automatische Auswahl des ersten verfügbaren Clubs
+  - Verbesserte Fehlerbehandlung mit benutzerfreundlichen Meldungen
+  - Klare Hinweise bei fehlender Club-Zuordnung
+  - Robuste Behandlung von Club-IDs in API-Anfragen
 
 ### Technical Notes
 
