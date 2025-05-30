@@ -1,35 +1,21 @@
 <template>
   <div class="page-container">
     <ConfirmDialog />
-    
+
     <div class="page-header">
-      <h1 class="page-title">
-        Übungen {{ filteredExercises?.length ? `(${filteredExercises.length})` : '' }}
-      </h1>
-      <Button
-        icon="pi pi-plus"
-        class="p-button-rounded p-button-primary"
-        @click="navigateToCreate"
-        aria-label="Übung erstellen"
-      />
+      <h1 class="page-title">Übungen {{ filteredExercises?.length ? `(${filteredExercises.length})` : "" }}</h1>
+      <Button icon="pi pi-plus" class="p-button-rounded p-button-primary" @click="navigateToCreate" aria-label="Übung erstellen" />
     </div>
 
     <div class="search-container">
       <span class="p-input-icon-left w-full">
         <i class="pi pi-search" />
-        <InputText
-          v-model="searchQuery"
-          placeholder="Übungen durchsuchen..."
-          class="w-full"
-        />
+        <InputText v-model="searchQuery" placeholder="Übungen durchsuchen..." class="w-full" />
       </span>
     </div>
 
     <ClientOnly>
-      <ExerciseFilter 
-        :exercises="exercises || []"
-        @update:filteredExercises="filteredExercises = $event"
-      />
+      <ExerciseFilter :exercises="exercises || []" @update:filteredExercises="filteredExercises = $event" />
     </ClientOnly>
 
     <div v-if="pending" class="flex flex-col items-center gap-md p-xl">
@@ -43,22 +29,10 @@
     </div>
 
     <div v-else-if="filteredExercises?.length" class="card">
-      <DataTable
-        :value="filteredExercises"
-        :loading="pending"
-        stripedRows
-        showGridlines
-        :paginator="true"
-        :rows="1000"
-        :rowsPerPageOptions="[25,50,100,1000]"
-        tableStyle="min-width: 50rem"
-      >
+      <DataTable :value="filteredExercises" :loading="pending" stripedRows showGridlines :paginator="true" :rows="1000" :rowsPerPageOptions="[25, 50, 100, 1000]" tableStyle="min-width: 50rem">
         <Column header="Info" style="width: 5%">
           <template #body="{ data }">
-            <i class="pi pi-info-circle cursor-pointer"
-               @click.stop="showDescription(data)"
-               v-tooltip.top="'Beschreibung anzeigen'"
-            />
+            <i class="pi pi-info-circle cursor-pointer" @click.stop="showDescription(data)" v-tooltip.top="'Beschreibung anzeigen'" />
           </template>
         </Column>
 
@@ -79,11 +53,7 @@
         <Column field="categories" header="Kategorien" style="width: 20%">
           <template #body="{ data }">
             <div class="flex flex-wrap gap-xs">
-              <Tag v-for="cat in data.categories"
-                   :key="cat.id"
-                   :value="cat.Name"
-                   severity="secondary"
-              />
+              <Tag v-for="cat in data.categories" :key="cat.id" :value="cat.Name" severity="secondary" />
             </div>
           </template>
         </Column>
@@ -91,11 +61,7 @@
         <Column field="focusareas" header="Schwerpunkte" style="width: 20%">
           <template #body="{ data }">
             <div class="flex flex-wrap gap-xs">
-              <Tag v-for="focus in data.focusareas"
-                   :key="focus.id"
-                   :value="focus.Name"
-                   severity="warning"
-              />
+              <Tag v-for="focus in data.focusareas" :key="focus.id" :value="focus.Name" severity="warning" />
             </div>
           </template>
         </Column>
@@ -103,37 +69,11 @@
         <Column header="Aktionen" style="width: 25%">
           <template #body="{ data }">
             <div class="flex gap-sm">
-              <Button
-                icon="pi pi-list"
-                class="p-button-primary p-button-sm"
-                @click="navigateToDetails(data.documentId)"
-                v-tooltip.top="'Details anzeigen'"
-              />
-              <Button
-                icon="pi pi-pencil"
-                class="p-button-secondary p-button-sm"
-                @click="navigateToEdit(data.documentId)"
-                v-tooltip.top="'Bearbeiten'"
-              />
-              <Button
-                icon="pi pi-copy"
-                class="p-button-secondary p-button-sm"
-                @click="copyExercise(data.documentId)"
-                v-tooltip.top="'Kopieren'"
-              />
-              <Button
-                icon="pi pi-trash"
-                class="p-button-danger p-button-sm"
-                @click="deleteExercise(data.documentId)"
-                v-tooltip.top="'Löschen'"
-              />
-              <Button
-                v-if="data.VideoUrl"
-                icon="pi pi-play"
-                class="p-button-success p-button-sm"
-                @click="showVideo(data)"
-                v-tooltip.top="'Video abspielen'"
-              />
+              <Button icon="pi pi-list" class="p-button-primary p-button-sm" @click="navigateToDetails(data.documentId)" v-tooltip.top="'Details anzeigen'" />
+              <Button icon="pi pi-pencil" class="p-button-secondary p-button-sm" @click="navigateToEdit(data.documentId)" v-tooltip.top="'Bearbeiten'" />
+              <Button icon="pi pi-copy" class="p-button-secondary p-button-sm" @click="copyExercise(data.documentId)" v-tooltip.top="'Kopieren'" />
+              <Button icon="pi pi-trash" class="p-button-danger p-button-sm" @click="deleteExercise(data.documentId)" v-tooltip.top="'Löschen'" />
+              <Button v-if="data.VideoUrl" icon="pi pi-play" class="p-button-success p-button-sm" @click="showVideo(data)" v-tooltip.top="'Video abspielen'" />
             </div>
           </template>
         </Column>
@@ -145,179 +85,166 @@
       <span>Keine Übungen verfügbar</span>
     </div>
 
-    <Dialog 
-      v-model:visible="showDescriptionDialog"
-      modal
-      header="Übungsbeschreibung"
-      :style="{ width: '50vw' }"
-      :breakpoints="{ '960px': '75vw', '641px': '90vw' }"
-    >
+    <Dialog v-model:visible="showDescriptionDialog" modal header="Übungsbeschreibung" :style="{ width: '50vw' }" :breakpoints="{ '960px': '75vw', '641px': '90vw' }">
       <template v-if="selectedExercise">
         <h3 class="mb-md">{{ selectedExercise.Name }}</h3>
-        <div v-if="selectedExercise.Description" 
-             class="description-content"
-             v-html="selectedExercise.Description">
-        </div>
-        <div v-else class="text-secondary">
-          Keine Beschreibung verfügbar
-        </div>
+        <div v-if="selectedExercise.Description" class="description-content" v-html="selectedExercise.Description"></div>
+        <div v-else class="text-secondary">Keine Beschreibung verfügbar</div>
       </template>
     </Dialog>
 
-    <Dialog
-      v-model:visible="showVideoDialog"
-      modal
-      header="Übungsvideo"
-      :style="{ width: '80vw' }"
-      :breakpoints="{ '960px': '75vw', '641px': '90vw' }"
-    >
+    <Dialog v-model:visible="showVideoDialog" modal header="Übungsvideo" :style="{ width: '80vw' }" :breakpoints="{ '960px': '75vw', '641px': '90vw' }">
       <div v-if="selectedExercise?.VideoUrl" class="aspect-video w-full">
-        <iframe
-          :src="selectedExercise.VideoUrl.replace('watch?v=', 'embed/')"
-          frameborder="0"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowfullscreen
-          class="w-full h-full"
-        ></iframe>
+        <iframe :src="selectedExercise.VideoUrl.replace('watch?v=', 'embed/')" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen class="w-full h-full"></iframe>
       </div>
     </Dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import Card from 'primevue/card'
-import Button from 'primevue/button'
-import Panel from 'primevue/panel'
-import ProgressSpinner from 'primevue/progressspinner'
-import ExerciseForm from '~/components/exercises/ExerciseForm.vue'
-import InputText from 'primevue/inputtext'
-import { useConfirm } from "primevue/useconfirm"
-import ConfirmDialog from 'primevue/confirmdialog'
-import DataTable from 'primevue/datatable'
-import Column from 'primevue/column'
-import Tag from 'primevue/tag'
-import Dialog from 'primevue/dialog'
-import { useToast } from 'primevue/usetoast'
-import { api } from '~/services/api'
-import ExerciseFilter from '~/components/exercises/ExerciseFilter.vue'
+import { ref, computed, onMounted } from "vue";
+import Card from "primevue/card";
+import Button from "primevue/button";
+import Panel from "primevue/panel";
+import ProgressSpinner from "primevue/progressspinner";
+import ExerciseForm from "~/components/exercises/ExerciseForm.vue";
+import InputText from "primevue/inputtext";
+import { useConfirm } from "primevue/useconfirm";
+import ConfirmDialog from "primevue/confirmdialog";
+import DataTable from "primevue/datatable";
+import Column from "primevue/column";
+import Tag from "primevue/tag";
+import Dialog from "primevue/dialog";
+import { useToast } from "primevue/usetoast";
+import { api } from "~/services/api";
+import ExerciseFilter from "~/components/exercises/ExerciseFilter.vue";
 
-const confirm = useConfirm()
-const toast = useToast()
-const exercises = ref([])
-const loading = ref(true)
-const error = ref(null)
-const pending = ref(false)
+const confirm = useConfirm();
+const toast = useToast();
+const exercises = ref([]);
+const loading = ref(true);
+const error = ref(null);
+const pending = ref(false);
 
 // Filter State
 const activeFilters = ref({
   categories: [],
   focusAreas: [],
-  levels: []
-})
+  levels: [],
+});
 
-const searchQuery = ref('')
+const searchQuery = ref("");
 
 const loadExercises = async () => {
-  pending.value = true
+  pending.value = true;
   try {
-    const response = await api.get('/exercises?populate=*')
-    exercises.value = response.data.map(exercise => ({
+    console.log("Lade Übungen mit erweiterter Pagination...");
+    const response = await api.get("/exercises?populate=*&pagination[pageSize]=100");
+    console.log("API Antwort erhalten. Anzahl Übungen:", response.data.length);
+
+    const mappedExercises = response.data.map((exercise) => ({
       ...exercise,
       categories: exercise.categories || [],
-      focusareas: exercise.focusareas || []
-    })).filter(exercise => !exercise.deleted)
+      focusareas: exercise.focusareas || [],
+    }));
+    console.log("Übungen nach Mapping:", mappedExercises.length);
+
+    exercises.value = mappedExercises.filter((exercise) => exercise.deleted !== true);
+    console.log("Übungen nach deleted-Filter:", exercises.value.length);
+
+    // Liste aller IDs zur einfacheren Diagnose
+    console.log("Übungs-IDs:", exercises.value.map((ex) => ex.id).join(", "));
   } catch (error) {
-    console.error('Error loading exercises:', error)
-    error.value = error.message
+    console.error("Error loading exercises:", error);
+    error.value = error.message;
     toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Fehler beim Laden der Übungen',
-      life: 3000
-    })
+      severity: "error",
+      summary: "Fehler",
+      detail: "Fehler beim Laden der Übungen",
+      life: 3000,
+    });
   } finally {
-    loading.value = false
-    pending.value = false
+    loading.value = false;
+    pending.value = false;
   }
-}
+};
 
 // Gefilterte Exercises
-const filteredExercises = ref([])
+const filteredExercises = ref([]);
 
 const deleteExercise = async (documentId) => {
   try {
-    await api.delete(`/exercises/${documentId}`)
-    await loadExercises()
+    await api.delete(`/exercises/${documentId}`);
+    await loadExercises();
     toast.add({
-      severity: 'success',
-      summary: 'Erfolg',
-      detail: 'Übung erfolgreich gelöscht',
-      life: 3000
-    })
+      severity: "success",
+      summary: "Erfolg",
+      detail: "Übung erfolgreich gelöscht",
+      life: 3000,
+    });
   } catch (error) {
-    console.error('Error deleting exercise:', error)
+    console.error("Error deleting exercise:", error);
     toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Fehler beim Löschen der Übung',
-      life: 3000
-    })
+      severity: "error",
+      summary: "Fehler",
+      detail: "Fehler beim Löschen der Übung",
+      life: 3000,
+    });
   }
-}
+};
 
 // Filter Change Handler
 const handleFilterChange = (filters) => {
-  console.log('Filter Changed:', filters)
+  console.log("Filter Changed:", filters);
   activeFilters.value = {
-    categories: filters.categories.map(id => Number(id)) || [],
-    focusAreas: filters.focusAreas.map(id => Number(id)) || [],
-    levels: filters.levels.map(id => Number(id)) || []
-  }
-}
+    categories: filters.categories.map((id) => Number(id)) || [],
+    focusAreas: filters.focusAreas.map((id) => Number(id)) || [],
+    levels: filters.levels.map((id) => Number(id)) || [],
+  };
+};
 
 // Helpers
 const truncateDescription = (description, length) => {
-  if (!description) return ''
-  const strippedText = description.replace(/<[^>]*>/g, '')
-  if (strippedText.length <= length) return strippedText
-  return strippedText.slice(0, length) + '...'
-}
+  if (!description) return "";
+  const strippedText = description.replace(/<[^>]*>/g, "");
+  if (strippedText.length <= length) return strippedText;
+  return strippedText.slice(0, length) + "...";
+};
 
 // Navigation
-const navigateToCreate = () => navigateTo('/exercises/create')
-const navigateToDetails = (documentId) => navigateTo(`/exercises/details/${documentId}`)
-const navigateToEdit = (documentId) => navigateTo(`/exercises/edit/${documentId}`)
-const copyExercise = (documentId) => navigateTo(`/exercises/create?template=${documentId}`)
+const navigateToCreate = () => navigateTo("/exercises/create");
+const navigateToDetails = (documentId) => navigateTo(`/exercises/details/${documentId}`);
+const navigateToEdit = (documentId) => navigateTo(`/exercises/edit/${documentId}`);
+const copyExercise = (documentId) => navigateTo(`/exercises/create?template=${documentId}`);
 
 const duplicateExercise = (exercise) => {
-  const duplicatedExercise = { ...exercise }
-  delete duplicatedExercise.documentId
-  duplicatedExercise.Name = `Kopie von ${exercise.Name}`
-  
-  console.log('Saving to localStorage:', duplicatedExercise)
-  localStorage.setItem('duplicatedExercise', JSON.stringify(duplicatedExercise))
-  navigateTo('/exercises/create')
-}
+  const duplicatedExercise = { ...exercise };
+  delete duplicatedExercise.documentId;
+  duplicatedExercise.Name = `Kopie von ${exercise.Name}`;
 
-const showDescriptionDialog = ref(false)
-const selectedExercise = ref(null)
+  console.log("Saving to localStorage:", duplicatedExercise);
+  localStorage.setItem("duplicatedExercise", JSON.stringify(duplicatedExercise));
+  navigateTo("/exercises/create");
+};
+
+const showDescriptionDialog = ref(false);
+const selectedExercise = ref(null);
 
 const showDescription = (exercise) => {
-  selectedExercise.value = exercise
-  showDescriptionDialog.value = true
-}
+  selectedExercise.value = exercise;
+  showDescriptionDialog.value = true;
+};
 
-const showVideoDialog = ref(false)
+const showVideoDialog = ref(false);
 
 const showVideo = (exercise) => {
-  selectedExercise.value = exercise
-  showVideoDialog.value = true
-}
+  selectedExercise.value = exercise;
+  showVideoDialog.value = true;
+};
 
 onMounted(() => {
-  loadExercises()
-})
+  loadExercises();
+});
 </script>
 
 <style>

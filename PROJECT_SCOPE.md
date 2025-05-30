@@ -305,6 +305,9 @@ if (!await checkPlayerAccess(playerDocumentId, activeClub.documentId)) {
 - Drag & Drop Funktionalität für Übungsreihenfolge
 - Zeitmanagement mit visueller Rückmeldung bei Überschreitung der üblichen Trainingsdauer
 - Sticky-Positionierung der ausgewählten Übungen für bessere Übersicht
+- Erweiterte Pagination für API-Anfragen (Standard: 100 Übungen pro Seite)
+- Robuste Filterlogik mit Fehlerbehandlung für unvollständige Datenstrukturen
+- Debug-Logging für Filteroperationen zur vereinfachten Fehlerdiagnose
 
 ### Training
 

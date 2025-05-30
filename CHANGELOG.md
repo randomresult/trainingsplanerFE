@@ -275,12 +275,22 @@ Begin check-in process and document analysis.
 - Konsistente Textfarben in der gesamten Anwendung implementiert
 - Filter-Panel Styling für bessere Benutzerfreundlichkeit optimiert
 - Trainings ohne Club-Zuordnung werden jetzt in der Hauptansicht wie auch im Archiv angezeigt
+- Problem mit fehlenden Übungen in der Übersicht behoben:
+  - Paginationsparameter für Übungs-API-Abfrage korrigiert (von Standard-Limit 25 auf 100 erhöht)
+  - Verbesserte Filterlogik in ExerciseFilter-Komponente implementiert
+  - Debug-Logging für bessere Diagnose hinzugefügt
+  - Robustere Behandlung von fehlenden Arrays in Übungsdaten
 - Automatische Club-Auswahl beim Erstellen eines Trainings:
   - Trainings können jetzt gespeichert werden, auch wenn kein Club aktiv ausgewählt ist
   - Automatische Auswahl des ersten verfügbaren Clubs
   - Verbesserte Fehlerbehandlung mit benutzerfreundlichen Meldungen
   - Klare Hinweise bei fehlender Club-Zuordnung
   - Robuste Behandlung von Club-IDs in API-Anfragen
+- API-Integration für MÜR und Übungen korrigiert:
+  - Methodische Reihen und Übungen werden jetzt korrekt als clubunabhängige (neutrale) Ressourcen behandelt
+  - Fehler 401 (Unauthorized) bei Zugriff auf methodische Reihen behoben
+  - Club-Filter wird nicht mehr auf MÜR- und Übungs-Endpunkte angewendet
+  - Datenmodell-Anpassungen, um Club-Beziehungen bei MÜR und Übungen zu vermeiden
 
 ### Technical Notes
 

@@ -17,7 +17,8 @@ export const withClubFilter = (url) => {
   const activeClubId = authStore.activeClub.id;
 
   // Für Gegner und Trainings Many-to-Many Beziehung berücksichtigen
-  if (url.includes("/opponents") || url.includes("/trainings")) {
+  // WICHTIG: methodische-reihen und exercises sind immer neutral (nicht einem Verein zugehörig)
+  if ((url.includes("/opponents") || url.includes("/trainings")) && !url.includes("/methodische-reihen") && !url.includes("/exercises")) {
     const separator = url.includes("?") ? "&" : "?";
     // Für Many-to-Many Beziehung müssen wir nach Clubs filtern
     const finalUrl = `${url}${separator}filters[clubs][id]=${activeClubId}`;
@@ -98,13 +99,14 @@ export const api = {
       if (!data.data) data.data = {};
 
       // Füge die Club-Beziehung für alle relevanten Entitäten hinzu
+      // WICHTIG: methodische-reihen und exercises sind immer neutral (nicht einem Verein zugehörig)
       if (url.includes("/players") || url.includes("/opponents")) {
         // Für Player/Opponent: one-to-many Beziehung
         data.data = {
           ...data.data,
           club: activeClubId,
         };
-      } else if (url.includes("/trainings")) {
+      } else if (url.includes("/trainings") && !url.includes("/methodische-reihen") && !url.includes("/exercises")) {
         // Für Trainings: many-to-many Beziehung
         data.data = {
           ...data.data,
@@ -170,13 +172,14 @@ export const api = {
       if (!data.data) data.data = {};
 
       // Füge die Club-Beziehung für alle relevanten Entitäten hinzu
+      // WICHTIG: methodische-reihen und exercises sind immer neutral (nicht einem Verein zugehörig)
       if (url.includes("/players") || url.includes("/opponents")) {
         // Für Player/Opponent: one-to-many Beziehung
         data.data = {
           ...data.data,
           club: activeClubId,
         };
-      } else if (url.includes("/trainings")) {
+      } else if (url.includes("/trainings") && !url.includes("/methodische-reihen") && !url.includes("/exercises")) {
         // Für Trainings: many-to-many Beziehung
         data.data = {
           ...data.data,

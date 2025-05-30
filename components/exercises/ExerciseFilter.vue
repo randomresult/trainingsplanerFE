@@ -7,12 +7,7 @@
           <div class="filter-options">
             <div v-for="category in categories" :key="category.id" class="filter-option">
               <div class="p-field-checkbox">
-                <Checkbox 
-                  v-model="activeFilters.categories"
-                  :value="category.id"
-                  :inputId="'category-' + category.id"
-                  name="category"
-                />
+                <Checkbox v-model="activeFilters.categories" :value="category.id" :inputId="'category-' + category.id" name="category" />
                 <label :for="'category-' + category.id" class="p-checkbox-label">{{ category.Name }}</label>
               </div>
             </div>
@@ -24,12 +19,7 @@
           <div class="filter-options">
             <div v-for="focus in focusAreas" :key="focus.id" class="filter-option">
               <div class="p-field-checkbox">
-                <Checkbox 
-                  v-model="activeFilters.focusAreas"
-                  :value="focus.id"
-                  :inputId="'focus-' + focus.id"
-                  name="focus"
-                />
+                <Checkbox v-model="activeFilters.focusAreas" :value="focus.id" :inputId="'focus-' + focus.id" name="focus" />
                 <label :for="'focus-' + focus.id" class="p-checkbox-label">{{ focus.Name }}</label>
               </div>
             </div>
@@ -41,12 +31,7 @@
           <div class="filter-options">
             <div v-for="level in playerLevels" :key="level.id" class="filter-option">
               <div class="p-field-checkbox">
-                <Checkbox 
-                  v-model="activeFilters.levels"
-                  :value="level.id"
-                  :inputId="'level-' + level.id"
-                  name="level"
-                />
+                <Checkbox v-model="activeFilters.levels" :value="level.id" :inputId="'level-' + level.id" name="level" />
                 <label :for="'level-' + level.id" class="p-checkbox-label">{{ level.Name }}</label>
               </div>
             </div>
@@ -58,158 +43,172 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
-import Panel from 'primevue/panel'
-import Checkbox from 'primevue/checkbox'
-import { api } from '~/services/api'
+import { ref, computed, watch, onMounted } from "vue";
+import Panel from "primevue/panel";
+import Checkbox from "primevue/checkbox";
+import { api } from "~/services/api";
 
 const props = defineProps({
   exercises: {
     type: Array,
-    required: true
-  }
-})
+    required: true,
+  },
+});
 
-const emit = defineEmits(['update:filteredExercises'])
+const emit = defineEmits(["update:filteredExercises"]);
 
 // Filter-Daten
-const categories = ref([])
-const focusAreas = ref([])
-const playerLevels = ref([])
+const categories = ref([]);
+const focusAreas = ref([]);
+const playerLevels = ref([]);
 
 // Aktive Filter
 const activeFilters = ref({
   categories: [],
   focusAreas: [],
-  levels: []
-})
+  levels: [],
+});
 
 // Gefilterte Übungen
 const filteredExercises = computed(() => {
-  console.log('Filtering exercises with:', {
-    exercises: props.exercises,
-    activeFilters: activeFilters.value
-  })
+  console.log("Filtering exercises with:", {
+    exercises: props.exercises?.length || 0,
+    activeFilters: activeFilters.value,
+  });
 
-  if (!props.exercises) {
-    return []
+  if (!props.exercises || props.exercises.length === 0) {
+    console.log("No exercises to filter, returning empty array");
+    return [];
   }
 
-  let filtered = [...props.exercises]
+  let filtered = [...props.exercises];
+  console.log("Starting with", filtered.length, "exercises");
 
-  const hasActiveFilters =
-    activeFilters.value.categories.length > 0 ||
-    activeFilters.value.focusAreas.length > 0 ||
-    activeFilters.value.levels.length > 0
+  const hasActiveFilters = activeFilters.value.categories.length > 0 || activeFilters.value.focusAreas.length > 0 || activeFilters.value.levels.length > 0;
 
   if (!hasActiveFilters) {
-    console.log('No active filters, returning all exercises:', filtered)
-    return filtered
+    console.log("No active filters, returning all exercises:", filtered.length);
+    return filtered;
   }
 
-  filtered = filtered.filter(exercise => {
+  // Debug: Liste aller Übungs-IDs vor der Filterung
+  console.log("Übungs-IDs vor Filter:", filtered.map((ex) => ex.id).join(", "));
+
+  filtered = filtered.filter((exercise) => {
+    // Sicherstellen, dass die Arrays existieren
+    const categories = exercise.categories || [];
+    const focusareas = exercise.focusareas || [];
+    const playerlevels = exercise.playerlevels || [];
+
     // Wenn keine Filter in einer Kategorie ausgewählt sind, gilt diese als erfüllt
-    const categoryMatch = activeFilters.value.categories.length === 0 || 
-      exercise.categories?.some(cat => activeFilters.value.categories.includes(cat.id))
+    const categoryMatch = activeFilters.value.categories.length === 0 || categories.some((cat) => activeFilters.value.categories.includes(cat.id));
 
-    const focusMatch = activeFilters.value.focusAreas.length === 0 || 
-      exercise.focusareas?.some(focus => activeFilters.value.focusAreas.includes(focus.id))
+    const focusMatch = activeFilters.value.focusAreas.length === 0 || focusareas.some((focus) => activeFilters.value.focusAreas.includes(focus.id));
 
-    const levelMatch = activeFilters.value.levels.length === 0 || 
-      exercise.playerlevels?.some(level => activeFilters.value.levels.includes(level.id))
+    const levelMatch = activeFilters.value.levels.length === 0 || playerlevels.some((level) => activeFilters.value.levels.includes(level.id));
 
-    const result = categoryMatch && focusMatch && levelMatch
+    const result = categoryMatch && focusMatch && levelMatch;
 
-    console.log('Exercise filter result:', {
-      exercise: exercise.Name,
-      categoryMatch,
-      focusMatch,
-      levelMatch,
-      categories: exercise.categories,
-      focusareas: exercise.focusareas,
-      playerlevels: exercise.playerlevels,
-      activeFilters: activeFilters.value,
-      result
-    })
+    // Detailliertes Logging für gefilterte Übungen
+    if (!result) {
+      console.log(`Übung ${exercise.Name} (ID: ${exercise.id}) wurde HERAUSGEFILTERT`, {
+        categoryMatch,
+        focusMatch,
+        levelMatch,
+        categories: categories.map((c) => c.id),
+        focusareas: focusareas.map((f) => f.id),
+        playerlevels: playerlevels?.map((p) => p.id),
+        activeFilters: {
+          categories: activeFilters.value.categories,
+          focusAreas: activeFilters.value.focusAreas,
+          levels: activeFilters.value.levels,
+        },
+      });
+    }
 
-    return result
-  })
+    return result;
+  });
 
-  console.log('Filtered exercises:', filtered)
-  return filtered
-})
+  console.log("Nach Filter:", filtered.length, "Übungen übrig");
+  console.log("Übungs-IDs nach Filter:", filtered.map((ex) => ex.id).join(", "));
+  return filtered;
+});
 
 // Beobachte Änderungen der gefilterten Übungen
-watch(filteredExercises, (newValue) => {
-  emit('update:filteredExercises', newValue)
-}, { immediate: true })
+watch(
+  filteredExercises,
+  (newValue) => {
+    emit("update:filteredExercises", newValue);
+  },
+  { immediate: true }
+);
 
 // Beobachte Änderungen der Props
-watch(() => props.exercises, (newValue) => {
-  console.log('Exercises prop changed:', newValue)
-  if (newValue && newValue.length > 0) {
-    console.log('Sample Exercise:', newValue[0])
-    emit('update:filteredExercises', filteredExercises.value)
-  }
-}, { immediate: true })
+watch(
+  () => props.exercises,
+  (newValue) => {
+    console.log("Exercises prop changed:", newValue);
+    if (newValue && newValue.length > 0) {
+      console.log("Sample Exercise:", newValue[0]);
+      emit("update:filteredExercises", filteredExercises.value);
+    }
+  },
+  { immediate: true }
+);
 
 // Lade Filter-Optionen
 const loadCategories = async () => {
   try {
-    const response = await api.get('/categories')
+    const response = await api.get("/categories");
     if (response?.data) {
-      categories.value = response.data.map(cat => ({
+      categories.value = response.data.map((cat) => ({
         documentId: cat.documentId,
         Name: cat.Name,
-        id: cat.id
-      }))
+        id: cat.id,
+      }));
     }
   } catch (error) {
-    console.error('Error loading categories:', error)
+    console.error("Error loading categories:", error);
   }
-}
+};
 
 const loadFocusAreas = async () => {
   try {
-    const response = await api.get('/focusareas')
+    const response = await api.get("/focusareas");
     if (response?.data) {
-      focusAreas.value = response.data.map(focus => ({
+      focusAreas.value = response.data.map((focus) => ({
         documentId: focus.documentId,
         Name: focus.Name,
-        id: focus.id
-      }))
+        id: focus.id,
+      }));
     }
   } catch (error) {
-    console.error('Error loading focus areas:', error)
+    console.error("Error loading focus areas:", error);
   }
-}
+};
 
 const loadPlayerLevels = async () => {
   try {
-    const response = await api.get('/playerlevels')
+    const response = await api.get("/playerlevels");
     if (response?.data) {
-      playerLevels.value = response.data.map(level => ({
+      playerLevels.value = response.data.map((level) => ({
         documentId: level.documentId,
         Name: level.Name,
-        id: level.id
-      }))
+        id: level.id,
+      }));
     }
   } catch (error) {
-    console.error('Error loading player levels:', error)
+    console.error("Error loading player levels:", error);
   }
-}
+};
 
 // Initialisierung
 onMounted(async () => {
-  console.log('ExerciseFilter mounted, loading data...')
-  await Promise.all([
-    loadCategories(),
-    loadFocusAreas(),
-    loadPlayerLevels()
-  ])
-  console.log('Initial exercises:', props.exercises)
-  console.log('Initial filtered exercises:', filteredExercises.value)
-})
+  console.log("ExerciseFilter mounted, loading data...");
+  await Promise.all([loadCategories(), loadFocusAreas(), loadPlayerLevels()]);
+  console.log("Initial exercises:", props.exercises);
+  console.log("Initial filtered exercises:", filteredExercises.value);
+});
 </script>
 
 <style scoped>
@@ -351,4 +350,4 @@ onMounted(async () => {
     grid-template-columns: 1fr;
   }
 }
-</style> 
+</style>
