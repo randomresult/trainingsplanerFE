@@ -228,6 +228,7 @@ Begin check-in process and document analysis.
   - Verbesserte Zugänglichkeit und Benutzerfreundlichkeit
   - Klare Strukturierung der Navigationselemente
   - Optimierte Positionierung des Club-Switchers
+  - Club-Switcher im mobilen Menü unter die Hauptnavigation verschoben für bessere UX
 
 - Überarbeitung der Übungsliste:
 
