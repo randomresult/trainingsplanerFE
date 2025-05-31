@@ -99,7 +99,8 @@ describe('ExerciseFilter', () => {
 
         wrapper = mount(ExerciseFilter, {
             props: {
-                exercises: [...mockExercises]
+                exercises: [...mockExercises],
+                searchQuery: ''
             },
             global: {
                 plugins: [
@@ -226,5 +227,149 @@ describe('ExerciseFilter', () => {
         // Übung 4 hat leere Kategorien, sollte nicht enthalten sein
         const latestEmit = wrapper.emitted('update:filteredExercises')?.pop()?.[0] as Exercise[]
         expect(latestEmit.find((ex: Exercise) => ex.id === 4)).toBeUndefined()
+    })
+
+    it('filtert Übungen korrekt nach Suchbegriff im Namen', async () => {
+        await new Promise(resolve => setTimeout(resolve, 0))
+        await wrapper.vm.$nextTick()
+
+        // Komponente mit Suchbegriff neu mounten
+        wrapper = mount(ExerciseFilter, {
+            props: {
+                exercises: [...mockExercises],
+                searchQuery: 'Übung 1'
+            },
+            global: {
+                plugins: [PrimeVue, createTestingPinia()],
+                stubs: {
+                    Panel: {
+                        template: '<div class="panel-stub"><slot></slot></div>',
+                        props: {
+                            header: { type: String },
+                            toggleable: { type: Boolean },
+                            collapsed: { type: Boolean }
+                        }
+                    },
+                    Checkbox: {
+                        template: '<input type="checkbox" :value="value" @input="$emit(\'update:modelValue\', $event.target.checked ? value : null)" />',
+                        props: ['modelValue', 'value'],
+                        emits: ['update:modelValue']
+                    }
+                }
+            }
+        })
+
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+
+        // Erwartung: Nur Übung 1 sollte zurückgegeben werden
+        const latestEmit = wrapper.emitted('update:filteredExercises')?.pop()?.[0] as Exercise[]
+        expect(latestEmit.length).toBe(1)
+        expect(latestEmit[0].id).toBe(1)
+    })
+
+    it('kombiniert Textsuche und Kategoriefilter korrekt', async () => {
+        await new Promise(resolve => setTimeout(resolve, 0))
+        await wrapper.vm.$nextTick()
+
+        // Komponente mit Suchbegriff neu mounten
+        wrapper = mount(ExerciseFilter, {
+            props: {
+                exercises: [...mockExercises],
+                searchQuery: 'Übung'
+            },
+            global: {
+                plugins: [PrimeVue, createTestingPinia()],
+                stubs: {
+                    Panel: {
+                        template: '<div class="panel-stub"><slot></slot></div>',
+                        props: {
+                            header: { type: String },
+                            toggleable: { type: Boolean },
+                            collapsed: { type: Boolean }
+                        }
+                    },
+                    Checkbox: {
+                        template: '<input type="checkbox" :value="value" @input="$emit(\'update:modelValue\', $event.target.checked ? value : null)" />',
+                        props: ['modelValue', 'value'],
+                        emits: ['update:modelValue']
+                    }
+                }
+            }
+        })
+
+        await wrapper.vm.$nextTick()
+
+        // Setze aktive Filter für Kategorie 1
+        wrapper.vm.activeFilters.categories = [1]
+        await wrapper.vm.$nextTick()
+
+        // Erwartung: Übungen mit "Übung" im Namen UND Kategorie 1 (Übung 1 und 3)
+        const latestEmit = wrapper.emitted('update:filteredExercises')?.pop()?.[0] as Exercise[]
+        expect(latestEmit.length).toBe(2)
+        expect(latestEmit.map((ex: Exercise) => ex.id).sort()).toEqual([1, 3])
+    })
+
+    it('emittiert update:searchQuery beim Zurücksetzen der Suche', async () => {
+        await new Promise(resolve => setTimeout(resolve, 0))
+        await wrapper.vm.$nextTick()
+
+        wrapper.vm.clearSearch()
+        await wrapper.vm.$nextTick()
+
+        // Überprüfen, ob das Event emittiert wurde
+        expect(wrapper.emitted('update:searchQuery')).toBeTruthy()
+        expect(wrapper.emitted('update:searchQuery')?.[0][0]).toBe('')
+    })
+
+    it('setzt alle Filter korrekt zurück', async () => {
+        await new Promise(resolve => setTimeout(resolve, 0))
+        await wrapper.vm.$nextTick()
+
+        // Setze aktive Filter
+        wrapper.vm.activeFilters.categories = [1]
+        wrapper.vm.activeFilters.focusAreas = [3]
+        wrapper.vm.activeFilters.levels = [5]
+        await wrapper.vm.$nextTick()
+
+        // Prüfen, dass Filter aktiv sind
+        expect(wrapper.vm.activeFilters.categories.length).toBe(1)
+        expect(wrapper.vm.activeFilters.focusAreas.length).toBe(1)
+        expect(wrapper.vm.activeFilters.levels.length).toBe(1)
+
+        // Filter zurücksetzen
+        wrapper.vm.resetAllFilters()
+        await wrapper.vm.$nextTick()
+
+        // Prüfen, dass alle Filter zurückgesetzt wurden
+        expect(wrapper.vm.activeFilters.categories.length).toBe(0)
+        expect(wrapper.vm.activeFilters.focusAreas.length).toBe(0)
+        expect(wrapper.vm.activeFilters.levels.length).toBe(0)
+
+        // Prüfen, dass update:searchQuery emittiert wurde
+        expect(wrapper.emitted('update:searchQuery')).toBeTruthy()
+        expect(wrapper.emitted('update:searchQuery')?.pop()?.[0]).toBe('')
+    })
+
+    it('berechnet hasActiveFilters korrekt', async () => {
+        await new Promise(resolve => setTimeout(resolve, 0))
+        await wrapper.vm.$nextTick()
+
+        // Initial sollten keine Filter aktiv sein
+        expect(wrapper.vm.hasActiveFilters).toBe(false)
+
+        // Setze einen aktiven Filter
+        wrapper.vm.activeFilters.categories = [1]
+        await wrapper.vm.$nextTick()
+
+        // Jetzt sollte hasActiveFilters true sein
+        expect(wrapper.vm.hasActiveFilters).toBe(true)
+
+        // Filter zurücksetzen
+        wrapper.vm.activeFilters.categories = []
+        await wrapper.vm.$nextTick()
+
+        // Jetzt sollte hasActiveFilters wieder false sein
+        expect(wrapper.vm.hasActiveFilters).toBe(false)
     })
 })

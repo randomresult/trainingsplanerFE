@@ -128,6 +128,16 @@ Begin check-in process and document analysis.
 
 ### Added
 
+- Verbesserte Suchfunktionalität für Übungen:
+
+  - Volltextsuche im Namen und in der Beschreibung der Übungen
+  - Visuelle Anzeige der aktiven Filter und Suchbegriffe
+  - Einzelne Filter können individuell zurückgesetzt werden
+  - "Alle Filter zurücksetzen"-Button für schnelles Löschen aller Filter
+  - Kombinierte Filterung: Textsuche + Kategorien + Schwerpunkte + Level
+  - Verbesserte Styles für die Suchleiste und Filter-Tags
+  - Unit-Tests für die neue Suchfunktionalität
+
 - Mobile-optimiertes Hauptmenü:
 
   - Responsive Hamburger-Menü für mobile Geräte

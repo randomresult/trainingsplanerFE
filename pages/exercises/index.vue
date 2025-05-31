@@ -7,15 +7,12 @@
       <Button icon="pi pi-plus" class="p-button-rounded p-button-primary" @click="navigateToCreate" aria-label="Übung erstellen" />
     </div>
 
-    <div class="search-container">
-      <span class="p-input-icon-left w-full">
-        <i class="pi pi-search" />
-        <InputText v-model="searchQuery" placeholder="Übungen durchsuchen..." class="w-full" />
-      </span>
+    <div class="search-container mb-md">
+      <InputText v-model="searchQuery" placeholder="Übungen durchsuchen..." class="w-full search-input" aria-label="Übungen durchsuchen" />
     </div>
 
     <ClientOnly>
-      <ExerciseFilter :exercises="exercises || []" @update:filteredExercises="filteredExercises = $event" />
+      <ExerciseFilter :exercises="exercises || []" :search-query="searchQuery" @update:filteredExercises="filteredExercises = $event" @update:searchQuery="searchQuery = $event" />
     </ClientOnly>
 
     <div v-if="pending" class="flex flex-col items-center gap-md p-xl">
@@ -333,6 +330,33 @@ onMounted(() => {
 </script>
 
 <style>
+/* Search Styles */
+.search-container {
+  margin-bottom: var(--spacing-md);
+  max-width: 100%;
+}
+
+.search-input {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  padding: var(--spacing-sm) var(--spacing-md);
+  color: var(--text-color);
+  transition: all 0.2s;
+  height: 40px; /* Feste Höhe für bessere Ausrichtung */
+  width: 100%;
+  font-size: 1rem;
+}
+
+.search-input:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 1px var(--primary-color);
+}
+
+.search-input:hover:not(:focus) {
+  border-color: var(--surface-hover);
+}
+
 /* Mobile Exercise Cards */
 .exercise-cards-mobile {
   display: flex;
