@@ -327,17 +327,55 @@ if (!await checkPlayerAccess(playerDocumentId, activeClub.documentId)) {
 
 ## Design-Entscheidungen
 
+### CSS Framework und Theming
+
+- Utility-First Ansatz mit wiederverwendbaren CSS-Klassen
+- Einheitliches Responsive Layout-System mit Breakpoints
+- Container-basierte Layouts mit definierten maximalen Breiten
+- Standardisierte Spaltengrößen für Tabellen:
+  - col-icon: 50px
+  - col-name: 25% (min-width: 200px)
+  - col-duration: 100px
+  - col-tags: 20% (min-width: 150px)
+  - col-actions: 150px
+
 ### Farbschema und Theming
 
 - Verwendung von CSS-Variablen für konsistente Farbgebung (--text-color, --surface-0, etc.)
 - Dunkles Theme als Basis mit kontrastreichem Text für optimale Lesbarkeit
 - Einheitliche Textfarben über die gesamte Anwendung für bessere UX
+- Text-Farben-Klassen (.text-primary, .text-secondary, .text-danger, etc.)
+
+### Layout und Responsivität
+
+- Container-Klassen mit definierten maximalen Breiten:
+  - .page-container: 1200px für Standard-Inhalte
+  - .table-container: 1400px für Tabellen
+  - .table-container-narrow: 1000px für kompakte Tabellen
+  - .form-container: 600px für Formulare
+- Responsive Breakpoints:
+  - Mobile: < 640px
+  - Tablet: 640px - 1024px
+  - Desktop: > 1024px
+- Mobile-first Ansatz mit Klassen für größere Screens (md:, lg:)
+- Datatable-Layout passt sich automatisch an mobile Geräte an (Stack-Layout)
+
+### Spacing und Abstände
+
+- Einheitliches Spacing-System mit CSS-Variablen:
+  - --spacing-xs: 0.25rem (4px)
+  - --spacing-sm: 0.5rem (8px)
+  - --spacing-md: 1rem (16px)
+  - --spacing-lg: 1.5rem (24px)
+  - --spacing-xl: 2rem (32px)
+- Utility-Klassen für Margins und Paddings (.mt-sm, .pl-lg, etc.)
 
 ### Benutzerinteraktion
 
 - Klare visuelle Rückmeldung bei Hover-Zuständen
 - Konsistente Klickbereiche für bessere Bedienbarkeit
 - Eindeutige Aktions-Buttons mit Icons für intuitive Bedienung
+- Mobile-optimierte Buttongruppen (.mobile-button-group)
 
 ## Funktionale Anforderungen
 

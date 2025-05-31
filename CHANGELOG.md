@@ -128,6 +128,17 @@ Begin check-in process and document analysis.
 
 ### Added
 
+- Umfassendes CSS-Framework für konsistentere Layouts:
+
+  - Einheitliche Tabellenlayouts mit standardisierten Spaltenbreiten
+  - Responsive Container-Klassen (.table-container, .table-container-narrow)
+  - Erweiterte Layout-Utility-Klassen (.flex-wrap, .gap-lg, .text-primary, etc.)
+  - Mobile-optimierte Komponenten und Ansichten
+  - Standard-Breakpoints für responsive Designs
+  - Einheitliches Spacing-System mit CSS-Variablen
+  - Optimierte Datentabellen mit Stack-Layout für mobile Geräte
+  - Verbesserte Filter-Komponenten mit einheitlichem Styling
+
 - Verbesserte Club-Auswahl-Logik:
 
   - Automatische Auswahl des ersten verfügbaren Clubs, wenn kein Club aktiv ist
@@ -200,6 +211,15 @@ Begin check-in process and document analysis.
   - Responsives Design und Dark Theme
 
 ### Changed
+
+- Überarbeitung der Übungsliste:
+
+  - Konsistentere Spaltenbreiten mit Mindestbreiten für bessere Lesbarkeit
+  - Optimierte Darstellung von Tags und Kategorien
+  - Responsives Layout für alle Bildschirmgrößen
+  - Mobile-optimierte Button-Gruppen
+  - Verbesserte Filter-Komponente mit einheitlichem Styling
+  - Standardisierte Container-Größen für Tabellen
 
 - Standardisierung der URL-Parameter: documentId für Root-Komponenten
 - Einheitliche Strukturierung der Verzeichnisse

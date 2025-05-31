@@ -1,38 +1,38 @@
 <template>
-  <div class="exercise-filter">
+  <div class="filter-section-container mb-lg">
     <Panel header="Filter" :toggleable="true" :collapsed="true">
-      <div class="filter-section">
-        <div class="filter-group">
-          <h3>Kategorien</h3>
-          <div class="filter-options">
-            <div v-for="category in categories" :key="category.id" class="filter-option">
-              <div class="p-field-checkbox">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-md p-md">
+        <div class="flex flex-col gap-md">
+          <h3 class="text-primary m-0">Kategorien</h3>
+          <div class="flex flex-col gap-sm">
+            <div v-for="category in categories" :key="category.id" class="flex items-center">
+              <div class="p-field-checkbox filter-checkbox-container">
                 <Checkbox v-model="activeFilters.categories" :value="category.id" :inputId="'category-' + category.id" name="category" />
-                <label :for="'category-' + category.id" class="p-checkbox-label">{{ category.Name }}</label>
+                <label :for="'category-' + category.id" class="filter-checkbox-label">{{ category.Name }}</label>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="filter-group">
-          <h3>Schwerpunkte</h3>
-          <div class="filter-options">
-            <div v-for="focus in focusAreas" :key="focus.id" class="filter-option">
-              <div class="p-field-checkbox">
+        <div class="flex flex-col gap-md">
+          <h3 class="text-primary m-0">Schwerpunkte</h3>
+          <div class="flex flex-col gap-sm">
+            <div v-for="focus in focusAreas" :key="focus.id" class="flex items-center">
+              <div class="p-field-checkbox filter-checkbox-container">
                 <Checkbox v-model="activeFilters.focusAreas" :value="focus.id" :inputId="'focus-' + focus.id" name="focus" />
-                <label :for="'focus-' + focus.id" class="p-checkbox-label">{{ focus.Name }}</label>
+                <label :for="'focus-' + focus.id" class="filter-checkbox-label">{{ focus.Name }}</label>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="filter-group">
-          <h3>Spielerniveau</h3>
-          <div class="filter-options">
-            <div v-for="level in playerLevels" :key="level.id" class="filter-option">
-              <div class="p-field-checkbox">
+        <div class="flex flex-col gap-md">
+          <h3 class="text-primary m-0">Spielerniveau</h3>
+          <div class="flex flex-col gap-sm">
+            <div v-for="level in playerLevels" :key="level.id" class="flex items-center">
+              <div class="p-field-checkbox filter-checkbox-container">
                 <Checkbox v-model="activeFilters.levels" :value="level.id" :inputId="'level-' + level.id" name="level" />
-                <label :for="'level-' + level.id" class="p-checkbox-label">{{ level.Name }}</label>
+                <label :for="'level-' + level.id" class="filter-checkbox-label">{{ level.Name }}</label>
               </div>
             </div>
           </div>
@@ -211,143 +211,54 @@ onMounted(async () => {
 });
 </script>
 
-<style scoped>
-.exercise-filter {
-  margin-bottom: 1rem;
-}
-
-:deep(.p-panel) {
-  background: rgb(255, 255, 255, 0.1);
+<style>
+/* Filter Panel Styles */
+.filter-section-container :deep(.p-panel) {
+  background: rgba(255, 255, 255, 0.05);
   border-radius: var(--border-radius);
 }
 
-:deep(.p-panel .p-panel-header) {
+.filter-section-container :deep(.p-panel-header) {
   background: transparent;
   border: none;
   color: var(--text-color);
-  padding: 1rem;
+  padding: var(--spacing-md);
   cursor: pointer;
 }
 
-:deep(.p-panel-header-icon) {
-  color: var(--text-color);
-}
-
-:deep(.p-panel-title) {
-  color: var(--text-color);
-}
-
-:deep(.p-panel .p-panel-content) {
+.filter-section-container :deep(.p-panel-content) {
   background: transparent;
   border: none;
-  padding: 0 1rem 1rem 1rem;
-  color: var(--text-color) !important;
+  padding: 0;
+  color: var(--text-color);
 }
 
-:deep(.p-panel-header-text) {
-  color: var(--surface-0) !important;
-}
-
-:deep(.p-panel-icons) {
-  color: var(--surface-0) !important;
-}
-
-.filter-section {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2rem;
-}
-
-.filter-group {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.filter-group h3 {
-  color: var(--text-color) !important;
-  font-size: 1.1rem;
-  font-weight: 600;
-  margin: 0;
-}
-
-.filter-options {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.filter-option {
+/* Checkbox Styles */
+.filter-checkbox-container {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-}
-
-.p-field-checkbox {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  gap: var(--spacing-xs);
   cursor: pointer;
   width: 100%;
-  padding: 0.5rem;
-  border-radius: var(--border-radius);
+  padding: var(--spacing-xs);
+  border-radius: var(--border-radius-sm);
   transition: background-color 0.2s;
 }
 
-.p-field-checkbox:hover {
+.filter-checkbox-container:hover {
   background: rgba(255, 255, 255, 0.1);
 }
 
-.filter-label {
-  color: var(--text-color) !important;
+.filter-checkbox-label {
+  color: var(--text-color);
   cursor: pointer;
   user-select: none;
-  margin-left: 0.5rem;
-  font-size: 0.9rem;
 }
 
-:deep(.p-checkbox) {
-  cursor: pointer !important;
-  width: 20px !important;
-  height: 20px !important;
-  margin-right: 0.5rem;
-}
-
-:deep(.p-checkbox .p-checkbox-box) {
-  width: 20px !important;
-  height: 20px !important;
-  border-radius: 4px !important;
-  border: 2px solid var(--surface-300) !important;
-  cursor: pointer !important;
-  background: var(--surface-900) !important;
-}
-
-:deep(.p-checkbox .p-checkbox-box.p-highlight) {
-  border-color: var(--primary-color) !important;
-  background: var(--primary-color) !important;
-}
-
-:deep(.p-checkbox .p-checkbox-box .p-checkbox-icon) {
-  font-size: 14px !important;
-  color: var(--surface-0) !important;
-}
-
-:deep(.p-checkbox-label) {
-  cursor: pointer !important;
-  color: var(--text-color) !important;
-}
-
-:deep(.p-checkbox-box) {
-  cursor: pointer !important;
-}
-
-:deep(.p-checkbox-input) {
-  cursor: pointer !important;
-}
-
-@media (max-width: 768px) {
-  .filter-section {
-    grid-template-columns: 1fr;
+/* Grid Classes (nur falls die globalen noch nicht greifen) */
+.md\:grid-cols-3 {
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 </style>

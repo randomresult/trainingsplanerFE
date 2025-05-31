@@ -28,56 +28,58 @@
       <span>Fehler beim Laden der Übungen: {{ error }}</span>
     </div>
 
-    <div v-else-if="filteredExercises?.length" class="card">
-      <DataTable :value="filteredExercises" :loading="pending" stripedRows showGridlines :paginator="true" :rows="1000" :rowsPerPageOptions="[25, 50, 100, 1000]" tableStyle="min-width: 50rem">
-        <Column header="Info" style="width: 5%">
-          <template #body="{ data }">
-            <i class="pi pi-info-circle cursor-pointer" @click.stop="showDescription(data)" v-tooltip.top="'Beschreibung anzeigen'" />
-          </template>
-        </Column>
+    <div v-else-if="filteredExercises?.length" class="table-container">
+      <div class="data-table-responsive">
+        <DataTable :value="filteredExercises" :loading="pending" stripedRows showGridlines :paginator="true" :rows="20" :rowsPerPageOptions="[10, 20, 50, 100]" responsiveLayout="stack" breakpoint="960px" class="mb-md">
+          <Column header="Info" class="col-icon">
+            <template #body="{ data }">
+              <i class="pi pi-info-circle cursor-pointer" @click.stop="showDescription(data)" v-tooltip.top="'Beschreibung anzeigen'" />
+            </template>
+          </Column>
 
-        <Column field="Name" header="Name" sortable style="width: 25%">
-          <template #body="{ data }">
-            <div class="flex items-center gap-sm">
-              <span class="font-bold">{{ data.Name }}</span>
-            </div>
-          </template>
-        </Column>
+          <Column field="Name" header="Name" sortable class="col-name">
+            <template #body="{ data }">
+              <div class="flex items-center gap-sm">
+                <span class="font-bold">{{ data.Name }}</span>
+              </div>
+            </template>
+          </Column>
 
-        <Column field="Minutes" header="Dauer" sortable style="width: 10%">
-          <template #body="{ data }">
-            <Tag :value="`${data.Minutes} Min`" severity="info" />
-          </template>
-        </Column>
+          <Column field="Minutes" header="Dauer" sortable class="col-duration">
+            <template #body="{ data }">
+              <Tag :value="`${data.Minutes} Min`" severity="info" />
+            </template>
+          </Column>
 
-        <Column field="categories" header="Kategorien" style="width: 20%">
-          <template #body="{ data }">
-            <div class="flex flex-wrap gap-xs">
-              <Tag v-for="cat in data.categories" :key="cat.id" :value="cat.Name" severity="secondary" />
-            </div>
-          </template>
-        </Column>
+          <Column field="categories" header="Kategorien" class="col-tags">
+            <template #body="{ data }">
+              <div class="flex flex-wrap gap-xs">
+                <Tag v-for="cat in data.categories" :key="cat.id" :value="cat.Name" severity="secondary" />
+              </div>
+            </template>
+          </Column>
 
-        <Column field="focusareas" header="Schwerpunkte" style="width: 20%">
-          <template #body="{ data }">
-            <div class="flex flex-wrap gap-xs">
-              <Tag v-for="focus in data.focusareas" :key="focus.id" :value="focus.Name" severity="warning" />
-            </div>
-          </template>
-        </Column>
+          <Column field="focusareas" header="Schwerpunkte" class="col-tags">
+            <template #body="{ data }">
+              <div class="flex flex-wrap gap-xs">
+                <Tag v-for="focus in data.focusareas" :key="focus.id" :value="focus.Name" severity="warning" />
+              </div>
+            </template>
+          </Column>
 
-        <Column header="Aktionen" style="width: 25%">
-          <template #body="{ data }">
-            <div class="flex gap-sm">
-              <Button icon="pi pi-list" class="p-button-primary p-button-sm" @click="navigateToDetails(data.documentId)" v-tooltip.top="'Details anzeigen'" />
-              <Button icon="pi pi-pencil" class="p-button-secondary p-button-sm" @click="navigateToEdit(data.documentId)" v-tooltip.top="'Bearbeiten'" />
-              <Button icon="pi pi-copy" class="p-button-secondary p-button-sm" @click="copyExercise(data.documentId)" v-tooltip.top="'Kopieren'" />
-              <Button icon="pi pi-trash" class="p-button-danger p-button-sm" @click="deleteExercise(data.documentId)" v-tooltip.top="'Löschen'" />
-              <Button v-if="data.VideoUrl" icon="pi pi-play" class="p-button-success p-button-sm" @click="showVideo(data)" v-tooltip.top="'Video abspielen'" />
-            </div>
-          </template>
-        </Column>
-      </DataTable>
+          <Column header="Aktionen" class="col-actions">
+            <template #body="{ data }">
+              <div class="flex flex-wrap gap-xs mobile-button-group">
+                <Button icon="pi pi-list" class="p-button-primary p-button-sm" @click="navigateToDetails(data.documentId)" v-tooltip.top="'Details anzeigen'" />
+                <Button icon="pi pi-pencil" class="p-button-secondary p-button-sm" @click="navigateToEdit(data.documentId)" v-tooltip.top="'Bearbeiten'" />
+                <Button icon="pi pi-copy" class="p-button-secondary p-button-sm" @click="copyExercise(data.documentId)" v-tooltip.top="'Kopieren'" />
+                <Button icon="pi pi-trash" class="p-button-danger p-button-sm" @click="deleteExercise(data.documentId)" v-tooltip.top="'Löschen'" />
+                <Button v-if="data.VideoUrl" icon="pi pi-play" class="p-button-success p-button-sm" @click="showVideo(data)" v-tooltip.top="'Video abspielen'" />
+              </div>
+            </template>
+          </Column>
+        </DataTable>
+      </div>
     </div>
 
     <div v-else class="flex flex-col items-center gap-md p-xl text-secondary">

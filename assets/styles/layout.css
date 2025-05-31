@@ -1,10 +1,23 @@
 /* Layout Komponenten */
 
-/* Page Container */
+/* Container Varianten */
 .page-container {
   max-width: 1200px;
   margin: 0 auto;
   padding: var(--spacing-lg);
+}
+
+/* Spezialisierte Container */
+.table-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  overflow-x: auto;
+}
+
+.table-container-narrow {
+  max-width: 1000px;
+  margin: 0 auto;
+  overflow-x: auto;
 }
 
 /* Page Header */
@@ -60,6 +73,42 @@
   justify-content: flex-end;
 }
 
+/* Datatable Layouts */
+.data-table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.data-table-responsive .p-datatable-wrapper {
+  min-width: 100%;
+}
+
+/* Spalten-Varianten für Tabellen */
+.col-actions {
+  width: 150px;
+  min-width: 150px;
+}
+
+.col-icon {
+  width: 50px;
+  min-width: 50px;
+}
+
+.col-name {
+  width: 25%;
+  min-width: 200px;
+}
+
+.col-duration {
+  width: 100px;
+  min-width: 100px;
+}
+
+.col-tags {
+  width: 20%;
+  min-width: 150px;
+}
+
 /* Image Container */
 .image-container {
   width: 100%;
@@ -90,6 +139,11 @@
 .search-container {
   margin-bottom: var(--spacing-lg);
   max-width: 400px;
+  width: 100%;
+}
+
+.filter-section-container {
+  margin-bottom: var(--spacing-lg);
 }
 
 /* Responsive Utilities */
@@ -97,12 +151,39 @@
   .page-container {
     padding: var(--spacing-md);
   }
-  
+
   .card-footer {
     flex-direction: column;
   }
-  
+
   .form-container {
     padding: var(--spacing-md);
   }
-} 
+
+  /* Mobile Optimierungen für Tabellen */
+  .mobile-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+  }
+
+  .mobile-hidden {
+    display: none;
+  }
+
+  .mobile-full-width {
+    width: 100% !important;
+  }
+
+  /* Verkleinerte Buttons auf Mobilgeräten */
+  .mobile-button-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+  }
+
+  .mobile-button-group .p-button {
+    flex: 1;
+    min-width: unset;
+  }
+}
