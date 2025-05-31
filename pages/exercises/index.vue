@@ -28,7 +28,45 @@
       <span>Fehler beim Laden der Übungen: {{ error }}</span>
     </div>
 
-    <div v-else-if="filteredExercises?.length" class="table-container">
+    <div v-if="!filteredExercises?.length && !error && !pending" class="flex flex-col items-center gap-md p-xl text-secondary">
+      <i class="pi pi-info-circle text-xl"></i>
+      <span>Keine Übungen verfügbar</span>
+    </div>
+
+    <!-- Card Layout für Mobile (per CSS-Media Query) -->
+    <div v-if="filteredExercises?.length" class="exercise-cards-mobile">
+      <div v-for="exercise in filteredExercises" :key="exercise.id" class="exercise-card-mobile">
+        <div class="exercise-card-header">
+          <span class="exercise-card-title">{{ exercise.Name }}</span>
+          <div>
+            <Button icon="pi pi-ellipsis-v" class="p-button-text p-button-rounded action-menu-toggle" @click="(e) => toggleActionMenu(e, exercise)" aria-label="Aktionen" />
+          </div>
+        </div>
+
+        <div class="exercise-card-content">
+          <div class="exercise-info-row">
+            <Tag :value="`${exercise.Minutes}min`" severity="info" class="exercise-duration" />
+            <div class="exercise-categories">
+              <Tag v-for="cat in exercise.categories" :key="cat.id" :value="cat.Name" severity="secondary" class="tag-compact" />
+            </div>
+          </div>
+
+          <div class="exercise-info-row" v-if="exercise.focusareas && exercise.focusareas.length">
+            <div class="exercise-focusareas">
+              <Tag v-for="focus in exercise.focusareas" :key="focus.id" :value="focus.Name" severity="warning" class="tag-compact" />
+            </div>
+          </div>
+
+          <div class="exercise-info-row flex justify-between items-center mt-xs">
+            <i v-if="exercise.Description" class="pi pi-info-circle text-xs cursor-pointer text-primary" @click="showDescription(exercise)" />
+            <i v-if="exercise.VideoUrl" class="pi pi-play text-xs cursor-pointer text-success" @click="showVideo(exercise)" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Desktop Table Layout -->
+    <div v-if="filteredExercises?.length" class="table-container">
       <div class="data-table-responsive">
         <DataTable :value="filteredExercises" :loading="pending" stripedRows showGridlines :paginator="true" :rows="20" :rowsPerPageOptions="[10, 20, 50, 100]" responsiveLayout="stack" breakpoint="960px" class="mb-md">
           <Column header="Info" class="col-icon">
@@ -82,11 +120,6 @@
       </div>
     </div>
 
-    <div v-else class="flex flex-col items-center gap-md p-xl text-secondary">
-      <i class="pi pi-info-circle text-xl"></i>
-      <span>Keine Übungen verfügbar</span>
-    </div>
-
     <Dialog v-model:visible="showDescriptionDialog" modal header="Übungsbeschreibung" :style="{ width: '50vw' }" :breakpoints="{ '960px': '75vw', '641px': '90vw' }">
       <template v-if="selectedExercise">
         <h3 class="mb-md">{{ selectedExercise.Name }}</h3>
@@ -100,6 +133,9 @@
         <iframe :src="selectedExercise.VideoUrl.replace('watch?v=', 'embed/')" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen class="w-full h-full"></iframe>
       </div>
     </Dialog>
+
+    <!-- Action Menu für mobile Ansicht -->
+    <Menu ref="actionMenu" :model="selectedExerciseForMenu ? getActionMenuItems(selectedExerciseForMenu) : []" :popup="true" />
   </div>
 </template>
 
@@ -120,6 +156,7 @@ import Dialog from "primevue/dialog";
 import { useToast } from "primevue/usetoast";
 import { api } from "~/services/api";
 import ExerciseFilter from "~/components/exercises/ExerciseFilter.vue";
+import Menu from "primevue/menu";
 
 const confirm = useConfirm();
 const toast = useToast();
@@ -127,6 +164,8 @@ const exercises = ref([]);
 const loading = ref(true);
 const error = ref(null);
 const pending = ref(false);
+const actionMenu = ref(null);
+const selectedExerciseForMenu = ref(null);
 
 // Filter State
 const activeFilters = ref({
@@ -173,6 +212,50 @@ const loadExercises = async () => {
 
 // Gefilterte Exercises
 const filteredExercises = ref([]);
+
+// Action Menu Items
+const getActionMenuItems = (exercise) => {
+  const items = [
+    {
+      label: "Details anzeigen",
+      icon: "pi pi-list",
+      command: () => navigateToDetails(exercise.documentId),
+    },
+    {
+      label: "Bearbeiten",
+      icon: "pi pi-pencil",
+      command: () => navigateToEdit(exercise.documentId),
+    },
+    {
+      label: "Kopieren",
+      icon: "pi pi-copy",
+      command: () => copyExercise(exercise.documentId),
+    },
+    {
+      label: "Löschen",
+      icon: "pi pi-trash",
+      class: "text-danger",
+      command: () => deleteExercise(exercise.documentId),
+    },
+  ];
+
+  if (exercise.VideoUrl) {
+    items.push({
+      label: "Video abspielen",
+      icon: "pi pi-play",
+      class: "text-success",
+      command: () => showVideo(exercise),
+    });
+  }
+
+  return items;
+};
+
+// Toggle Action Menu
+const toggleActionMenu = (event, exercise) => {
+  selectedExerciseForMenu.value = exercise;
+  actionMenu.value.toggle(event);
+};
 
 const deleteExercise = async (documentId) => {
   try {
@@ -250,5 +333,83 @@ onMounted(() => {
 </script>
 
 <style>
-/* Keine individuellen Styles mehr nötig, da alles über globale Klassen gesteuert wird */
+/* Mobile Exercise Cards */
+.exercise-cards-mobile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+}
+
+/* Verstecke Cards auf Desktop */
+@media (min-width: 960px) {
+  .exercise-cards-mobile {
+    display: none;
+  }
+}
+
+/* Verstecke DataTable auf Mobilgeräten */
+@media (max-width: 959px) {
+  .table-container {
+    display: none;
+  }
+}
+
+.exercise-card-mobile {
+  background: var(--surface-card);
+  border-radius: var(--border-radius);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+  padding: var(--spacing-sm);
+  border: 1px solid var(--surface-border);
+  margin-bottom: var(--spacing-xs);
+}
+
+.exercise-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-xs);
+}
+
+.exercise-card-title {
+  font-weight: bold;
+  font-size: 1rem;
+}
+
+.exercise-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.exercise-info-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  align-items: center;
+}
+
+.exercise-categories,
+.exercise-focusareas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.action-menu-toggle {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+}
+
+.tag-compact {
+  padding: 0.15rem 0.5rem;
+  font-size: 0.75rem;
+}
+
+.exercise-duration {
+  font-size: 0.75rem;
+  padding: 0.15rem 0.5rem;
+}
 </style>
