@@ -43,7 +43,12 @@ Ein System zur Verwaltung von Trainingseinheiten, methodischen Reihen, Spielern 
 ### **UI Features**
 
 - Responsive Design
-- Kompaktes Hauptmenü mit optimierter Navigation:
+- Adaptive Navigation-System:
+  - Kompaktes Desktop-Hauptmenü mit Buttons
+  - Mobile Sidebar-Menü mit Hamburger-Toggle
+  - Touch-optimierte Interaktionselemente
+  - Verbesserte Benutzerfreundlichkeit auf kleinen Bildschirmen
+- Strukturiertes Menü mit klaren Kategorien:
   - Dashboard (Icon)
   - Training
     - Aktuelle Trainings (letzte 10)
@@ -375,7 +380,13 @@ if (!await checkPlayerAccess(playerDocumentId, activeClub.documentId)) {
 - Klare visuelle Rückmeldung bei Hover-Zuständen
 - Konsistente Klickbereiche für bessere Bedienbarkeit
 - Eindeutige Aktions-Buttons mit Icons für intuitive Bedienung
-- Mobile-optimierte Buttongruppen (.mobile-button-group)
+- Mobile-optimierte Komponenten:
+  - Touch-freundliche Klickbereiche (min. 48px)
+  - Slide-in Sidebar für mobile Navigation
+  - Deutlich sichtbare aktive Zustände
+  - Optimierte Club-Auswahl für mobile Geräte
+  - Zugängliche Schließen-Buttons für Overlays
+  - Mobile-optimierte Buttongruppen (.mobile-button-group)
 
 ## Funktionale Anforderungen
 

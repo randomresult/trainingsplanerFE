@@ -128,6 +128,15 @@ Begin check-in process and document analysis.
 
 ### Added
 
+- Mobile-optimiertes Hauptmenü:
+
+  - Responsive Hamburger-Menü für mobile Geräte
+  - Touch-optimierte Sidebar-Navigation mit Slide-in Animation
+  - Dedizierte mobile Club-Switcher Position
+  - Touch-freundliche Navigationselemente (min. 48px Größe)
+  - Verbesserte visuelle Rückmeldung für aktive Menüpunkte
+  - Optimierte Platznutzung auf kleinen Bildschirmen
+
 - Umfassendes CSS-Framework für konsistentere Layouts:
 
   - Einheitliche Tabellenlayouts mit standardisierten Spaltenbreiten
@@ -211,6 +220,14 @@ Begin check-in process and document analysis.
   - Responsives Design und Dark Theme
 
 ### Changed
+
+- Komplette Überarbeitung der Hauptnavigation:
+
+  - Desktop: Optimierte Button-basierte Navigation
+  - Mobile: Sidebar-Menü statt vertikaler Button-Liste
+  - Verbesserte Zugänglichkeit und Benutzerfreundlichkeit
+  - Klare Strukturierung der Navigationselemente
+  - Optimierte Positionierung des Club-Switchers
 
 - Überarbeitung der Übungsliste:
 

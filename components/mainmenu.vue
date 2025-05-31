@@ -1,16 +1,24 @@
 <template>
-  <nav class="surface-ground border-bottom-1 surface-border">
+  <nav class="surface-ground border-bottom-1 surface-border main-nav">
     <div class="container">
       <div class="nav-wrapper">
-        <!-- Logo/Brand area -->
-        <div class="brand-section">
+        <!-- Logo and Mobile Menu Toggle -->
+        <div class="header-section">
           <NuxtLink to="/" class="brand-link">
             <img src="/Logo.svg" alt="Brand Logo" class="brand-logo" />
           </NuxtLink>
+
+          <!-- Mobile Menu Toggle -->
+          <Button v-if="isMobile" icon="pi pi-bars" @click="isMenuOpen = !isMenuOpen" class="menu-toggle-button p-button-text p-button-rounded" aria-label="Toggle menu" />
         </div>
 
-        <!-- Navigation Links -->
-        <div class="nav-links">
+        <!-- Club Switcher for Mobile -->
+        <div v-if="authStore.isAuthenticated && isMobile" class="club-switcher-mobile">
+          <Dropdown v-model="selectedClub" :options="authStore.userClubs" optionLabel="Name" placeholder="Verein auswählen" class="club-dropdown w-full" />
+        </div>
+
+        <!-- Desktop Navigation Links -->
+        <div v-if="!isMobile" class="nav-links-desktop">
           <NuxtLink v-for="item in menuItems" :key="item.to" :to="item.to">
             <Button
               :label="item.label"
@@ -25,12 +33,12 @@
             />
           </NuxtLink>
 
-          <!-- Club Switcher -->
+          <!-- Club Switcher for Desktop -->
           <div v-if="authStore.isAuthenticated" class="club-switcher">
-            <Dropdown v-model="selectedClub" :options="authStore.userClubs" optionLabel="Name" placeholder="Verein auswählen" class="club-dropdown" panelClass="club-dropdown-panel" optionClass="club-dropdown-item" />
+            <Dropdown v-model="selectedClub" :options="authStore.userClubs" optionLabel="Name" placeholder="Verein auswählen" class="club-dropdown" />
           </div>
 
-          <!-- Auth Buttons -->
+          <!-- Auth Buttons for Desktop -->
           <div class="auth-buttons">
             <Button v-if="authStore.isAuthenticated" icon="pi pi-power-off" label="Abmelden" severity="danger" @click="handleLogout" class="nav-button logout-button" />
             <NuxtLink v-else to="/login">
@@ -40,6 +48,32 @@
         </div>
       </div>
     </div>
+
+    <!-- Mobile Menu Overlay -->
+    <Sidebar v-model:visible="isMenuOpen" position="right" class="mobile-menu-sidebar">
+      <div class="mobile-menu-content">
+        <div class="mobile-menu-header">
+          <h3 class="mobile-menu-title">Menü</h3>
+          <Button icon="pi pi-times" @click="isMenuOpen = false" class="p-button-rounded p-button-text mobile-menu-close" aria-label="Close menu" />
+        </div>
+
+        <!-- Mobile Navigation Links -->
+        <div class="mobile-nav-links">
+          <NuxtLink v-for="item in menuItems" :key="item.to" :to="item.to" @click="isMenuOpen = false" class="mobile-nav-link" :class="{ active: isActivePath(item.to) }">
+            <i :class="item.icon"></i>
+            <span>{{ item.label || "Dashboard" }}</span>
+          </NuxtLink>
+        </div>
+
+        <!-- Auth Buttons for Mobile -->
+        <div class="mobile-auth-buttons">
+          <Button v-if="authStore.isAuthenticated" icon="pi pi-power-off" label="Abmelden" severity="danger" @click="handleLogout" class="w-full mb-md" />
+          <NuxtLink v-else to="/login" class="w-full">
+            <Button icon="pi pi-sign-in" label="Anmelden" severity="success" class="w-full" />
+          </NuxtLink>
+        </div>
+      </div>
+    </Sidebar>
   </nav>
 </template>
 
@@ -48,6 +82,7 @@ import { ref, onMounted, onUnmounted, computed, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useAuthStore } from "~/stores/auth";
 import Dropdown from "primevue/dropdown";
+import Sidebar from "primevue/sidebar";
 
 const route = useRoute();
 const router = useRouter();
@@ -311,35 +346,116 @@ nav {
   border-color: var(--green-600) !important;
 }
 
-/* Mobile Styles */
-@media (max-width: 768px) {
-  .nav-wrapper {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1rem;
-  }
+.main-nav {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
 
-  .nav-links {
-    flex-direction: column;
-  }
+/* Desktop Header Styles */
+.header-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
 
-  .auth-buttons {
-    margin-left: 0;
-    margin-top: 1rem;
-  }
+.nav-links-desktop {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
 
-  .club-switcher {
-    margin: 0.5rem 0;
-    width: 100%;
-  }
+/* Mobile Menu Toggle */
+.menu-toggle-button {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-color);
+  background: transparent;
+  border: none;
+}
 
-  :deep(.club-dropdown) {
-    width: 100%;
-  }
+.menu-toggle-button:hover {
+  background: var(--surface-800);
+}
 
-  :deep(.nav-button) {
-    width: 100%;
-    justify-content: flex-start;
-  }
+/* Mobile Club Switcher */
+.club-switcher-mobile {
+  width: 100%;
+  padding: 0.5rem 0;
+}
+
+/* Mobile Menu Sidebar */
+:deep(.mobile-menu-sidebar) {
+  width: 80vw;
+  max-width: 300px;
+  background: var(--surface-900);
+}
+
+.mobile-menu-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1rem;
+}
+
+.mobile-menu-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.mobile-menu-title {
+  margin: 0;
+  color: var(--text-color);
+  font-size: 1.25rem;
+}
+
+.mobile-menu-close {
+  color: var(--text-color);
+}
+
+/* Mobile Navigation Links */
+.mobile-nav-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.mobile-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--border-radius);
+  color: var(--text-color);
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+
+.mobile-nav-link:hover {
+  background: var(--surface-800);
+}
+
+.mobile-nav-link.active {
+  background: var(--primary-color);
+  color: var(--primary-text-color);
+}
+
+.mobile-nav-link i {
+  font-size: 1.25rem;
+  width: 24px;
+  text-align: center;
+}
+
+/* Mobile Auth Buttons */
+.mobile-auth-buttons {
+  margin-top: auto;
+  padding-top: 1rem;
 }
 </style>
