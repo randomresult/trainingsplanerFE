@@ -41,6 +41,7 @@
     "@vitejs/plugin-vue": "^5.2.0",
     "@vue/test-utils": "^2.4.6",
     "happy-dom": "^15.11.7",
+    "husky": "^9.1.7",
     "vitest": "^2.1.5"
   }
 }
