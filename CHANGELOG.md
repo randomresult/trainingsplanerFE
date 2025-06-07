@@ -128,6 +128,18 @@ Begin check-in process and document analysis.
 
 ### Added
 
+- Dedizierte Spieler-Bearbeitungsseite:
+
+  - Neue Route `/player/edit/[documentId]` für das Bearbeiten von Spielern
+  - Zugriffskontrolle, um sicherzustellen, dass nur Spieler des aktiven Clubs bearbeitet werden können
+  - Fehlerbehandlung mit benutzerfreundlichen Meldungen
+  - Navigationsoption zurück zur Spielerübersicht
+  - Erweiterte Material- und Ausrüstungsverwaltung:
+    - Dynamisches Hinzufügen und Entfernen von Schlägern
+    - Verwaltung von Hölzern und Belägen (VH/RH)
+    - Responsive Benutzeroberfläche mit visueller Rückmeldung
+    - Automatisches Speichern und Laden des Materials
+
 - Verbesserte Suchfunktionalität für Übungen:
 
   - Volltextsuche im Namen und in der Beschreibung der Übungen
@@ -207,6 +219,14 @@ Begin check-in process and document analysis.
 - Neue kompakte Listenansicht für Übungen
 - Info-Icon für schnellen Zugriff auf Übungsbeschreibungen
 - Verbesserte Zeitanzeige mit Warnhinweis bei Überschreitung der üblichen Trainingsdauer
+- Kompakte Spielerliste mit Action-Menü:
+  - Mobile: Optimierte Card-Ansicht mit kompaktem Layout
+  - Desktop: Effiziente Tabellendarstellung
+  - Aktionen hinter Ellipsis-Menü für verbesserte Mobile-Nutzung
+  - Vereinheitlichtes Design mit der Übungsliste
+  - Verbesserter Avatar-Display mit optimierter Größe
+  - Bestätigungsdialog vor dem Löschen eines Spielers
+  - Optimierte Ladezeiten durch direkten API-Zugriff
 - Implementierung umfangreicher Testsuite:
   - Unit Tests für TrainingForm Komponente
   - Validierung von Formulareingaben

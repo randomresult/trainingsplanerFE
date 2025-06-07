@@ -58,15 +58,80 @@
             />
           </div>
 
-          <!-- Video URL Field -->
-          <div class="form-field">
-            <label for="videoUrl" class="field-label">Video URL</label>
-            <InputText
-              id="videoUrl"
-              v-model="formData.VideoUrl"
-              placeholder="https://vimeo.com/... oder https://youtube.com/..."
-              class="w-full"
-            />
+          <!-- Videos Section -->
+          <div class="videos-section">
+            <div class="videos-header">
+              <h3 class="videos-title">Videos</h3>
+              <Button
+                  type="button"
+                  icon="pi pi-plus"
+                  label="Video hinzufügen"
+                  @click="addVideo"
+                  class="p-button-secondary"
+              />
+            </div>
+
+            <TransitionGroup
+                name="videos-list"
+                tag="div"
+                class="videos-list"
+            >
+              <div v-for="(video, index) in formData.videos"
+                   :key="video.id"
+                   class="video-item">
+                <div class="video-header">
+                  <span class="video-number">{{ index + 1 }}</span>
+                  <Button
+                      v-if="index > 0"
+                      type="button"
+                      icon="pi pi-arrow-up"
+                      class="p-button-text p-button-sm"
+                      @click="moveVideo(index, index - 1)"
+                  />
+                  <Button
+                      v-if="index < formData.videos.length - 1"
+                      type="button"
+                      icon="pi pi-arrow-down"
+                      class="p-button-text p-button-sm"
+                      @click="moveVideo(index, index + 1)"
+                  />
+                  <Button
+                      type="button"
+                      icon="pi pi-trash"
+                      class="p-button-text p-button-danger p-button-sm"
+                      @click="removeVideo(index)"
+                  />
+                </div>
+
+                <div class="video-content">
+                  <div class="form-field">
+                    <label :for="'video-title-' + index" class="field-label">
+                      Video-Titel
+                    </label>
+                    <InputText
+                        :id="'video-title-' + index"
+                        v-model="video.title"
+                        placeholder="Titel des Videos (optional)"
+                    />
+                  </div>
+
+                  <div class="form-field">
+                    <label :for="'video-url-' + index" class="field-label required">
+                      Video URL
+                    </label>
+                    <InputText
+                        :id="'video-url-' + index"
+                        v-model="video.url"
+                        placeholder="https://vimeo.com/... oder https://youtube.com/..."
+                        :class="{ 'p-invalid': errors[`video-${index}-url`] }"
+                    />
+                    <small v-if="errors[`video-${index}-url`]" class="error-text">
+                      {{ errors[`video-${index}-url`] }}
+                    </small>
+                  </div>
+                </div>
+              </div>
+            </TransitionGroup>
           </div>
 
           <!-- Categories MultiSelect -->
@@ -272,7 +337,7 @@ const formData = ref({
   Name: '',
   Description: '',
   Minutes: 0,
-  VideoUrl: '',
+  videos: [],
   Hint: '',
   categories: [],
   focusareas: [],
@@ -370,7 +435,7 @@ const loadExercise = async (documentId) => {
     console.log('Loading exercise with documentId:', documentId)
     
     const response = await api.get(
-      `/exercises/${documentId}?populate[0]=Steps&populate[1]=categories&populate[2]=focusareas&populate[3]=playerlevels&populate[4]=Steps.Image`
+      `/exercises/${documentId}?populate[Videos]=*&populate[Steps][populate]=*&populate[categories]=*&populate[focusareas]=*&populate[playerlevels]=*`
     )
     
     if (response.data) {
@@ -387,7 +452,12 @@ const loadExercise = async (documentId) => {
         Name: exercise.Name || '',
         Description: exercise.Description || '',
         Minutes: exercise.Minutes || 0,
-        VideoUrl: exercise.VideoUrl || '',
+        videos: (exercise.Videos || []).map(video => ({
+          id: !isTemplateMode.value ? video.id : Date.now() + Math.random(),
+          __component: 'elements.video',
+          title: video.title || '',
+          url: video.url || ''
+        })),
         Hint: exercise.Hint || '',
         Steps: (exercise.Steps || []).map(step => ({
           documentId: !isTemplateMode.value ? step.documentId : null,
@@ -533,7 +603,11 @@ const handleSubmit = async () => {
         Name: formData.value.Name,
         Description: formData.value.Description || '',
         Minutes: formData.value.Minutes || 0,
-        VideoUrl: formData.value.VideoUrl || '',
+        Videos: formData.value.videos.map(video => ({
+          __component: 'elements.video',
+          title: video.title || '',
+          url: video.url || ''
+        })),
         Hint: formData.value.Hint || '',
         Steps: formData.value.Steps.map(step => {
           const stepData = {
@@ -611,6 +685,26 @@ onMounted(async () => {
     await loadExercise(route.query.template)
   }
 })
+
+// Videos Funktionen
+const addVideo = () => {
+  formData.value.videos.push({
+    id: Date.now() + Math.random(),
+    __component: 'elements.video',
+    title: '',
+    url: ''
+  })
+}
+
+const removeVideo = (index) => {
+  formData.value.videos.splice(index, 1)
+}
+
+const moveVideo = (fromIndex, toIndex) => {
+  const videos = formData.value.videos
+  const video = videos.splice(fromIndex, 1)[0]
+  videos.splice(toIndex, 0, video)
+}
 </script>
 
 <style scoped>
@@ -1037,5 +1131,83 @@ onMounted(async () => {
   margin-top: 0.5rem;
   font-size: 0.875rem;
   color: var(--text-color-secondary);
+}
+
+/* Videos Section */
+.videos-section {
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  padding: 1.5rem;
+  background: var(--surface-ground);
+}
+
+.videos-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.videos-title {
+  margin: 0;
+  color: var(--text-color);
+  font-size: 1.25rem;
+}
+
+.videos-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.video-item {
+  background: var(--surface-card);
+  border-radius: var(--border-radius);
+  padding: 1.5rem;
+  border: 1px solid var(--surface-border);
+  transition: all 0.3s ease;
+}
+
+.video-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.video-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: var(--primary-color);
+  color: var(--surface-0);
+  border-radius: 50%;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.video-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Videos List Transitions */
+.videos-list-move,
+.videos-list-enter-active,
+.videos-list-leave-active {
+  transition: all 0.5s ease;
+}
+
+.videos-list-enter-from,
+.videos-list-leave-to {
+  opacity: 0;
+  transform: translateX(30px);
+}
+
+.videos-list-leave-active {
+  position: absolute;
 }
 </style>

@@ -56,7 +56,7 @@
 
           <div class="exercise-info-row flex justify-between items-center mt-xs">
             <i v-if="exercise.Description" class="pi pi-info-circle text-xs cursor-pointer text-primary" @click="showDescription(exercise)" />
-            <i v-if="exercise.VideoUrl" class="pi pi-play text-xs cursor-pointer text-success" @click="showVideo(exercise)" />
+            <i v-if="exercise.videos && exercise.videos.length > 0" class="pi pi-play text-xs cursor-pointer text-success" @click="showVideo(exercise)" />
           </div>
         </div>
       </div>
@@ -109,7 +109,7 @@
                 <Button icon="pi pi-pencil" class="p-button-secondary p-button-sm" @click="navigateToEdit(data.documentId)" v-tooltip.top="'Bearbeiten'" />
                 <Button icon="pi pi-copy" class="p-button-secondary p-button-sm" @click="copyExercise(data.documentId)" v-tooltip.top="'Kopieren'" />
                 <Button icon="pi pi-trash" class="p-button-danger p-button-sm" @click="deleteExercise(data.documentId)" v-tooltip.top="'Löschen'" />
-                <Button v-if="data.VideoUrl" icon="pi pi-play" class="p-button-success p-button-sm" @click="showVideo(data)" v-tooltip.top="'Video abspielen'" />
+                <Button v-if="data.videos && data.videos.length > 0" icon="pi pi-play" class="p-button-success p-button-sm" @click="showVideo(data)" v-tooltip.top="'Videos ansehen'" />
               </div>
             </template>
           </Column>
@@ -125,9 +125,14 @@
       </template>
     </Dialog>
 
-    <Dialog v-model:visible="showVideoDialog" modal header="Übungsvideo" :style="{ width: '80vw' }" :breakpoints="{ '960px': '75vw', '641px': '90vw' }">
-      <div v-if="selectedExercise?.VideoUrl" class="aspect-video w-full">
-        <iframe :src="selectedExercise.VideoUrl.replace('watch?v=', 'embed/')" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen class="w-full h-full"></iframe>
+    <Dialog v-model:visible="showVideoDialog" modal :header="selectedExercise?.videos?.length > 1 ? 'Übungsvideos' : 'Übungsvideo'" :style="{ width: '80vw' }" :breakpoints="{ '960px': '75vw', '641px': '90vw' }">
+      <div v-if="selectedExercise?.videos && selectedExercise.videos.length > 0" class="videos-container">
+        <div v-for="(video, index) in selectedExercise.videos" :key="index" class="video-item">
+          <h4 v-if="video.title" class="video-title">{{ video.title }}</h4>
+          <div class="aspect-video w-full mb-md">
+            <iframe :src="video.url?.replace('watch?v=', 'embed/')" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen class="w-full h-full"></iframe>
+          </div>
+        </div>
       </div>
     </Dialog>
 
@@ -177,13 +182,14 @@ const loadExercises = async () => {
   pending.value = true;
   try {
     console.log("Lade Übungen mit erweiterter Pagination...");
-    const response = await api.get("/exercises?populate=*&pagination[pageSize]=100");
+    const response = await api.get("/exercises?populate[Videos]=*&populate[categories]=*&populate[focusareas]=*&pagination[pageSize]=100");
     console.log("API Antwort erhalten. Anzahl Übungen:", response.data.length);
 
     const mappedExercises = response.data.map((exercise) => ({
       ...exercise,
       categories: exercise.categories || [],
       focusareas: exercise.focusareas || [],
+      videos: exercise.Videos || [],
     }));
     console.log("Übungen nach Mapping:", mappedExercises.length);
 
@@ -236,9 +242,9 @@ const getActionMenuItems = (exercise) => {
     },
   ];
 
-  if (exercise.VideoUrl) {
+  if (exercise.videos && exercise.videos.length > 0) {
     items.push({
-      label: "Video abspielen",
+      label: exercise.videos.length > 1 ? "Videos ansehen" : "Video ansehen",
       icon: "pi pi-play",
       class: "text-success",
       command: () => showVideo(exercise),
@@ -435,5 +441,29 @@ onMounted(() => {
 .exercise-duration {
   font-size: 0.75rem;
   padding: 0.15rem 0.5rem;
+}
+
+/* Video Dialog Styles */
+.videos-container {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.video-item {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.video-item:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.video-title {
+  margin-bottom: 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-color);
 }
 </style>

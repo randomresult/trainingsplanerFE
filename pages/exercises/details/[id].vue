@@ -57,14 +57,15 @@
           <section v-if="exercise.Description" class="description-section">
             <h3 class="section-title">Beschreibung</h3>
             <div class="exercise-description" v-html="exercise.Description"></div>
-            <div v-if="exercise.VideoUrl" class="video-hint">
-              <VideoModal 
-                :url="exercise.VideoUrl"
-                :title="exercise.Name"
-                buttonLabel="Video ansehen"
-                :useButton="true"
-                class="video-badge"
-              />
+            <!-- Videos Section -->
+            <div v-if="displayVideos.length > 0" class="videos-section">
+              <h4 class="videos-title">{{ displayVideos.length > 1 ? 'Videos' : 'Video' }}</h4>
+              <div class="videos-grid">
+                <div v-for="(video, index) in displayVideos" :key="index" class="video-card" @click="openVideo(video)">
+                  <i class="pi pi-play-circle video-icon"></i>
+                  <span class="video-title">{{ video.title }}</span>
+                </div>
+              </div>
             </div>
           </section>
 
@@ -159,10 +160,18 @@
     :image-url="selectedImageUrl"
     :title="selectedImageTitle"
   />
+  
+  <!-- Video Modal -->
+  <VideoModal
+    v-if="selectedVideo"
+    v-model:visible="showVideoModal"
+    :url="selectedVideo.url"
+    :title="selectedVideo.title"
+  />
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
 import ExerciseForm from '~/components/exercises/ExerciseForm.vue'
@@ -177,7 +186,7 @@ const loading = ref(false)
 // Exercise laden mit allen Relationen
 const { data: exerciseData, pending, error } = await useAsyncData(
   'exercise',
-  () => api.get(`/exercises/${documentId}?populate[Steps][populate]=*&populate[categories][populate]=*&populate[focusareas][populate]=*`)
+  () => api.get(`/exercises/${documentId}?populate[Videos]=*&populate[Steps][populate]=*&populate[categories]=*&populate[focusareas]=*`)
 )
 
 // Exercise ref
@@ -190,7 +199,32 @@ const exercise = ref({
   Steps: [],
   categories: [],
   focusareas: [],
+  videos: [],
   VideoUrl: ''
+})
+
+// Computed für Video-Anzeige (unterstützt sowohl neue videos als auch altes VideoUrl)
+const displayVideos = computed(() => {
+  // Zuerst prüfen ob es neue Videos gibt
+  if (exercise.value.videos && exercise.value.videos.length > 0) {
+    console.log('Videos gefunden:', exercise.value.videos)
+    return exercise.value.videos.map((video, index) => ({
+      url: video.url,
+      title: video.headline || `Video ${index + 1}`
+    }))
+  }
+  
+  // Fallback für alte VideoUrl Struktur
+  if (exercise.value.VideoUrl) {
+    console.log('Fallback auf VideoUrl:', exercise.value.VideoUrl)
+    return [{
+      url: exercise.value.VideoUrl,
+      title: 'Video'
+    }]
+  }
+  
+  console.log('Keine Videos gefunden')
+  return []
 })
 
 // Watch auf exerciseData und verarbeite die Daten
@@ -213,7 +247,8 @@ watch(exerciseData, (newData) => {
       })) || [],
       categories: data.categories || [],
       focusareas: data.focusareas || [],
-      VideoUrl: data.VideoUrl
+      videos: data.Videos || [],
+      VideoUrl: data.VideoUrl || ''
     }
   }
 }, { immediate: true })
@@ -249,6 +284,15 @@ const openImageModal = (step) => {
     selectedImageTitle.value = step.Name
     showImageModal.value = true
   }
+}
+
+// Video öffnen
+const selectedVideo = ref(null)
+const showVideoModal = ref(false)
+
+const openVideo = (video) => {
+  selectedVideo.value = video
+  showVideoModal.value = true
 }
 
 const printExercise = () => {
@@ -681,5 +725,62 @@ const printExercise = () => {
 
 .video-hint {
   margin-top: 1rem;
+}
+
+.videos-section {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: var(--surface-ground);
+  border-radius: var(--border-radius);
+}
+
+.videos-title {
+  margin: 0 0 1rem 0;
+  color: var(--text-color);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.videos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.video-card {
+  position: relative;
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  padding: 1rem;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.video-card:hover {
+  box-shadow: var(--card-shadow);
+  transform: translateY(-2px);
+}
+
+.video-icon {
+  font-size: 2rem;
+  color: var(--primary-color);
+  margin-bottom: 0.5rem;
+}
+
+.video-title {
+  color: var(--text-color);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.video-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-height: 100px;
+  justify-content: center;
 }
 </style>
