@@ -1,5 +1,8 @@
+import { defineNuxtRouteMiddleware } from '#app'
+import { useAuthStore } from '~/stores/auth'
+
 export default defineNuxtRouteMiddleware((to, from) => {
-  const authStore = useAuthStore()
+  const authStore = useAuthStore() as any
 
   // Check if user is authenticated
   if (!authStore.isAuthenticated) {
@@ -19,4 +22,4 @@ export default defineNuxtRouteMiddleware((to, from) => {
 
   // Fallback - redirect to login
   return navigateTo('/login')
-}
+})
