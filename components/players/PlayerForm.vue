@@ -62,6 +62,12 @@
             <MultiSelect id="traininggroups" v-model="formData.traininggroups" :options="trainingGroupsOptions" optionLabel="Name" :filter="true" placeholder="Trainingsgruppen auswählen" display="chip" class="w-full" />
           </div>
 
+          <!-- Individual Exercises MultiSelect -->
+          <div class="form-field">
+            <label for="individualExercises" class="field-label">Individuelle Übungen</label>
+            <MultiSelect id="individualExercises" v-model="formData.individualExercises" :options="exercisesOptions" optionLabel="Name" :filter="true" placeholder="Übungen auswählen" display="chip" class="w-full" />
+          </div>
+
           <!-- Material Section -->
           <div class="form-field">
             <div class="material-header">
@@ -155,6 +161,7 @@ const formData = ref({
   playerlevel: null,
   teams: [],
   traininggroups: [],
+  individualExercises: [],
   Material: [],
 });
 
@@ -162,6 +169,7 @@ const formData = ref({
 const playerLevelsOptions = ref([]);
 const teamsOptions = ref([]);
 const trainingGroupsOptions = ref([]);
+const exercisesOptions = ref([]);
 
 // Validierung
 const validateForm = () => {
@@ -184,7 +192,12 @@ const validateForm = () => {
 // Lade Optionen aus Strapi
 const loadOptions = async () => {
   try {
-    const [playerLevelsData, teamsData, trainingGroupsData] = await Promise.all([api.get("/playerlevels?populate=*"), api.get("/teams?populate=*"), api.get("/traininggroups?populate=*")]);
+    const [playerLevelsData, teamsData, trainingGroupsData, exercisesData] = await Promise.all([
+      api.get("/playerlevels?populate=*"), 
+      api.get("/teams?populate=*"), 
+      api.get("/traininggroups?populate=*"),
+      api.get("/exercises?populate=*")
+    ]);
 
     playerLevelsOptions.value = playerLevelsData.data.map((level) => ({
       id: level.id,
@@ -203,6 +216,12 @@ const loadOptions = async () => {
       Name: group.Name,
       documentId: group.documentId,
     }));
+
+    exercisesOptions.value = exercisesData.data.map((exercise) => ({
+      id: exercise.id,
+      Name: exercise.Name,
+      documentId: exercise.documentId,
+    }));
   } catch (error) {
     console.error("Error loading options:", error);
     toast.add({
@@ -220,7 +239,7 @@ const loadPlayer = async (documentId) => {
   try {
     console.log("Starting to load player with ID:", documentId);
 
-    const response = await api.get(`/players/${documentId}?populate=*`);
+    const response = await api.get(`/players/${documentId}?populate[teams]=*&populate[traininggroups]=*&populate[playerlevel]=*&populate[individualExercises]=*&populate[Material]=*`);
 
     console.log("Complete API Response:", response);
 
@@ -261,6 +280,11 @@ const loadPlayer = async (documentId) => {
           Name: group.Name,
           documentId: group.documentId,
         })),
+        individualExercises: player.individualExercises ? player.individualExercises.map((exercise) => ({
+          id: exercise.id,
+          Name: exercise.Name,
+          documentId: exercise.documentId,
+        })) : [],
         Material: materialData,
       };
 
@@ -317,6 +341,7 @@ const handleSubmit = async () => {
         playerlevel: formData.value.playerlevel?.id,
         teams: formData.value.teams.map((team) => team.id),
         traininggroups: formData.value.traininggroups.map((group) => group.id),
+        individualExercises: formData.value.individualExercises.map((exercise) => exercise.id),
         Material: formattedMaterial,
       },
     };

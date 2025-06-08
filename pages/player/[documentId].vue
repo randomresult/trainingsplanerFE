@@ -95,6 +95,51 @@
         </template>
       </Card>
 
+      <!-- Individuelle Übungen -->
+      <Card class="card-container">
+        <template #header>
+          <div class="flex justify-between items-center p-md">
+            <h3 class="text-lg font-semibold m-0">Individuelle Übungen</h3>
+            <NuxtLink :to="`/player/edit/${player.documentId}`">
+              <Button
+                label="Bearbeiten"
+                icon="pi pi-pencil"
+                class="p-button-secondary p-button-sm"
+              />
+            </NuxtLink>
+          </div>
+        </template>
+        <template #content>
+          <div v-if="player.individualExercises?.length > 0" class="exercises-grid">
+            <div v-for="exercise in player.individualExercises" 
+                 :key="exercise.id" 
+                 class="exercise-card"
+                 @click="navigateToExercise(exercise.documentId)">
+              <div class="exercise-header">
+                <h4 class="exercise-title">{{ exercise.Name }}</h4>
+                <i class="pi pi-arrow-right exercise-arrow"></i>
+              </div>
+              <div v-if="exercise.Description" class="exercise-description" v-html="exercise.Description"></div>
+              <div v-if="exercise.Minutes" class="exercise-duration">
+                <i class="pi pi-clock"></i>
+                <span>{{ exercise.Minutes }} Minuten</span>
+              </div>
+            </div>
+          </div>
+          <div v-else class="flex flex-col items-center gap-md p-xl text-secondary">
+            <i class="pi pi-info-circle text-xl"></i>
+            <span>Keine individuellen Übungen zugewiesen</span>
+            <NuxtLink :to="`/player/edit/${player.documentId}`">
+              <Button
+                label="Übungen zuweisen"
+                icon="pi pi-plus"
+                class="p-button-primary"
+              />
+            </NuxtLink>
+          </div>
+        </template>
+      </Card>
+
       <!-- Trainingsübersicht -->
       <Card class="card-container">
         <template #header>
@@ -198,14 +243,29 @@ const loadPlayer = async (documentId) => {
     }
 
     // Wenn Zugriff erlaubt, lade die Spielerdetails
-    const response = await api.get(`/players/${documentId}?populate[playerlevel][populate]=*&populate[teams][populate]=*&populate[traininggroups][populate]=*&populate[Material][populate]=*&populate[trainings][populate]=*`)
-    
-    if (response?.data) {
-      player.value = response.data
-      playerTrainings.value = response.data.trainings || []
-      console.log('Loaded player data:', player.value)
-    } else {
-      throw new Error('Spieler nicht gefunden')
+    try {
+      // Versuche zuerst mit populate=*
+      const response = await api.get(`/players/${documentId}?populate=*`)
+      
+      if (response?.data) {
+        player.value = response.data
+        playerTrainings.value = response.data.trainings || []
+        console.log('Loaded player data with individualExercises:', player.value)
+        return
+      }
+    } catch (error) {
+      console.warn('Failed to load with individualExercises, trying without:', error)
+      
+      // Fallback mit minimaler Population
+      const response = await api.get(`/players/${documentId}?populate=playerlevel,teams,traininggroups,Material,trainings`)
+      
+      if (response?.data) {
+        player.value = response.data
+        playerTrainings.value = response.data.trainings || []
+        console.log('Loaded player data (fallback):', player.value)
+      } else {
+        throw new Error('Spieler nicht gefunden')
+      }
     }
   } catch (error) {
     console.error('Fehler beim Laden der Spielerdaten:', error)
@@ -261,6 +321,10 @@ const getStatusSeverity = (status) => {
   }
 }
 
+const navigateToExercise = (exerciseDocumentId) => {
+  router.push(`/exercises/details/${exerciseDocumentId}`)
+}
+
 onMounted(() => {
   if (route.params.documentId) {
     loadPlayer(route.params.documentId)
@@ -286,6 +350,69 @@ onMounted(() => {
   font-size: 1.5rem;
   font-weight: 600;
   margin: 0;
+}
+
+.exercises-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.exercise-card {
+  background: var(--surface-ground);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  padding: 1rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.exercise-card:hover {
+  box-shadow: var(--card-shadow);
+  transform: translateY(-2px);
+  border-color: var(--primary-color);
+}
+
+.exercise-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.exercise-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0;
+  color: var(--text-color);
+}
+
+.exercise-arrow {
+  color: var(--primary-color);
+  font-size: 1rem;
+}
+
+.exercise-description {
+  color: var(--text-color-secondary);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  margin-bottom: 0.75rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.exercise-duration {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-color-secondary);
+  font-size: 0.875rem;
+}
+
+.exercise-duration i {
+  color: var(--primary-color);
 }
 </style>
 
