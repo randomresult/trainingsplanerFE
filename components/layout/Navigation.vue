@@ -9,7 +9,7 @@
         </NuxtLink>
         <NuxtLink to="/exercises" class="nav-item">Meine Übungen</NuxtLink>
       </div>
-      
+
       <!-- TRAINER Navigation -->
       <div v-else-if="authStore.isAuthenticated" class="trainer-nav">
         <NuxtLink to="/" class="nav-item">
@@ -21,7 +21,7 @@
         <NuxtLink to="/mur" class="nav-item">MÜR</NuxtLink>
         <NuxtLink to="/exercises" class="nav-item">Übungen</NuxtLink>
       </div>
-      
+
       <!-- GUEST Navigation -->
       <div v-else class="guest-nav">
         <NuxtLink to="/" class="nav-item">
@@ -48,7 +48,7 @@
           <i class="pi pi-sign-out"></i>
         </Button>
       </div>
-      
+
       <!-- Login Links for guests -->
       <div v-else class="login-links">
         <NuxtLink to="/player-login" class="nav-item player-login-link">
@@ -86,7 +86,7 @@ onMounted(async () => {
     selectedClub.value = authStore.activeClub;
     console.log("Navigation: Selected club set to:", selectedClub.value);
   }
-  
+
   // Debug navigation state
   console.log("=== NAVIGATION DEBUG ===");
   console.log("authStore.isAuthenticated:", authStore.isAuthenticated);

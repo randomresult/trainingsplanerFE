@@ -13,18 +13,9 @@
       </div>
       <div class="header-actions">
         <NuxtLink to="/player-exercises">
-          <Button 
-            label="Übungen verwalten" 
-            icon="pi pi-cog" 
-            class="p-button-primary"
-          />
+          <Button label="Übungen verwalten" icon="pi pi-cog" class="p-button-primary" />
         </NuxtLink>
-        <Button 
-          label="Abmelden" 
-          icon="pi pi-sign-out" 
-          class="p-button-outlined p-button-secondary"
-          @click="handleLogout"
-        />
+        <Button label="Abmelden" icon="pi pi-sign-out" class="p-button-outlined p-button-secondary" @click="handleLogout" />
       </div>
     </div>
 
@@ -33,11 +24,7 @@
       <template #header>
         <div class="card-header">
           <h2 class="card-title">Mein Profil</h2>
-          <Button 
-            :icon="showProfile ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
-            class="p-button-text p-button-sm"
-            @click="showProfile = !showProfile"
-          />
+          <Button :icon="showProfile ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" class="p-button-text p-button-sm" @click="showProfile = !showProfile" />
         </div>
       </template>
       <template #content v-if="showProfile">
@@ -48,7 +35,7 @@
           </div>
           <div class="profile-item">
             <span class="profile-label">QTTR:</span>
-            <span class="profile-value">{{ playerData.QTTR || '-' }}</span>
+            <span class="profile-value">{{ playerData.QTTR || "-" }}</span>
           </div>
           <div class="profile-item">
             <span class="profile-label">Geburtsdatum:</span>
@@ -56,15 +43,15 @@
           </div>
           <div class="profile-item">
             <span class="profile-label">Level:</span>
-            <span class="profile-value">{{ playerData.playerlevel?.Name || '-' }}</span>
+            <span class="profile-value">{{ playerData.playerlevel?.Name || "-" }}</span>
           </div>
           <div class="profile-item">
             <span class="profile-label">Teams:</span>
-            <span class="profile-value">{{ playerData.teams?.map(team => team.Name).join(', ') || '-' }}</span>
+            <span class="profile-value">{{ playerData.teams?.map((team) => team.Name).join(", ") || "-" }}</span>
           </div>
           <div class="profile-item">
             <span class="profile-label">Trainingsgruppen:</span>
-            <span class="profile-value">{{ playerData.traininggroups?.map(group => group.Name).join(', ') || '-' }}</span>
+            <span class="profile-value">{{ playerData.traininggroups?.map((group) => group.Name).join(", ") || "-" }}</span>
           </div>
         </div>
       </template>
@@ -80,40 +67,27 @@
       </template>
       <template #content>
         <div v-if="playerData.individualExercises?.length > 0" class="exercises-grid">
-          <div 
-            v-for="exercise in playerData.individualExercises" 
-            :key="exercise.id" 
-            class="exercise-card"
-            @click="viewExercise(exercise)"
-          >
+          <div v-for="exercise in playerData.individualExercises" :key="exercise.id" class="exercise-card" @click="viewExercise(exercise)">
             <div class="exercise-header">
               <h3 class="exercise-title">{{ exercise.Name }}</h3>
               <i class="pi pi-arrow-right exercise-arrow"></i>
             </div>
-            
+
             <div v-if="exercise.Description" class="exercise-description" v-html="exercise.Description"></div>
-            
+
             <div class="exercise-meta">
               <div v-if="exercise.Minutes" class="exercise-duration">
                 <i class="pi pi-clock"></i>
                 <span>{{ exercise.Minutes }} Min</span>
               </div>
               <div v-if="exercise.categories?.length" class="exercise-categories">
-                <Tag 
-                  v-for="category in exercise.categories.slice(0, 2)" 
-                  :key="category.id"
-                  :value="category.Name" 
-                  severity="info" 
-                  class="category-tag"
-                />
-                <span v-if="exercise.categories.length > 2" class="more-categories">
-                  +{{ exercise.categories.length - 2 }}
-                </span>
+                <Tag v-for="category in exercise.categories.slice(0, 2)" :key="category.id" :value="category.Name" severity="info" class="category-tag" />
+                <span v-if="exercise.categories.length > 2" class="more-categories"> +{{ exercise.categories.length - 2 }} </span>
               </div>
             </div>
           </div>
         </div>
-        
+
         <div v-else class="no-exercises">
           <i class="pi pi-info-circle no-exercises-icon"></i>
           <h3>Keine Übungen zugewiesen</h3>
@@ -123,23 +97,14 @@
     </Card>
 
     <!-- Exercise Detail Modal -->
-    <Dialog 
-      v-model:visible="showExerciseModal" 
-      modal 
-      :style="{ width: '90vw', maxWidth: '800px' }" 
-      :header="selectedExercise?.Name"
-    >
+    <Dialog v-model:visible="showExerciseModal" modal :style="{ width: '90vw', maxWidth: '800px' }" :header="selectedExercise?.Name">
       <div v-if="selectedExercise" class="exercise-detail">
         <div v-if="selectedExercise.Description" class="exercise-description-full" v-html="selectedExercise.Description"></div>
-        
+
         <div v-if="selectedExercise.Steps?.length" class="exercise-steps">
           <h4>Ablauf:</h4>
           <div class="steps-list">
-            <div 
-              v-for="(step, index) in selectedExercise.Steps" 
-              :key="index"
-              class="step-item"
-            >
+            <div v-for="(step, index) in selectedExercise.Steps" :key="index" class="step-item">
               <div class="step-number">{{ index + 1 }}</div>
               <div class="step-content" v-html="step.Description"></div>
             </div>
@@ -152,29 +117,17 @@
         </div>
 
         <div class="exercise-meta-detail">
-          <div v-if="selectedExercise.Minutes" class="meta-item">
-            <strong>Dauer:</strong> {{ selectedExercise.Minutes }} Minuten
-          </div>
+          <div v-if="selectedExercise.Minutes" class="meta-item"><strong>Dauer:</strong> {{ selectedExercise.Minutes }} Minuten</div>
           <div v-if="selectedExercise.categories?.length" class="meta-item">
             <strong>Kategorien:</strong>
             <div class="categories-list">
-              <Tag 
-                v-for="category in selectedExercise.categories" 
-                :key="category.id"
-                :value="category.Name" 
-                severity="info"
-              />
+              <Tag v-for="category in selectedExercise.categories" :key="category.id" :value="category.Name" severity="info" />
             </div>
           </div>
           <div v-if="selectedExercise.focusareas?.length" class="meta-item">
             <strong>Schwerpunkte:</strong>
             <div class="focus-areas-list">
-              <Tag 
-                v-for="focusarea in selectedExercise.focusareas" 
-                :key="focusarea.id"
-                :value="focusarea.Name" 
-                severity="secondary"
-              />
+              <Tag v-for="focusarea in selectedExercise.focusareas" :key="focusarea.id" :value="focusarea.Name" severity="secondary" />
             </div>
           </div>
         </div>
@@ -191,95 +144,94 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { useToast } from 'primevue/usetoast'
-import { useAuthStore } from '~/stores/auth'
-import { api } from '~/services/api'
-import Card from 'primevue/card'
-import Button from 'primevue/button'
-import Tag from 'primevue/tag'
-import Dialog from 'primevue/dialog'
-import ProgressSpinner from 'primevue/progressspinner'
+import { ref, computed, onMounted } from "vue";
+import { useRouter } from "vue-router";
+import { useToast } from "primevue/usetoast";
+import { useAuthStore } from "~/stores/auth";
+import { api } from "~/services/api";
+import Card from "primevue/card";
+import Button from "primevue/button";
+import Tag from "primevue/tag";
+import Dialog from "primevue/dialog";
+import ProgressSpinner from "primevue/progressspinner";
 
 definePageMeta({
-  middleware: 'player-auth'
-})
+  middleware: "player-auth",
+});
 
-const router = useRouter()
-const toast = useToast()
-const authStore = useAuthStore()
+const router = useRouter();
+const toast = useToast();
+const authStore = useAuthStore();
 
-const isLoading = ref(true)
-const playerData = ref(null)
-const showProfile = ref(false)
-const showExerciseModal = ref(false)
-const selectedExercise = ref(null)
+const isLoading = ref(true);
+const playerData = ref(null);
+const showProfile = ref(false);
+const showExerciseModal = ref(false);
+const selectedExercise = ref(null);
 
 const exerciseCount = computed(() => {
-  return playerData.value?.individualExercises?.length || 0
-})
+  return playerData.value?.individualExercises?.length || 0;
+});
 
 const loadPlayerData = async () => {
   try {
     if (!authStore.user?.player?.documentId) {
-      throw new Error('No player profile linked to user')
+      throw new Error("No player profile linked to user");
     }
 
-    const response = await api.get(`/players/${authStore.user.player.documentId}?populate=*`)
-    
+    const response = await api.get(`/players/${authStore.user.player.documentId}?populate=*`);
+
     if (response?.data) {
-      playerData.value = response.data
+      playerData.value = response.data;
     } else {
-      throw new Error('Player data not found')
+      throw new Error("Player data not found");
     }
   } catch (error) {
-    console.error('Error loading player data:', error)
+    console.error("Error loading player data:", error);
     toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Fehler beim Laden deiner Daten',
-      life: 3000
-    })
+      severity: "error",
+      summary: "Fehler",
+      detail: "Fehler beim Laden deiner Daten",
+      life: 3000,
+    });
   } finally {
-    isLoading.value = false
+    isLoading.value = false;
   }
-}
+};
 
 const formatDate = (date) => {
-  if (!date) return '-'
-  return new Date(date).toLocaleDateString('de-DE', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  })
-}
+  if (!date) return "-";
+  return new Date(date).toLocaleDateString("de-DE", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+};
 
 const viewExercise = (exercise) => {
-  selectedExercise.value = exercise
-  showExerciseModal.value = true
-}
+  selectedExercise.value = exercise;
+  showExerciseModal.value = true;
+};
 
 const handleLogout = () => {
-  authStore.logout()
-  router.push('/player-login')
-}
+  authStore.logout();
+};
 
 onMounted(() => {
   // Check if user is actually a player
   if (!authStore.user?.player) {
     toast.add({
-      severity: 'error',
-      summary: 'Zugriff verweigert',
-      detail: 'Du hast kein Spielerprofil',
-      life: 3000
-    })
-    router.push('/player-login')
-    return
+      severity: "error",
+      summary: "Zugriff verweigert",
+      detail: "Du hast kein Spielerprofil",
+      life: 3000,
+    });
+    router.push("/player-login");
+    return;
   }
-  
-  loadPlayerData()
-})
+
+  loadPlayerData();
+});
 </script>
 
 <style scoped>
@@ -343,7 +295,8 @@ onMounted(() => {
   font-size: 0.875rem;
 }
 
-.profile-card, .exercises-card {
+.profile-card,
+.exercises-card {
   background: var(--surface-card);
   border-radius: var(--border-radius);
   box-shadow: var(--card-shadow);
@@ -553,7 +506,8 @@ onMounted(() => {
   gap: 0.5rem;
 }
 
-.categories-list, .focus-areas-list {
+.categories-list,
+.focus-areas-list {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;

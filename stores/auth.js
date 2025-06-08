@@ -78,20 +78,19 @@ export const useAuthStore = defineStore("auth", {
     },
 
     logout() {
+      const wasPlayer = this.isPlayerOnly;
       this.token = null;
       this.user = null;
       this.role = null;
       this.activeClubDocumentId = null;
       this.userClubs = [];
-
       if (typeof window !== "undefined") {
         localStorage.removeItem("auth_token");
         localStorage.removeItem("auth_user");
         localStorage.removeItem("auth_role");
         localStorage.removeItem("activeClubDocumentId");
       }
-
-      navigateTo("/login");
+      // Keine Weiterleitung mehr hier!
     },
 
     async initializeFromStorage() {
@@ -268,42 +267,40 @@ export const useAuthStore = defineStore("auth", {
           // Debug: Show all player-user relationships
           response.data.forEach((player, index) => {
             console.log(`Player ${index}: ${player.Name} ${player.firstname}`);
-            console.log(`  - User ID: ${player.user?.id || 'NO USER'}`);
-            console.log(`  - User documentId: ${player.user?.documentId || 'NO DOCUMENT ID'}`);
+            console.log(`  - User ID: ${player.user?.id || "NO USER"}`);
+            console.log(`  - User documentId: ${player.user?.documentId || "NO DOCUMENT ID"}`);
           });
 
           // Try to find player by user.id first
-          let myPlayer = response.data.find(player => player.user?.id === this.user.id);
-          
+          let myPlayer = response.data.find((player) => player.user?.id === this.user.id);
+
           // If not found by id, try by documentId
           if (!myPlayer && this.user.documentId) {
-            myPlayer = response.data.find(player => player.user?.documentId === this.user.documentId);
+            myPlayer = response.data.find((player) => player.user?.documentId === this.user.documentId);
             console.log("Trying search by documentId:", this.user.documentId);
           }
 
           // If still not found, try by user.id as string
           if (!myPlayer) {
-            myPlayer = response.data.find(player => String(player.user?.id) === String(this.user.id));
+            myPlayer = response.data.find((player) => String(player.user?.id) === String(this.user.id));
             console.log("Trying search by stringified ID");
           }
 
           // TEMPORARY: If still not found and username contains "leo", use Leonard Frör
-          if (!myPlayer && this.user.username && this.user.username.toLowerCase().includes('leo')) {
-            myPlayer = response.data.find(player => 
-              player.firstname && player.firstname.toLowerCase().includes('leo')
-            );
+          if (!myPlayer && this.user.username && this.user.username.toLowerCase().includes("leo")) {
+            myPlayer = response.data.find((player) => player.firstname && player.firstname.toLowerCase().includes("leo"));
             if (myPlayer) {
               console.log("TEMPORARY: Using Leo based on username match");
             }
           }
-          
+
           if (myPlayer) {
             this.user.player = myPlayer;
             console.log("Player profile found via search:", this.user.player);
           } else {
             console.log("No player found that belongs to this user");
-            console.log("Available user IDs in players:", response.data.map(p => p.user?.id).filter(Boolean));
-            console.log("Available user documentIds in players:", response.data.map(p => p.user?.documentId).filter(Boolean));
+            console.log("Available user IDs in players:", response.data.map((p) => p.user?.id).filter(Boolean));
+            console.log("Available user documentIds in players:", response.data.map((p) => p.user?.documentId).filter(Boolean));
           }
         } else {
           console.log("No players found in system");

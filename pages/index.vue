@@ -4,7 +4,7 @@
       <img src="/Logo.svg" alt="Brand Logo" class="hero-logo" />
       <h1 class="hero-title">Willkommen beim Trainingsplaner</h1>
       <p class="hero-subtitle">Professionelles Tischtennis-Training leicht gemacht</p>
-      
+
       <!-- Quick Login Options -->
       <div v-if="!authStore.isAuthenticated" class="quick-login">
         <div class="login-option player-option">
@@ -50,18 +50,8 @@
         <h2>Starten Sie jetzt!</h2>
         <p>Optimieren Sie Ihr Training mit unserem professionellen Planungstool.</p>
         <div class="cta-buttons">
-          <Button
-              label="Training erstellen"
-              icon="pi pi-plus"
-              class="p-button-primary"
-              @click="navigateToTrainings"
-          />
-          <Button
-              label="Spieler verwalten"
-              icon="pi pi-users"
-              class="p-button-outlined"
-              @click="navigateToPlayers"
-          />
+          <Button label="Training erstellen" icon="pi pi-plus" class="p-button-primary" @click="navigateToTrainings" />
+          <Button label="Spieler verwalten" icon="pi pi-users" class="p-button-outlined" @click="navigateToPlayers" />
         </div>
       </template>
 
@@ -70,18 +60,8 @@
         <h2>Anmelden und loslegen!</h2>
         <p>Wählen Sie die passende Anmeldeoption für Ihre Rolle.</p>
         <div class="cta-buttons">
-          <Button
-              label="Als Spieler anmelden"
-              icon="pi pi-user"
-              class="p-button-primary"
-              @click="() => router.push('/player-login')"
-          />
-          <Button
-              label="Als Trainer anmelden"
-              icon="pi pi-cog"
-              class="p-button-outlined"
-              @click="() => router.push('/login')"
-          />
+          <Button label="Als Spieler anmelden" icon="pi pi-user" class="p-button-primary" @click="() => router.push('/player-login')" />
+          <Button label="Als Trainer anmelden" icon="pi pi-cog" class="p-button-outlined" @click="() => router.push('/login')" />
         </div>
       </template>
     </div>
@@ -89,24 +69,17 @@
 </template>
 
 <script setup lang="ts">
-import { useAuthStore } from '~/stores/auth'
+import { useAuthStore } from "~/stores/auth";
 
-const router = useRouter()
-const authStore = useAuthStore()
-
-// Redirect players to their dashboard
-onMounted(() => {
-  if (authStore.isPlayerOnly) {
-    router.push('/player-dashboard')
-  }
-})
+const router = useRouter();
+const authStore = useAuthStore();
 
 const navigateToTrainings = () => {
-  router.push('/trainings');
+  router.push("/trainings");
 };
 
 const navigateToPlayers = () => {
-  router.push('/listplayer');
+  router.push("/listplayer");
 };
 </script>
 
@@ -143,7 +116,7 @@ const navigateToPlayers = () => {
 
 .login-option:hover {
   transform: translateY(-3px);
-  box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
 }
 
 .player-option {
@@ -210,7 +183,7 @@ const navigateToPlayers = () => {
 
 .feature-card:hover {
   transform: translateY(-5px);
-  box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
 }
 
 .feature-icon {

@@ -44,9 +44,14 @@
           </div>
 
           <Button v-if="authStore.isAuthenticated" icon="pi pi-power-off" label="Abmelden" severity="danger" @click="handleLogout" class="w-full mb-md" />
-          <NuxtLink v-else to="/login" class="w-full">
-            <Button icon="pi pi-sign-in" label="Anmelden" severity="success" class="w-full" />
-          </NuxtLink>
+          <template v-else>
+            <NuxtLink to="/player-login" class="w-full" style="margin-bottom: 0.5rem">
+              <Button icon="pi pi-user" label="Spieler Login" severity="info" class="w-full" />
+            </NuxtLink>
+            <NuxtLink to="/login" class="w-full">
+              <Button icon="pi pi-cog" label="Trainer Login" severity="success" class="w-full" />
+            </NuxtLink>
+          </template>
         </div>
       </div>
     </Sidebar>
@@ -122,7 +127,7 @@ const menuItems = computed(() => {
   if (authStore.isAuthenticated) {
     // Check if user is a player
     const isPlayer = authStore.user && authStore.user.player;
-    
+
     if (isPlayer) {
       // PLAYER MENU - Only show player-specific items
       items.push({
@@ -212,7 +217,6 @@ const handleResize = () => {
 
 const handleLogout = async () => {
   await authStore.logout();
-  router.push("/login");
 };
 
 onUnmounted(() => {
