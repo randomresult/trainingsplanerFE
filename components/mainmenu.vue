@@ -37,8 +37,8 @@
 
         <!-- Auth Buttons -->
         <div class="auth-buttons">
-          <!-- Club Switcher -->
-          <div v-if="authStore.isAuthenticated" class="sidebar-section mb-lg">
+          <!-- Club Switcher (only for trainers/admins) -->
+          <div v-if="authStore.isAuthenticated && !authStore.user?.player" class="sidebar-section mb-lg">
             <h3 class="sidebar-section-title">Verein</h3>
             <Dropdown v-model="selectedClub" :options="authStore.userClubs" optionLabel="Name" placeholder="Verein auswählen" class="club-dropdown w-full mb-lg" />
           </div>
@@ -119,49 +119,64 @@ onMounted(async () => {
 const menuItems = computed(() => {
   const items = [];
 
-  // Dashboard für alle authentifizierten Benutzer
   if (authStore.isAuthenticated) {
-    items.push({
-      label: "",
-      icon: "pi pi-home",
-      to: "/",
-    });
+    // Check if user is a player
+    const isPlayer = authStore.user && authStore.user.player;
+    
+    if (isPlayer) {
+      // PLAYER MENU - Only show player-specific items
+      items.push({
+        label: "Dashboard",
+        icon: "pi pi-home",
+        to: "/player-dashboard",
+      });
+      items.push({
+        label: "Meine Übungen",
+        icon: "pi pi-list",
+        to: "/exercises",
+      });
+    } else {
+      // TRAINER/ADMIN MENU - Show full menu
+      items.push({
+        label: "",
+        icon: "pi pi-home",
+        to: "/",
+      });
 
-    // Basis-Menüpunkte für alle authentifizierten Benutzer
-    items.push({
-      label: "Training",
-      icon: "pi pi-calendar",
-      to: "/trainings",
-    });
+      // Basis-Menüpunkte für Trainer/Admin
+      items.push({
+        label: "Training",
+        icon: "pi pi-calendar",
+        to: "/trainings",
+      });
 
-    // Admin-spezifische Menüpunkte
-    if (authStore.role === "Admin" || authStore.role === "admin" || authStore.role === "Authenticated") {
-      items.push(
-        {
-          label: "Vereine",
-          icon: "pi pi-building",
-          to: "/clubs",
-        },
-        {
-          label: "Spieler",
-          icon: "pi pi-users",
-          to: "/player",
-        },
-        {
-          label: "Gegner",
-          icon: "pi pi-user",
-          to: "/opponent",
-        }
-      );
-    }
+      // Admin-spezifische Menüpunkte
+      if (authStore.role === "Admin" || authStore.role === "admin" || authStore.role === "Authenticated") {
+        items.push(
+          {
+            label: "Vereine",
+            icon: "pi pi-building",
+            to: "/clubs",
+          },
+          {
+            label: "Spieler",
+            icon: "pi pi-users",
+            to: "/player",
+          },
+          {
+            label: "Gegner",
+            icon: "pi pi-user",
+            to: "/opponent",
+          }
+        );
+      }
 
-    items.push({
-      label: "MÜR",
-      icon: "pi pi-list",
-      to: "/methodische-reihen",
-    });
+      items.push({
+        label: "MÜR",
+        icon: "pi pi-list",
+        to: "/methodische-reihen",
+      });
 
-    if (authStore.role === "Admin" || authStore.role === "admin" || authStore.role === "Authenticated") {
       items.push({
         label: "Übungen",
         icon: "pi pi-list",

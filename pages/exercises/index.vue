@@ -3,8 +3,17 @@
     <ConfirmDialog />
 
     <div class="page-header">
-      <h1 class="page-title">Übungen {{ filteredExercises?.length ? `(${filteredExercises.length})` : "" }}</h1>
-      <Button icon="pi pi-plus" class="p-button-rounded p-button-primary" @click="navigateToCreate" aria-label="Übung erstellen" />
+      <h1 class="page-title">
+        {{ authStore.isPlayer && authStore.user?.player ? 'Meine Übungen' : 'Übungen' }} 
+        {{ filteredExercises?.length ? `(${filteredExercises.length})` : "" }}
+      </h1>
+      <Button 
+        v-if="!authStore.isPlayer || !authStore.user?.player"
+        icon="pi pi-plus" 
+        class="p-button-rounded p-button-primary" 
+        @click="navigateToCreate" 
+        aria-label="Übung erstellen" 
+      />
     </div>
 
     <div class="search-container mb-md">
@@ -106,10 +115,34 @@
             <template #body="{ data }">
               <div class="flex flex-wrap gap-xs mobile-button-group">
                 <Button icon="pi pi-list" class="p-button-primary p-button-sm" @click="navigateToDetails(data.documentId)" v-tooltip.top="'Details anzeigen'" />
-                <Button icon="pi pi-pencil" class="p-button-secondary p-button-sm" @click="navigateToEdit(data.documentId)" v-tooltip.top="'Bearbeiten'" />
-                <Button icon="pi pi-copy" class="p-button-secondary p-button-sm" @click="copyExercise(data.documentId)" v-tooltip.top="'Kopieren'" />
-                <Button icon="pi pi-trash" class="p-button-danger p-button-sm" @click="deleteExercise(data.documentId)" v-tooltip.top="'Löschen'" />
-                <Button v-if="data.videos && data.videos.length > 0" icon="pi pi-play" class="p-button-success p-button-sm" @click="showVideo(data)" v-tooltip.top="'Videos ansehen'" />
+                <Button 
+                  v-if="!authStore.isPlayer || !authStore.user?.player"
+                  icon="pi pi-pencil" 
+                  class="p-button-secondary p-button-sm" 
+                  @click="navigateToEdit(data.documentId)" 
+                  v-tooltip.top="'Bearbeiten'" 
+                />
+                <Button 
+                  v-if="!authStore.isPlayer || !authStore.user?.player"
+                  icon="pi pi-copy" 
+                  class="p-button-secondary p-button-sm" 
+                  @click="copyExercise(data.documentId)" 
+                  v-tooltip.top="'Kopieren'" 
+                />
+                <Button 
+                  v-if="!authStore.isPlayer || !authStore.user?.player"
+                  icon="pi pi-trash" 
+                  class="p-button-danger p-button-sm" 
+                  @click="deleteExercise(data.documentId)" 
+                  v-tooltip.top="'Löschen'" 
+                />
+                <Button 
+                  v-if="data.videos && data.videos.length > 0" 
+                  icon="pi pi-play" 
+                  class="p-button-success p-button-sm" 
+                  @click="showVideo(data)" 
+                  v-tooltip.top="'Videos ansehen'" 
+                />
               </div>
             </template>
           </Column>
@@ -159,8 +192,10 @@ import { useToast } from "primevue/usetoast";
 import { api } from "~/services/api";
 import ExerciseFilter from "~/components/exercises/ExerciseFilter.vue";
 import Menu from "primevue/menu";
+import { useAuthStore } from "~/stores/auth";
 
 const confirm = useConfirm();
+const authStore = useAuthStore();
 const toast = useToast();
 const exercises = ref([]);
 const loading = ref(true);
@@ -181,20 +216,46 @@ const searchQuery = ref("");
 const loadExercises = async () => {
   pending.value = true;
   try {
-    console.log("Lade Übungen mit erweiterter Pagination...");
-    const response = await api.get("/exercises?populate[Videos]=*&populate[categories]=*&populate[focusareas]=*&pagination[pageSize]=100");
-    console.log("API Antwort erhalten. Anzahl Übungen:", response.data.length);
+    console.log("Lade Übungen...");
+    
+    // If user is a player, load only their individual exercises
+    if (authStore.isPlayer && authStore.user?.player) {
+      console.log("Loading exercises for player:", authStore.user.player.documentId);
+      
+      // Get player's individual exercises
+      const playerResponse = await api.get(`/players/${authStore.user.player.documentId}?populate[individualExercises][populate][Videos]=*&populate[individualExercises][populate][categories]=*&populate[individualExercises][populate][focusareas]=*`);
+      
+      if (playerResponse?.data?.individualExercises) {
+        const mappedExercises = playerResponse.data.individualExercises.map((exercise) => ({
+          ...exercise,
+          categories: exercise.categories || [],
+          focusareas: exercise.focusareas || [],
+          videos: exercise.Videos || [],
+        }));
+        
+        exercises.value = mappedExercises.filter((exercise) => exercise.deleted !== true);
+        console.log("Player exercises loaded:", exercises.value.length);
+      } else {
+        exercises.value = [];
+        console.log("No individual exercises found for player");
+      }
+    } else {
+      // Load all exercises for trainers/admins
+      console.log("Loading all exercises for trainer/admin...");
+      const response = await api.get("/exercises?populate[Videos]=*&populate[categories]=*&populate[focusareas]=*&pagination[pageSize]=100");
+      console.log("API Antwort erhalten. Anzahl Übungen:", response.data.length);
 
-    const mappedExercises = response.data.map((exercise) => ({
-      ...exercise,
-      categories: exercise.categories || [],
-      focusareas: exercise.focusareas || [],
-      videos: exercise.Videos || [],
-    }));
-    console.log("Übungen nach Mapping:", mappedExercises.length);
+      const mappedExercises = response.data.map((exercise) => ({
+        ...exercise,
+        categories: exercise.categories || [],
+        focusareas: exercise.focusareas || [],
+        videos: exercise.Videos || [],
+      }));
+      console.log("Übungen nach Mapping:", mappedExercises.length);
 
-    exercises.value = mappedExercises.filter((exercise) => exercise.deleted !== true);
-    console.log("Übungen nach deleted-Filter:", exercises.value.length);
+      exercises.value = mappedExercises.filter((exercise) => exercise.deleted !== true);
+      console.log("Übungen nach deleted-Filter:", exercises.value.length);
+    }
 
     // Liste aller IDs zur einfacheren Diagnose
     console.log("Übungs-IDs:", exercises.value.map((ex) => ex.id).join(", "));

@@ -1,40 +1,82 @@
 <template>
   <nav class="main-navigation">
     <div class="nav-left">
-      <NuxtLink to="/" class="nav-item">
-        <i class="pi pi-home"></i>
-      </NuxtLink>
-      <NuxtLink v-if="authStore.isAuthenticated" to="/training" class="nav-item">Training</NuxtLink>
-      <NuxtLink v-if="authStore.isAuthenticated" to="/player" class="nav-item">Spieler</NuxtLink>
-      <NuxtLink v-if="authStore.isAuthenticated" to="/opponents" class="nav-item">Gegner</NuxtLink>
-      <NuxtLink v-if="authStore.isAuthenticated" to="/mur" class="nav-item">MÜR</NuxtLink>
-      <NuxtLink v-if="authStore.isAuthenticated" to="/exercises" class="nav-item">Übungen</NuxtLink>
+      <!-- PLAYER ONLY Navigation -->
+      <div v-if="isPlayerUser" class="player-nav">
+        <NuxtLink to="/player-dashboard" class="nav-item">
+          <i class="pi pi-home"></i>
+          Dashboard
+        </NuxtLink>
+        <NuxtLink to="/exercises" class="nav-item">Meine Übungen</NuxtLink>
+      </div>
+      
+      <!-- TRAINER Navigation -->
+      <div v-else-if="authStore.isAuthenticated" class="trainer-nav">
+        <NuxtLink to="/" class="nav-item">
+          <i class="pi pi-home"></i>
+        </NuxtLink>
+        <NuxtLink to="/training" class="nav-item">Training</NuxtLink>
+        <NuxtLink to="/player" class="nav-item">Spieler</NuxtLink>
+        <NuxtLink to="/opponents" class="nav-item">Gegner</NuxtLink>
+        <NuxtLink to="/mur" class="nav-item">MÜR</NuxtLink>
+        <NuxtLink to="/exercises" class="nav-item">Übungen</NuxtLink>
+      </div>
+      
+      <!-- GUEST Navigation -->
+      <div v-else class="guest-nav">
+        <NuxtLink to="/" class="nav-item">
+          <i class="pi pi-home"></i>
+          Home
+        </NuxtLink>
+      </div>
     </div>
 
     <div class="nav-right">
-      <!-- Club Switcher -->
-      <div v-if="authStore.isAuthenticated" class="club-switcher">
+      <!-- Club Switcher (Trainers/Admins only) -->
+      <div v-if="authStore.isAuthenticated && !authStore.isPlayerOnly" class="club-switcher">
         <Dropdown v-model="selectedClub" :options="authStore.userClubs" optionLabel="Name" placeholder="Verein auswählen" class="club-dropdown" @change="switchClub" />
+      </div>
+
+      <!-- Player Info -->
+      <div v-if="authStore.isPlayerOnly" class="player-info">
+        <span class="player-name">{{ authStore.user?.player?.firstname }} {{ authStore.user?.player?.Name }}</span>
       </div>
 
       <!-- User Menu -->
       <div v-if="authStore.isAuthenticated" class="user-menu">
-        <Button @click="logout" class="p-button-text">
+        <Button @click="logout" class="p-button-text" :title="authStore.isPlayerOnly ? 'Abmelden' : 'Logout'">
           <i class="pi pi-sign-out"></i>
         </Button>
+      </div>
+      
+      <!-- Login Links for guests -->
+      <div v-else class="login-links">
+        <NuxtLink to="/player-login" class="nav-item player-login-link">
+          <i class="pi pi-user"></i>
+          Spieler Login
+        </NuxtLink>
+        <NuxtLink to="/login" class="nav-item admin-login-link">
+          <i class="pi pi-cog"></i>
+          Trainer Login
+        </NuxtLink>
       </div>
     </div>
   </nav>
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 import { useAuthStore } from "~/stores/auth";
 import Dropdown from "primevue/dropdown";
 import Button from "primevue/button";
 
 const authStore = useAuthStore();
 const selectedClub = ref(null);
+
+// Simple computed to check if user is a player
+const isPlayerUser = computed(() => {
+  return authStore.isAuthenticated && authStore.user && authStore.user.player;
+});
 
 onMounted(async () => {
   if (authStore.isAuthenticated) {
@@ -44,6 +86,14 @@ onMounted(async () => {
     selectedClub.value = authStore.activeClub;
     console.log("Navigation: Selected club set to:", selectedClub.value);
   }
+  
+  // Debug navigation state
+  console.log("=== NAVIGATION DEBUG ===");
+  console.log("authStore.isAuthenticated:", authStore.isAuthenticated);
+  console.log("authStore.user:", authStore.user);
+  console.log("authStore.user?.player:", authStore.user?.player);
+  console.log("isPlayerUser:", isPlayerUser.value);
+  console.log("========================");
 });
 
 // Watch für Club-Änderungen
@@ -108,6 +158,57 @@ const logout = () => {
 
 .club-dropdown {
   min-width: 200px;
+}
+
+.player-info {
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  background: var(--primary-50);
+  border-radius: var(--border-radius);
+  border: 1px solid var(--primary-200);
+}
+
+.player-name {
+  color: var(--primary-color);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.login-links {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.player-login-link {
+  background: var(--primary-color) !important;
+  color: white !important;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem !important;
+  border-radius: var(--border-radius);
+  font-weight: 500;
+}
+
+.player-login-link:hover {
+  background: var(--primary-600) !important;
+}
+
+.admin-login-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-color-secondary) !important;
+  border: 1px solid var(--surface-border);
+  padding: 0.5rem 1rem !important;
+  border-radius: var(--border-radius);
+}
+
+.admin-login-link:hover {
+  background: var(--surface-hover) !important;
+  color: var(--text-color) !important;
 }
 
 .user-menu {

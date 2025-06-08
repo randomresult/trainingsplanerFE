@@ -8,15 +8,26 @@ export default defineNuxtRouteMiddleware(async (to) => {
       authStore.initializeFromStorage()
     }
 
-    // Wenn wir auf der Login-Seite sind und bereits authentifiziert sind,
-    // leiten wir zum Dashboard weiter
-    if (to.path === '/login' && authStore.isAuthenticated) {
-      return navigateTo('/')
+    // Allow public routes for unauthenticated users
+    const publicRoutes = ['/', '/login', '/player-login']
+    const isPublicRoute = publicRoutes.includes(to.path)
+
+    // Wenn wir auf einer Login-Seite sind und bereits authentifiziert sind,
+    // leiten wir entsprechend weiter
+    if (authStore.isAuthenticated) {
+      if (to.path === '/login' || to.path === '/player-login') {
+        // Spieler zum Dashboard, Trainer zur Hauptseite
+        if (authStore.isPlayerOnly) {
+          return navigateTo('/player-dashboard')
+        } else {
+          return navigateTo('/')
+        }
+      }
     }
 
-    // Wenn wir nicht auf der Login-Seite sind und nicht authentifiziert sind,
-    // leiten wir zur Login-Seite weiter
-    if (to.path !== '/login' && !authStore.isAuthenticated) {
+    // Wenn wir nicht authentifiziert sind und nicht auf einer öffentlichen Seite,
+    // leiten wir zur Login-Seite weiter (Standard für Trainer/Admin)
+    if (!authStore.isAuthenticated && !isPublicRoute) {
       return navigateTo('/login')
     }
   }

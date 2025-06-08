@@ -111,6 +111,10 @@ import InputText from "primevue/inputtext";
 import Calendar from "primevue/calendar";
 import Dialog from "primevue/dialog";
 import { useAuthStore } from "~/stores/auth";
+
+definePageMeta({
+  middleware: 'trainer-auth'
+})
 import Tooltip from "primevue/tooltip";
 import { api } from "~/services/api";
 import { useToast } from "primevue/usetoast";

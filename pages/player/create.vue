@@ -132,6 +132,10 @@ import InputNumber from 'primevue/inputnumber'
 import Calendar from 'primevue/calendar'
 import Dropdown from 'primevue/dropdown'
 import MultiSelect from 'primevue/multiselect'
+
+definePageMeta({
+  middleware: 'trainer-auth'
+})
 import { useAuthStore } from '~/stores/auth'
 
 const router = useRouter()

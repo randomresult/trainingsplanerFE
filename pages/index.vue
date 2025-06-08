@@ -4,6 +4,24 @@
       <img src="/Logo.svg" alt="Brand Logo" class="hero-logo" />
       <h1 class="hero-title">Willkommen beim Trainingsplaner</h1>
       <p class="hero-subtitle">Professionelles Tischtennis-Training leicht gemacht</p>
+      
+      <!-- Quick Login Options -->
+      <div v-if="!authStore.isAuthenticated" class="quick-login">
+        <div class="login-option player-option">
+          <h3>👤 Für Spieler</h3>
+          <p>Sieh deine persönlichen Übungen ein</p>
+          <NuxtLink to="/player-login">
+            <Button label="Spieler Login" icon="pi pi-user" class="p-button-primary p-button-lg" />
+          </NuxtLink>
+        </div>
+        <div class="login-option trainer-option">
+          <h3>⚙️ Für Trainer</h3>
+          <p>Verwalte Training und Spieler</p>
+          <NuxtLink to="/login">
+            <Button label="Trainer Login" icon="pi pi-cog" class="p-button-outlined p-button-lg" />
+          </NuxtLink>
+        </div>
+      </div>
     </div>
 
     <div class="features-grid">
@@ -27,28 +45,61 @@
     </div>
 
     <div class="cta-section">
-      <h2>Starten Sie jetzt!</h2>
-      <p>Optimieren Sie Ihr Training mit unserem professionellen Planungstool.</p>
-      <div class="cta-buttons">
-        <Button
-            label="Training erstellen"
-            icon="pi pi-plus"
-            class="p-button-primary"
-            @click="navigateToTrainings"
-        />
-        <Button
-            label="Spieler verwalten"
-            icon="pi pi-users"
-            class="p-button-outlined"
-            @click="navigateToPlayers"
-        />
-      </div>
+      <!-- For authenticated trainers/admins -->
+      <template v-if="authStore.isAuthenticated && !authStore.isPlayerOnly">
+        <h2>Starten Sie jetzt!</h2>
+        <p>Optimieren Sie Ihr Training mit unserem professionellen Planungstool.</p>
+        <div class="cta-buttons">
+          <Button
+              label="Training erstellen"
+              icon="pi pi-plus"
+              class="p-button-primary"
+              @click="navigateToTrainings"
+          />
+          <Button
+              label="Spieler verwalten"
+              icon="pi pi-users"
+              class="p-button-outlined"
+              @click="navigateToPlayers"
+          />
+        </div>
+      </template>
+
+      <!-- For unauthenticated users -->
+      <template v-else-if="!authStore.isAuthenticated">
+        <h2>Anmelden und loslegen!</h2>
+        <p>Wählen Sie die passende Anmeldeoption für Ihre Rolle.</p>
+        <div class="cta-buttons">
+          <Button
+              label="Als Spieler anmelden"
+              icon="pi pi-user"
+              class="p-button-primary"
+              @click="() => router.push('/player-login')"
+          />
+          <Button
+              label="Als Trainer anmelden"
+              icon="pi pi-cog"
+              class="p-button-outlined"
+              @click="() => router.push('/login')"
+          />
+        </div>
+      </template>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-const router = useRouter();
+import { useAuthStore } from '~/stores/auth'
+
+const router = useRouter()
+const authStore = useAuthStore()
+
+// Redirect players to their dashboard
+onMounted(() => {
+  if (authStore.isPlayerOnly) {
+    router.push('/player-dashboard')
+  }
+})
 
 const navigateToTrainings = () => {
   router.push('/trainings');
@@ -71,6 +122,52 @@ const navigateToPlayers = () => {
   text-align: center;
   padding: 3rem 1rem;
   margin-bottom: 4rem;
+}
+
+/* Quick Login Options */
+.quick-login {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 2rem;
+  max-width: 600px;
+  margin: 3rem auto 0;
+}
+
+.login-option {
+  background: var(--surface-card);
+  border-radius: var(--border-radius);
+  padding: 2rem;
+  box-shadow: var(--card-shadow);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.login-option:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+}
+
+.player-option {
+  border-top: 4px solid var(--primary-color);
+}
+
+.trainer-option {
+  border-top: 4px solid var(--surface-400);
+}
+
+.login-option h3 {
+  margin: 0 0 0.5rem 0;
+  color: var(--text-color);
+  font-size: 1.25rem;
+}
+
+.login-option p {
+  margin: 0 0 1.5rem 0;
+  color: var(--text-color-secondary);
+  font-size: 0.95rem;
+}
+
+.login-option :deep(.p-button) {
+  width: 100%;
 }
 
 .hero-logo {
