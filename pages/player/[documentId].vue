@@ -100,13 +100,21 @@
         <template #header>
           <div class="flex justify-between items-center p-md">
             <h3 class="text-lg font-semibold m-0">Individuelle Übungen</h3>
-            <NuxtLink :to="`/player/edit/${player.documentId}`">
+            <div class="flex gap-sm">
               <Button
-                label="Bearbeiten"
+                label="Übungen bearbeiten"
                 icon="pi pi-pencil"
-                class="p-button-secondary p-button-sm"
+                class="p-button-primary p-button-sm"
+                @click="showExercisesEdit = true"
               />
-            </NuxtLink>
+              <NuxtLink :to="`/player/edit/${player.documentId}`">
+                <Button
+                  label="Vollständig bearbeiten"
+                  icon="pi pi-cog"
+                  class="p-button-secondary p-button-sm"
+                />
+              </NuxtLink>
+            </div>
           </div>
         </template>
         <template #content>
@@ -129,13 +137,12 @@
           <div v-else class="flex flex-col items-center gap-md p-xl text-secondary">
             <i class="pi pi-info-circle text-xl"></i>
             <span>Keine individuellen Übungen zugewiesen</span>
-            <NuxtLink :to="`/player/edit/${player.documentId}`">
-              <Button
-                label="Übungen zuweisen"
-                icon="pi pi-plus"
-                class="p-button-primary"
-              />
-            </NuxtLink>
+            <Button
+              label="Übungen zuweisen"
+              icon="pi pi-plus"
+              class="p-button-primary"
+              @click="showExercisesEdit = true"
+            />
           </div>
         </template>
       </Card>
@@ -176,6 +183,21 @@
         </template>
       </Card>
     </div>
+
+    <!-- Exercises Edit Modal -->
+    <Dialog 
+      v-model:visible="showExercisesEdit" 
+      modal 
+      :style="{ width: '90vw', maxWidth: '600px' }" 
+      :closable="false"
+    >
+      <PlayerExercisesEdit 
+        v-if="showExercisesEdit"
+        :playerDocumentId="player.documentId"
+        @close="showExercisesEdit = false"
+        @saved="onExercisesSaved"
+      />
+    </Dialog>
   </div>
 
   <div v-else class="flex flex-col items-center justify-center gap-md p-xl text-danger">
@@ -193,9 +215,11 @@ import Button from 'primevue/button'
 import Accordion from 'primevue/accordion'
 import AccordionTab from 'primevue/accordiontab'
 import ProgressSpinner from 'primevue/progressspinner'
+import Dialog from 'primevue/dialog'
 import { useToast } from 'primevue/usetoast'
 import { api } from '~/services/api'
 import { useAuthStore } from '~/stores/auth'
+import PlayerExercisesEdit from '~/components/players/PlayerExercisesEdit.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -203,6 +227,7 @@ const toast = useToast()
 const player = ref(null)
 const playerTrainings = ref([])
 const isLoading = ref(true)
+const showExercisesEdit = ref(false)
 const authStore = useAuthStore()
 
 // Computed Properties
@@ -323,6 +348,11 @@ const getStatusSeverity = (status) => {
 
 const navigateToExercise = (exerciseDocumentId) => {
   router.push(`/exercises/details/${exerciseDocumentId}`)
+}
+
+const onExercisesSaved = () => {
+  // Reload player data to show updated exercises
+  loadPlayer(route.params.documentId)
 }
 
 onMounted(() => {
