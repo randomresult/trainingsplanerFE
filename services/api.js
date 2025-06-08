@@ -169,23 +169,20 @@ export const api = {
         }
       }
 
-      if (!data.data) data.data = {};
+      // data.data wird für PUT requests nicht benötigt, da bereits korrekt strukturiert
+      // if (!data.data) data.data = {};
 
       // Füge die Club-Beziehung für alle relevanten Entitäten hinzu
       // WICHTIG: methodische-reihen und exercises sind immer neutral (nicht einem Verein zugehörig)
-      if (url.includes("/players") || url.includes("/opponents")) {
-        // Für Player/Opponent: one-to-many Beziehung
-        data.data = {
-          ...data.data,
-          club: activeClubId,
-        };
-      } else if (url.includes("/trainings") && !url.includes("/methodische-reihen") && !url.includes("/exercises")) {
+      // WICHTIG: Für PUT Requests (Player Updates) club nicht überschreiben, da es bereits gesetzt ist
+      if (url.includes("/trainings") && !url.includes("/methodische-reihen") && !url.includes("/exercises")) {
         // Für Trainings: many-to-many Beziehung
         data.data = {
           ...data.data,
           clubs: activeClubId ? [activeClubId] : [],
         };
       }
+      // Club wird bei PUT Requests für Players/Opponents nicht hinzugefügt, da es bereits gesetzt ist
     }
 
     // Füge die API-Basis-URL hinzu

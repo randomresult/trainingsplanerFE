@@ -239,7 +239,7 @@ const loadPlayer = async (documentId) => {
   try {
     console.log("Starting to load player with ID:", documentId);
 
-    const response = await api.get(`/players/${documentId}?populate[teams]=*&populate[traininggroups]=*&populate[playerlevel]=*&populate[individualExercises]=*&populate[Material]=*`);
+    const response = await api.get(`/players/${documentId}?populate=*`);
 
     console.log("Complete API Response:", response);
 
@@ -316,16 +316,16 @@ const handleSubmit = async () => {
     // Wichtig: ID nur beibehalten, wenn bereits vorhanden
     formattedMaterial = formattedMaterial.map((material) => {
       const formattedItem = {
-        __component: "player.material",
+        __component: "material.racket",
         Racket: material.Racket || "",
         Rubberfront: material.Rubberfront || "",
         Rubberback: material.Rubberback || "",
       };
 
-      // ID nur hinzufügen, wenn vorhanden (für Updates)
-      if (material.id) {
-        formattedItem.id = material.id;
-      }
+      // ID wird bei Updates nicht mitgesendet, da Strapi das selbst verwaltet
+      // if (material.id) {
+      //   formattedItem.id = material.id;
+      // }
 
       return formattedItem;
     });
@@ -337,7 +337,7 @@ const handleSubmit = async () => {
         Name: formData.value.Name,
         firstname: formData.value.firstname,
         QTTR: formData.value.QTTR,
-        dateofbirth: formData.value.dateofbirth,
+        dateofbirth: formData.value.dateofbirth ? formData.value.dateofbirth.toISOString().split('T')[0] : null,
         playerlevel: formData.value.playerlevel?.id,
         teams: formData.value.teams.map((team) => team.id),
         traininggroups: formData.value.traininggroups.map((group) => group.id),
