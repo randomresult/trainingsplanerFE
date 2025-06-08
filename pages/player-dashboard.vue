@@ -12,6 +12,13 @@
         <p class="welcome-text">Hier findest du deine persönlichen Trainingsübungen und Informationen</p>
       </div>
       <div class="header-actions">
+        <NuxtLink to="/player-exercises">
+          <Button 
+            label="Übungen verwalten" 
+            icon="pi pi-cog" 
+            class="p-button-primary"
+          />
+        </NuxtLink>
         <Button 
           label="Abmelden" 
           icon="pi pi-sign-out" 

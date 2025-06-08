@@ -131,7 +131,12 @@ const menuItems = computed(() => {
         to: "/player-dashboard",
       });
       items.push({
-        label: "Meine Übungen",
+        label: "Meine Übungen verwalten",
+        icon: "pi pi-cog",
+        to: "/player-exercises",
+      });
+      items.push({
+        label: "Übungen ansehen",
         icon: "pi pi-list",
         to: "/exercises",
       });
