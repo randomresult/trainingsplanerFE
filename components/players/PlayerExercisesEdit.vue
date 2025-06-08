@@ -2,51 +2,118 @@
   <div class="player-exercises-edit">
     <Card>
       <template #header>
-        <div class="flex justify-between items-center p-md">
-          <h3 class="text-lg font-semibold m-0">Individuelle Übungen bearbeiten</h3>
-          <Button
-            label="Zurück"
-            icon="pi pi-arrow-left"
-            class="p-button-secondary"
-            @click="$emit('close')"
-          />
+        <div class="header-content">
+          <div class="header-info">
+            <h3 class="header-title">Meine Übungen auswählen</h3>
+            <p class="header-subtitle">Wähle deine persönlichen Trainingsübungen aus</p>
+          </div>
+          <div class="header-actions">
+            <Button
+              label="Speichern"
+              icon="pi pi-check"
+              class="p-button-success"
+              @click="saveExercises"
+              :loading="saving"
+              :disabled="!hasChanges"
+            />
+            <Button
+              label="Zurück"
+              icon="pi pi-arrow-left"
+              class="p-button-outlined"
+              @click="$emit('close')"
+            />
+          </div>
         </div>
       </template>
       
       <template #content>
-        <div v-if="loading" class="flex justify-center p-xl">
+        <div v-if="loading" class="loading-state">
           <ProgressSpinner />
+          <span>Lade Übungen...</span>
         </div>
         
-        <div v-else class="form-content">
-          <div class="form-field">
-            <label for="exercises" class="field-label">Übungen auswählen</label>
-            <MultiSelect 
-              id="exercises" 
-              v-model="selectedExercises" 
-              :options="exercisesOptions" 
-              optionLabel="Name" 
-              :filter="true" 
-              placeholder="Übungen auswählen" 
-              display="chip" 
-              class="w-full" 
+        <div v-else class="exercises-manager">
+          <!-- Search -->
+          <div class="search-section">
+            <InputText 
+              v-model="searchQuery" 
+              placeholder="Übungen durchsuchen..." 
+              class="search-input"
+              icon="pi pi-search"
             />
           </div>
-          
-          <div class="form-actions">
-            <Button
-              label="Speichern"
-              icon="pi pi-check"
-              class="p-button-primary"
-              @click="saveExercises"
-              :loading="saving"
-            />
-            <Button
-              label="Abbrechen"
-              icon="pi pi-times"
-              class="p-button-secondary"
-              @click="$emit('close')"
-            />
+
+          <!-- Two Column Layout -->
+          <div class="columns-container">
+            <!-- Available Exercises -->
+            <div class="exercises-column available-column">
+              <div class="column-header">
+                <h4 class="column-title">
+                  <i class="pi pi-list"></i>
+                  Verfügbare Übungen ({{ filteredAvailableExercises.length }})
+                </h4>
+              </div>
+              <div class="exercises-list">
+                <div 
+                  v-for="exercise in filteredAvailableExercises" 
+                  :key="exercise.id"
+                  class="exercise-item available"
+                  @click="addExercise(exercise)"
+                >
+                  <div class="exercise-info">
+                    <span class="exercise-name">{{ exercise.Name }}</span>
+                    <span v-if="exercise.Minutes" class="exercise-duration">{{ exercise.Minutes }} Min</span>
+                  </div>
+                  <Button 
+                    icon="pi pi-plus" 
+                    class="p-button-rounded p-button-success p-button-sm add-btn"
+                    @click.stop="addExercise(exercise)"
+                  />
+                </div>
+                <div v-if="filteredAvailableExercises.length === 0" class="empty-state">
+                  <i class="pi pi-search"></i>
+                  <span>Keine Übungen gefunden</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Selected Exercises -->
+            <div class="exercises-column selected-column">
+              <div class="column-header">
+                <h4 class="column-title">
+                  <i class="pi pi-star-fill"></i>
+                  Meine Übungen ({{ selectedExercises.length }})
+                </h4>
+                <Button 
+                  v-if="selectedExercises.length > 0"
+                  icon="pi pi-trash" 
+                  label="Alle entfernen"
+                  class="p-button-outlined p-button-danger p-button-sm"
+                  @click="clearAllExercises"
+                />
+              </div>
+              <div class="exercises-list">
+                <div 
+                  v-for="exercise in selectedExercises" 
+                  :key="exercise.id"
+                  class="exercise-item selected"
+                >
+                  <div class="exercise-info">
+                    <span class="exercise-name">{{ exercise.Name }}</span>
+                    <span v-if="exercise.Minutes" class="exercise-duration">{{ exercise.Minutes }} Min</span>
+                  </div>
+                  <Button 
+                    icon="pi pi-times" 
+                    class="p-button-rounded p-button-danger p-button-sm remove-btn"
+                    @click="removeExercise(exercise)"
+                  />
+                </div>
+                <div v-if="selectedExercises.length === 0" class="empty-state">
+                  <i class="pi pi-info-circle"></i>
+                  <span>Keine Übungen ausgewählt</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </template>
@@ -55,10 +122,10 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
-import MultiSelect from 'primevue/multiselect'
+import InputText from 'primevue/inputtext'
 import ProgressSpinner from 'primevue/progressspinner'
 import { useToast } from 'primevue/usetoast'
 import { api } from '~/services/api'
@@ -76,7 +143,68 @@ const toast = useToast()
 const loading = ref(true)
 const saving = ref(false)
 const selectedExercises = ref([])
-const exercisesOptions = ref([])
+const allExercises = ref([])
+const originalSelectedIds = ref([])
+const searchQuery = ref('')
+
+// Computed properties
+const availableExercises = computed(() => {
+  return allExercises.value.filter(exercise => 
+    !exercise.deleted && 
+    !selectedExercises.value.some(selected => selected.id === exercise.id)
+  )
+})
+
+const filteredAvailableExercises = computed(() => {
+  if (!searchQuery.value) return availableExercises.value
+  
+  const query = searchQuery.value.toLowerCase()
+  return availableExercises.value.filter(exercise => 
+    exercise.Name?.toLowerCase().includes(query)
+  )
+})
+
+const hasChanges = computed(() => {
+  const currentIds = selectedExercises.value.map(ex => ex.id).sort()
+  const originalIds = originalSelectedIds.value.sort()
+  return JSON.stringify(currentIds) !== JSON.stringify(originalIds)
+})
+
+// Methods
+const addExercise = (exercise) => {
+  if (!selectedExercises.value.some(selected => selected.id === exercise.id)) {
+    selectedExercises.value.push(exercise)
+    toast.add({
+      severity: 'success',
+      summary: 'Hinzugefügt',
+      detail: `"${exercise.Name}" wurde hinzugefügt`,
+      life: 2000
+    })
+  }
+}
+
+const removeExercise = (exercise) => {
+  const index = selectedExercises.value.findIndex(selected => selected.id === exercise.id)
+  if (index !== -1) {
+    selectedExercises.value.splice(index, 1)
+    toast.add({
+      severity: 'info',
+      summary: 'Entfernt',
+      detail: `"${exercise.Name}" wurde entfernt`,
+      life: 2000
+    })
+  }
+}
+
+const clearAllExercises = () => {
+  selectedExercises.value = []
+  toast.add({
+    severity: 'info',
+    summary: 'Alle entfernt',
+    detail: 'Alle Übungen wurden entfernt',
+    life: 3000
+  })
+}
 
 const loadData = async () => {
   loading.value = true
@@ -84,14 +212,16 @@ const loadData = async () => {
     // Parallel laden von Player und Exercises
     const [playerResponse, exercisesResponse] = await Promise.all([
       api.get(`/players/${props.playerDocumentId}?populate=individualExercises`),
-      api.get('/exercises')
+      api.get('/exercises?pagination[pageSize]=100')
     ])
     
-    // Exercises Options
-    exercisesOptions.value = exercisesResponse.data.map(exercise => ({
+    // All exercises
+    allExercises.value = exercisesResponse.data.map(exercise => ({
       id: exercise.id,
       Name: exercise.Name,
-      documentId: exercise.documentId
+      documentId: exercise.documentId,
+      Minutes: exercise.Minutes,
+      deleted: exercise.deleted
     }))
     
     // Bereits ausgewählte Exercises
@@ -99,8 +229,12 @@ const loadData = async () => {
     selectedExercises.value = playerExercises.map(exercise => ({
       id: exercise.id,
       Name: exercise.Name,
-      documentId: exercise.documentId
+      documentId: exercise.documentId,
+      Minutes: exercise.Minutes
     }))
+    
+    // Remember original selection for change detection
+    originalSelectedIds.value = selectedExercises.value.map(ex => ex.id)
     
   } catch (error) {
     console.error('Error loading data:', error)
@@ -126,15 +260,17 @@ const saveExercises = async () => {
     
     await api.put(`/players/${props.playerDocumentId}`, payload)
     
+    // Update original selection
+    originalSelectedIds.value = selectedExercises.value.map(ex => ex.id)
+    
     toast.add({
       severity: 'success',
-      summary: 'Erfolg',
-      detail: 'Übungen erfolgreich gespeichert',
+      summary: 'Gespeichert!',
+      detail: `${selectedExercises.value.length} Übungen wurden gespeichert`,
       life: 3000
     })
     
     emit('saved')
-    emit('close')
     
   } catch (error) {
     console.error('Error saving exercises:', error)
@@ -156,38 +292,234 @@ onMounted(() => {
 
 <style scoped>
 .player-exercises-edit {
-  max-width: 600px;
+  max-width: 1200px;
   margin: 0 auto;
 }
 
-.form-content {
+/* Header using consistent design */
+.header-content {
   display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-lg);
+  gap: var(--spacing-md);
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--surface-border);
 }
 
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+.header-info {
+  flex: 1;
 }
 
-.field-label {
+.header-title {
+  margin: 0 0 var(--spacing-xs) 0;
+  font-size: 1.25rem;
   font-weight: 600;
   color: var(--text-color);
 }
 
-.form-actions {
-  display: flex;
-  gap: 1rem;
-  justify-content: flex-end;
-  padding-top: 1rem;
-  border-top: 1px solid var(--surface-border);
+.header-subtitle {
+  margin: 0;
+  color: var(--text-color-secondary);
+  font-size: 0.9rem;
 }
 
+.header-actions {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+/* Loading state using existing pattern */
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-xl);
+  gap: var(--spacing-md);
+  color: var(--text-color-secondary);
+}
+
+/* Main content area */
+.exercises-manager {
+  padding: var(--spacing-lg);
+}
+
+/* Search section using existing search-container */
+.search-section {
+  margin-bottom: var(--spacing-lg);
+  max-width: 400px;
+  width: 100%;
+}
+
+.search-input {
+  width: 100%;
+}
+
+/* Two-column layout using existing grid system */
+.columns-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-lg);
+  height: 500px;
+}
+
+/* Exercise columns as card containers */
+.exercises-column {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.selected-column {
+  border-color: var(--primary-color);
+}
+
+/* Column headers consistent with card headers */
+.column-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-md);
+  background: var(--surface-overlay);
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.selected-column .column-header {
+  background: var(--primary-color);
+  color: var(--primary-text-color);
+}
+
+.column-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+/* Exercise lists */
+.exercises-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--spacing-sm);
+}
+
+/* Exercise items using existing exercise-card pattern */
+.exercise-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-md);
+  margin-bottom: var(--spacing-sm);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  background: var(--surface-ground);
+  transition: var(--transition-quick);
+  cursor: pointer;
+}
+
+.exercise-item.available:hover {
+  border-color: var(--primary-color);
+  box-shadow: var(--shadow);
+  transform: translateY(-2px);
+}
+
+.exercise-item.selected {
+  background: var(--surface-overlay);
+  border-color: var(--primary-light);
+}
+
+/* Exercise info using existing patterns */
+.exercise-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.exercise-name {
+  font-weight: 600;
+  color: var(--text-color);
+  font-size: 1rem;
+}
+
+.exercise-duration {
+  font-size: 0.875rem;
+  color: var(--text-color-secondary);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.exercise-duration::before {
+  content: "⏱";
+  color: var(--primary-color);
+}
+
+.add-btn, .remove-btn {
+  flex-shrink: 0;
+}
+
+/* Empty state using existing pattern */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-xl);
+  color: var(--text-color-secondary);
+  text-align: center;
+}
+
+.empty-state i {
+  font-size: 2rem;
+  margin-bottom: var(--spacing-sm);
+  opacity: 0.6;
+}
+
+/* Responsive using existing breakpoints */
 @media (max-width: 768px) {
-  .form-actions {
+  .header-content {
     flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .header-actions {
+    justify-content: center;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+  }
+
+  .columns-container {
+    grid-template-columns: 1fr;
+    height: auto;
+    gap: var(--spacing-md);
+  }
+
+  .exercises-column {
+    height: 300px;
+  }
+
+  .exercise-item {
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .exercise-info {
+    text-align: center;
+  }
+
+  .add-btn, .remove-btn {
+    align-self: center;
   }
 }
 </style>
