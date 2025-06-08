@@ -17,84 +17,6 @@
     </div>
 
     <div class="grid grid-cols-1 gap-lg">
-      <!-- Basis-Informationen -->
-      <Card class="card-container">
-        <template #header>
-          <div class="flex justify-between items-center p-md">
-            <h3 class="text-lg font-semibold m-0">Spielerinfos</h3>
-          </div>
-        </template>
-        <template #content>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
-            <div class="flex flex-col gap-sm">
-              <div class="flex items-center gap-sm">
-                <strong>Name:</strong>
-                <span>{{ player.firstname }} {{ player.Name }}</span>
-              </div>
-              <div class="flex items-center gap-sm">
-                <strong>QTTR:</strong>
-                <span>{{ player.QTTR || '-' }}</span>
-              </div>
-              <div class="flex items-center gap-sm">
-                <strong>Geburtsdatum:</strong>
-                <span>{{ formatDate(player.dateofbirth) }}</span>
-              </div>
-            </div>
-            <div class="flex flex-col gap-sm">
-              <div class="flex items-center gap-sm">
-                <strong>Level:</strong>
-                <span>{{ player.playerlevel?.Name || '-' }}</span>
-              </div>
-              <div class="flex items-center gap-sm">
-                <strong>Teams:</strong>
-                <span>{{ player.teams?.map(team => team.Name).join(', ') || '-' }}</span>
-              </div>
-              <div class="flex items-center gap-sm">
-                <strong>Trainingsgruppen:</strong>
-                <span>{{ player.traininggroups?.map(group => group.Name).join(', ') || '-' }}</span>
-              </div>
-            </div>
-          </div>
-        </template>
-      </Card>
-
-      <!-- Material & Ausrüstung -->
-      <Card v-if="player.Material?.length" class="card-container">
-        <template #header>
-          <div class="flex justify-between items-center p-md">
-            <h3 class="text-lg font-semibold m-0">Material & Ausrüstung</h3>
-          </div>
-        </template>
-        <template #content>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-md">
-            <Card v-for="(material, index) in player.Material"
-                  :key="`material-${index}`"
-                  class="card-container">
-              <template #header>
-                <div class="flex justify-between items-center p-md">
-                  <h4 class="text-md font-semibold m-0">Schläger {{ index + 1 }}</h4>
-                </div>
-              </template>
-              <template #content>
-                <div class="flex flex-col gap-md">
-                  <div class="flex flex-col gap-sm">
-                    <div class="text-sm font-semibold">Holz</div>
-                    <div>{{ material.Racket }}</div>
-                  </div>
-                  <div class="flex flex-col gap-sm">
-                    <div class="text-sm font-semibold">Beläge</div>
-                    <div class="flex flex-col gap-xs">
-                      <div><strong>VH:</strong> {{ material.Rubberfront }}</div>
-                      <div><strong>RH:</strong> {{ material.Rubberback }}</div>
-                    </div>
-                  </div>
-                </div>
-              </template>
-            </Card>
-          </div>
-        </template>
-      </Card>
-
       <!-- Individuelle Übungen -->
       <Card class="card-container">
         <template #header>
@@ -143,6 +65,86 @@
               class="p-button-primary"
               @click="showExercisesEdit = true"
             />
+          </div>
+        </template>
+      </Card>
+
+      <!-- Spielerinfos (expandable) -->
+      <Card class="card-container">
+        <template #header>
+          <div class="flex justify-between items-center p-md cursor-pointer" @click="showPlayerInfo = !showPlayerInfo">
+            <h3 class="text-lg font-semibold m-0">Spielerinfos</h3>
+            <i :class="showPlayerInfo ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"></i>
+          </div>
+        </template>
+        <template #content v-if="showPlayerInfo">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+            <div class="flex flex-col gap-sm">
+              <div class="flex items-center gap-sm">
+                <strong>Name:</strong>
+                <span>{{ player.firstname }} {{ player.Name }}</span>
+              </div>
+              <div class="flex items-center gap-sm">
+                <strong>QTTR:</strong>
+                <span>{{ player.QTTR || '-' }}</span>
+              </div>
+              <div class="flex items-center gap-sm">
+                <strong>Geburtsdatum:</strong>
+                <span>{{ formatDate(player.dateofbirth) }}</span>
+              </div>
+            </div>
+            <div class="flex flex-col gap-sm">
+              <div class="flex items-center gap-sm">
+                <strong>Level:</strong>
+                <span>{{ player.playerlevel?.Name || '-' }}</span>
+              </div>
+              <div class="flex items-center gap-sm">
+                <strong>Teams:</strong>
+                <span>{{ player.teams?.map(team => team.Name).join(', ') || '-' }}</span>
+              </div>
+              <div class="flex items-center gap-sm">
+                <strong>Trainingsgruppen:</strong>
+                <span>{{ player.traininggroups?.map(group => group.Name).join(', ') || '-' }}</span>
+              </div>
+            </div>
+          </div>
+        </template>
+      </Card>
+
+      <!-- Material & Ausrüstung (expandable) -->
+      <Card v-if="player.Material?.length" class="card-container">
+        <template #header>
+          <div class="flex justify-between items-center p-md cursor-pointer" @click="showMaterial = !showMaterial">
+            <h3 class="text-lg font-semibold m-0">Material & Ausrüstung</h3>
+            <i :class="showMaterial ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"></i>
+          </div>
+        </template>
+        <template #content v-if="showMaterial">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-md">
+            <Card v-for="(material, index) in player.Material"
+                  :key="`material-${index}`"
+                  class="card-container">
+              <template #header>
+                <div class="flex justify-between items-center p-md">
+                  <h4 class="text-md font-semibold m-0">Schläger {{ index + 1 }}</h4>
+                </div>
+              </template>
+              <template #content>
+                <div class="flex flex-col gap-md">
+                  <div class="flex flex-col gap-sm">
+                    <div class="text-sm font-semibold">Holz</div>
+                    <div>{{ material.Racket }}</div>
+                  </div>
+                  <div class="flex flex-col gap-sm">
+                    <div class="text-sm font-semibold">Beläge</div>
+                    <div class="flex flex-col gap-xs">
+                      <div><strong>VH:</strong> {{ material.Rubberfront }}</div>
+                      <div><strong>RH:</strong> {{ material.Rubberback }}</div>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </Card>
           </div>
         </template>
       </Card>
@@ -228,6 +230,8 @@ const player = ref(null)
 const playerTrainings = ref([])
 const isLoading = ref(true)
 const showExercisesEdit = ref(false)
+const showPlayerInfo = ref(false)
+const showMaterial = ref(false)
 const authStore = useAuthStore()
 
 // Computed Properties
@@ -443,6 +447,14 @@ onMounted(() => {
 
 .exercise-duration i {
   color: var(--primary-color);
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.cursor-pointer:hover {
+  background-color: var(--surface-hover);
 }
 </style>
 
