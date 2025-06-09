@@ -138,6 +138,11 @@ const menuItems = computed(() => {
         icon: "pi pi-list",
         to: "/exercises",
       });
+      items.push({
+        label: "Meine Trainings",
+        icon: "pi pi-calendar",
+        to: "/player-trainings",
+      });
     } else {
       // TRAINER/ADMIN MENU - Show full menu
       items.push({
