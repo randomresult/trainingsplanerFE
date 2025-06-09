@@ -4,7 +4,7 @@
       <div class="nav-wrapper">
         <!-- Logo and Menu Toggle -->
         <div class="header-section">
-          <NuxtLink to="/" class="brand-link">
+          <NuxtLink :to="authStore.isPlayerOnly ? '/player-dashboard' : '/'" class="brand-link">
             <img src="/Logo.svg" alt="Brand Logo" class="brand-logo" />
           </NuxtLink>
 

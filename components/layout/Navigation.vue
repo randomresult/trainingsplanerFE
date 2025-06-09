@@ -14,6 +14,7 @@
       <div v-else-if="authStore.isAuthenticated" class="trainer-nav">
         <NuxtLink to="/" class="nav-item">
           <i class="pi pi-home"></i>
+          Home
         </NuxtLink>
         <NuxtLink to="/trainings" class="nav-item">Trainings</NuxtLink>
         <NuxtLink to="/player" class="nav-item">Spieler</NuxtLink>

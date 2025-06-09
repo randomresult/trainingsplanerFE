@@ -74,6 +74,13 @@ import { useAuthStore } from "~/stores/auth";
 const router = useRouter();
 const authStore = useAuthStore();
 
+// Redirect players to dashboard immediately
+onMounted(() => {
+  if (authStore.isPlayerOnly) {
+    router.push('/player-dashboard');
+  }
+});
+
 const navigateToTrainings = () => {
   router.push("/trainings");
 };

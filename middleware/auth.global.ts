@@ -3,9 +3,25 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (process.client) {
     const authStore = useAuthStore()
 
+    // Check localStorage directly first for faster player detection
+    const token = localStorage.getItem('auth_token')
+    const user = localStorage.getItem('auth_user')
+    
+    if (token && user && to.path === '/') {
+      try {
+        const parsedUser = JSON.parse(user)
+        if (parsedUser?.player) {
+          console.log('Auth middleware: Direct player redirect')
+          return navigateTo('/player-dashboard')
+        }
+      } catch (error) {
+        console.error('Error parsing user in middleware:', error)
+      }
+    }
+
     // Initialize auth state from localStorage if not already done
     if (!authStore.isAuthenticated) {
-      authStore.initializeFromStorage()
+      await authStore.initializeFromStorage()
     }
 
     // Öffentliche Routen für alle

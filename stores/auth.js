@@ -145,8 +145,10 @@ export const useAuthStore = defineStore("auth", {
         );
       }
 
-      // Seite nur neu laden, wenn es eine echte Änderung gab
-      window.location.reload();
+      // Seite nur neu laden, wenn es eine echte Änderung gab und nicht für Spieler
+      if (!this.isPlayerOnly) {
+        window.location.reload();
+      }
     },
 
     async loadUserClubs() {
