@@ -27,7 +27,10 @@
       <template #header>
         <div class="card-header">
           <h2 class="card-title">Mein Profil</h2>
-          <Button :icon="showProfile ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" class="p-button-text p-button-sm" @click="showProfile = !showProfile" />
+          <div class="header-controls">
+            <Button label="Bearbeiten" icon="pi pi-pencil" class="p-button-outlined p-button-sm" @click="showProfileEditModal_open" />
+            <Button :icon="showProfile ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" class="p-button-text p-button-sm" @click="showProfile = !showProfile" />
+          </div>
         </div>
       </template>
       <template #content v-if="showProfile">
@@ -151,7 +154,10 @@
       <template #header>
         <div class="card-header">
           <h2 class="card-title">Mein Material</h2>
-          <span class="material-count">{{ materialCount }} Schläger</span>
+          <div class="header-controls">
+            <Button label="Bearbeiten" icon="pi pi-pencil" class="p-button-outlined p-button-sm" @click="showMaterialEditModal_open" />
+            <span class="material-count">{{ materialCount }} Schläger</span>
+          </div>
         </div>
       </template>
       <template #content>
@@ -224,6 +230,80 @@
         </div>
       </div>
     </Dialog>
+
+    <!-- Profile Edit Modal -->
+    <Dialog v-model:visible="showProfileEditModal" modal :style="{ width: '90vw', maxWidth: '600px' }" header="Profil bearbeiten">
+      <div v-if="editingProfile" class="profile-edit-form">
+        <div class="form-field">
+          <label for="edit-name" class="field-label">Nachname:</label>
+          <InputText id="edit-name" v-model="editingProfile.Name" class="w-full" />
+        </div>
+        <div class="form-field">
+          <label for="edit-firstname" class="field-label">Vorname:</label>
+          <InputText id="edit-firstname" v-model="editingProfile.firstname" class="w-full" />
+        </div>
+        <div class="form-field">
+          <label for="edit-qttr" class="field-label">QTTR:</label>
+          <InputNumber id="edit-qttr" v-model="editingProfile.QTTR" :min="0" :max="3000" class="w-full" />
+        </div>
+        <div class="form-field">
+          <label for="edit-dateofbirth" class="field-label">Geburtsdatum:</label>
+          <Calendar id="edit-dateofbirth" v-model="editingProfile.dateofbirth" dateFormat="dd.mm.yy" :showIcon="true" class="w-full" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <Button label="Abbrechen" icon="pi pi-times" class="p-button-text" @click="cancelProfileEdit" />
+          <Button label="Speichern" icon="pi pi-check" :loading="savingProfile" @click="saveProfileChanges" />
+        </div>
+      </template>
+    </Dialog>
+
+    <!-- Material Edit Modal -->
+    <Dialog v-model:visible="showMaterialEditModal" modal :style="{ width: '90vw', maxWidth: '700px' }" header="Material bearbeiten">
+      <div v-if="editingMaterial" class="material-edit-form">
+        <div class="material-header">
+          <Button type="button" icon="pi pi-plus" class="p-button-sm" @click="addMaterialToEdit" label="Material hinzufügen" />
+        </div>
+
+        <div v-if="editingMaterial.length" class="material-list">
+          <div v-for="(material, index) in editingMaterial" :key="`edit-material-${index}`" class="material-item">
+            <div class="material-item-header">
+              <h4 class="material-title">Schläger {{ index + 1 }}</h4>
+              <Button type="button" icon="pi pi-trash" class="p-button-text p-button-danger p-button-sm" @click="removeMaterialFromEdit(index)" />
+            </div>
+
+            <div class="material-item-content">
+              <div class="form-field">
+                <label :for="`edit-racket-${index}`" class="field-label">Holz:</label>
+                <InputText :id="`edit-racket-${index}`" v-model="material.Racket" class="w-full" />
+              </div>
+
+              <div class="form-field">
+                <label :for="`edit-rubberfront-${index}`" class="field-label">Belag VH:</label>
+                <InputText :id="`edit-rubberfront-${index}`" v-model="material.Rubberfront" class="w-full" />
+              </div>
+
+              <div class="form-field">
+                <label :for="`edit-rubberback-${index}`" class="field-label">Belag RH:</label>
+                <InputText :id="`edit-rubberback-${index}`" v-model="material.Rubberback" class="w-full" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div v-else class="empty-material">
+          <i class="pi pi-info-circle"></i>
+          <span>Kein Material hinzugefügt</span>
+        </div>
+      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <Button label="Abbrechen" icon="pi pi-times" class="p-button-text" @click="cancelMaterialEdit" />
+          <Button label="Speichern" icon="pi pi-check" :loading="savingMaterial" @click="saveMaterialChanges" />
+        </div>
+      </template>
+    </Dialog>
   </div>
 
   <div v-else class="error-state">
@@ -245,6 +325,9 @@ import Button from "primevue/button";
 import Tag from "primevue/tag";
 import Dialog from "primevue/dialog";
 import ProgressSpinner from "primevue/progressspinner";
+import InputText from "primevue/inputtext";
+import InputNumber from "primevue/inputnumber";
+import Calendar from "primevue/calendar";
 
 definePageMeta({
   middleware: "player-auth",
@@ -259,6 +342,12 @@ const playerData = ref(null);
 const showProfile = ref(false);
 const showExerciseModal = ref(false);
 const selectedExercise = ref(null);
+const showProfileEditModal = ref(false);
+const showMaterialEditModal = ref(false);
+const editingProfile = ref(null);
+const editingMaterial = ref([]);
+const savingProfile = ref(false);
+const savingMaterial = ref(false);
 
 const exerciseCount = computed(() => {
   return playerData.value?.individualExercises?.length || 0;
@@ -337,6 +426,132 @@ const getStatusSeverity = (status) => {
 
 const handleLogout = () => {
   authStore.logout();
+};
+
+// Profile editing functions
+const showProfileEditModal_open = () => {
+  showProfileEditModal.value = true;
+  editingProfile.value = {
+    Name: playerData.value.Name,
+    firstname: playerData.value.firstname,
+    QTTR: playerData.value.QTTR,
+    dateofbirth: playerData.value.dateofbirth ? new Date(playerData.value.dateofbirth) : null,
+  };
+};
+
+const cancelProfileEdit = () => {
+  showProfileEditModal.value = false;
+  editingProfile.value = null;
+};
+
+const saveProfileChanges = async () => {
+  savingProfile.value = true;
+  try {
+    const payload = {
+      data: {
+        Name: editingProfile.value.Name,
+        firstname: editingProfile.value.firstname,
+        QTTR: editingProfile.value.QTTR,
+        dateofbirth: editingProfile.value.dateofbirth ? editingProfile.value.dateofbirth.toISOString().split('T')[0] : null,
+      },
+    };
+
+    await api.put(`/players/${authStore.user.player.documentId}`, payload);
+    
+    // Update local data
+    playerData.value.Name = editingProfile.value.Name;
+    playerData.value.firstname = editingProfile.value.firstname;
+    playerData.value.QTTR = editingProfile.value.QTTR;
+    playerData.value.dateofbirth = editingProfile.value.dateofbirth ? editingProfile.value.dateofbirth.toISOString().split('T')[0] : null;
+
+    toast.add({
+      severity: "success",
+      summary: "Erfolg",
+      detail: "Profil erfolgreich aktualisiert",
+      life: 3000,
+    });
+
+    showProfileEditModal.value = false;
+    editingProfile.value = null;
+  } catch (error) {
+    console.error("Error saving profile:", error);
+    toast.add({
+      severity: "error",
+      summary: "Fehler",
+      detail: "Fehler beim Speichern des Profils",
+      life: 3000,
+    });
+  } finally {
+    savingProfile.value = false;
+  }
+};
+
+// Material editing functions
+const showMaterialEditModal_open = () => {
+  showMaterialEditModal.value = true;
+  editingMaterial.value = playerData.value.Material ? 
+    JSON.parse(JSON.stringify(playerData.value.Material)) : [];
+};
+
+const cancelMaterialEdit = () => {
+  showMaterialEditModal.value = false;
+  editingMaterial.value = [];
+};
+
+const addMaterialToEdit = () => {
+  editingMaterial.value.push({
+    __component: "material.racket",
+    Racket: "",
+    Rubberfront: "",
+    Rubberback: "",
+  });
+};
+
+const removeMaterialFromEdit = (index) => {
+  editingMaterial.value.splice(index, 1);
+};
+
+const saveMaterialChanges = async () => {
+  savingMaterial.value = true;
+  try {
+    const formattedMaterial = editingMaterial.value.map((material) => ({
+      __component: "material.racket",
+      Racket: material.Racket || "",
+      Rubberfront: material.Rubberfront || "",
+      Rubberback: material.Rubberback || "",
+    }));
+
+    const payload = {
+      data: {
+        Material: formattedMaterial,
+      },
+    };
+
+    await api.put(`/players/${authStore.user.player.documentId}`, payload);
+    
+    // Update local data
+    playerData.value.Material = formattedMaterial;
+
+    toast.add({
+      severity: "success",
+      summary: "Erfolg",
+      detail: "Material erfolgreich aktualisiert",
+      life: 3000,
+    });
+
+    showMaterialEditModal.value = false;
+    editingMaterial.value = [];
+  } catch (error) {
+    console.error("Error saving material:", error);
+    toast.add({
+      severity: "error",
+      summary: "Fehler",
+      detail: "Fehler beim Speichern des Materials",
+      life: 3000,
+    });
+  } finally {
+    savingMaterial.value = false;
+  }
 };
 
 onMounted(() => {
@@ -866,6 +1081,112 @@ onMounted(() => {
   font-size: 1rem;
 }
 
+/* Edit Modal Styles */
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.profile-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1rem 0;
+}
+
+.material-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1rem 0;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.field-label {
+  font-weight: 600;
+  color: var(--text-color);
+  font-size: 0.9rem;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+}
+
+.material-header {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+}
+
+.material-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.material-item {
+  background: var(--surface-ground);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  padding: 1.5rem;
+}
+
+.material-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.material-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.material-item-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.empty-material {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2rem;
+  color: var(--text-color-secondary);
+  background: var(--surface-ground);
+  border-radius: var(--border-radius);
+  border: 1px dashed var(--surface-border);
+  text-align: center;
+  justify-content: center;
+}
+
+:deep(.p-inputtext),
+:deep(.p-inputnumber-input),
+:deep(.p-calendar-input) {
+  width: 100%;
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+}
+
+:deep(.p-inputtext:focus),
+:deep(.p-inputnumber-input:focus),
+:deep(.p-calendar-input:focus) {
+  border-color: var(--primary-500);
+  box-shadow: 0 0 0 1px var(--primary-500);
+}
+
 @media (max-width: 768px) {
   .dashboard-header {
     flex-direction: column;
@@ -910,6 +1231,19 @@ onMounted(() => {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.25rem;
+  }
+
+  .header-controls {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .dialog-footer {
+    flex-direction: column;
+  }
+
+  .dialog-footer .p-button {
+    width: 100%;
   }
 }
 </style>
