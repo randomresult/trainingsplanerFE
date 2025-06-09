@@ -196,7 +196,7 @@ const loadOptions = async () => {
       api.get("/playerlevels?populate=*"), 
       api.get("/teams?populate=*"), 
       api.get("/traininggroups?populate=*"),
-      api.get("/exercises?populate=*")
+      api.get("/exercises?filters[groupOnly][$ne]=true&populate=*")
     ]);
 
     playerLevelsOptions.value = playerLevelsData.data.map((level) => ({

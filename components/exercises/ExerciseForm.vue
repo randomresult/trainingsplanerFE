@@ -180,6 +180,26 @@
             />
           </div>
 
+          <!-- Group Only Checkbox -->
+          <div class="form-field">
+            <div class="checkbox-field-simple">
+              <label class="checkbox-container">
+                <input 
+                  type="checkbox"
+                  v-model="formData.groupOnly"
+                  class="checkbox-input"
+                />
+                <span class="checkbox-custom"></span>
+                <div class="checkbox-text">
+                  <span class="checkbox-label-text">Nur für Gruppen geeignet</span>
+                  <small class="checkbox-description">
+                    Diese Übung kann nur in Trainings verwendet werden, nicht als individuelle Übung für einzelne Spieler
+                  </small>
+                </div>
+              </label>
+            </div>
+          </div>
+
           <!-- Hint Field -->
           <div class="form-field">
             <label for="hint" class="field-label">Hinweise</label>
@@ -312,6 +332,7 @@ import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Textarea from 'primevue/textarea'
 import MultiSelect from 'primevue/multiselect'
+import Checkbox from 'primevue/checkbox'
 import ProgressSpinner from 'primevue/progressspinner'
 import RichTextEditor from '~/components/RichTextEditor.client.vue'
 import FileUpload from 'primevue/fileupload'
@@ -342,6 +363,7 @@ const formData = ref({
   categories: [],
   focusareas: [],
   playerlevels: [],
+  groupOnly: false,
   Steps: []
 })
 
@@ -459,6 +481,7 @@ const loadExercise = async (documentId) => {
           url: video.url || ''
         })),
         Hint: exercise.Hint || '',
+        groupOnly: exercise.groupOnly || false,
         Steps: (exercise.Steps || []).map(step => ({
           documentId: !isTemplateMode.value ? step.documentId : null,
           __component: 'irre.step',
@@ -609,6 +632,7 @@ const handleSubmit = async () => {
           url: video.url || ''
         })),
         Hint: formData.value.Hint || '',
+        groupOnly: formData.value.groupOnly || false,
         Steps: formData.value.Steps.map(step => {
           const stepData = {
             __component: 'irre.step',
@@ -673,6 +697,7 @@ const handleSubmit = async () => {
 const navigateBack = () => {
   router.push('/exercises')
 }
+
 
 // Initialisierung
 onMounted(async () => {
@@ -1029,6 +1054,75 @@ const moveVideo = (fromIndex, toIndex) => {
 :deep(.p-multiselect-item.p-highlight) {
   background: var(--primary-500);
   color: var(--primary-color-text);
+}
+
+/* Checkbox Field Styles */
+.checkbox-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--surface-ground);
+  border-radius: var(--border-radius);
+  border: 1px solid var(--surface-border);
+}
+
+.checkbox-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 600;
+  color: var(--text-color);
+  cursor: pointer;
+  flex: 1;
+}
+
+.checkbox-description {
+  font-weight: 400;
+  color: var(--text-color-secondary);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  margin-top: 0.25rem;
+}
+
+:deep(.p-checkbox) {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+  position: relative;
+  z-index: 10;
+}
+
+:deep(.p-checkbox .p-checkbox-box) {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--surface-border);
+  background: var(--surface-card);
+  cursor: pointer;
+  position: relative;
+  z-index: 10;
+}
+
+:deep(.p-checkbox .p-checkbox-box:hover) {
+  border-color: var(--primary-400);
+}
+
+:deep(.p-checkbox .p-checkbox-box.p-highlight) {
+  background: var(--primary-500);
+  border-color: var(--primary-500);
+}
+
+:deep(.p-checkbox .p-checkbox-icon) {
+  color: var(--surface-0);
+  font-size: 0.875rem;
+}
+
+:deep(.p-checkbox input[type="checkbox"]) {
+  position: absolute;
+  opacity: 0;
+  cursor: pointer;
+  height: 100%;
+  width: 100%;
+  z-index: 15;
 }
 
 /* Rich Text Editor in Steps */
