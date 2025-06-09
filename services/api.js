@@ -141,8 +141,8 @@ export const api = {
       config.headers.Authorization = `Bearer ${token}`;
     }
 
-    // Füge Club zu den Daten hinzu, außer bei Auth-Endpunkten
-    if (!url.includes("auth/")) {
+    // Füge Club zu den Daten hinzu, außer bei Auth-Endpunkten oder Player-Individual-Exercise Updates
+    if (!url.includes("auth/") && !url.includes("/players/")) {
       const authStore = useAuthStore();
       const activeClubId = authStore.activeClub?.id;
 
