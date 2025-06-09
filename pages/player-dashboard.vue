@@ -12,8 +12,11 @@
         <p class="welcome-text">Hier findest du deine persönlichen Trainingsübungen und Informationen</p>
       </div>
       <div class="header-actions">
+        <NuxtLink to="/player-trainings">
+          <Button label="Meine Trainings" icon="pi pi-calendar" class="p-button-primary" />
+        </NuxtLink>
         <NuxtLink to="/player-exercises">
-          <Button label="Übungen verwalten" icon="pi pi-cog" class="p-button-primary" />
+          <Button label="Übungen verwalten" icon="pi pi-cog" class="p-button-outlined" />
         </NuxtLink>
         <Button label="Abmelden" icon="pi pi-sign-out" class="p-button-outlined p-button-secondary" @click="handleLogout" />
       </div>
@@ -96,6 +99,94 @@
       </template>
     </Card>
 
+    <!-- Recent Trainings -->
+    <Card class="trainings-card">
+      <template #header>
+        <div class="card-header">
+          <h2 class="card-title">Meine letzten Trainings</h2>
+          <div class="header-actions">
+            <span class="training-count">{{ trainingCount }} Trainings</span>
+            <NuxtLink to="/player-trainings">
+              <Button label="Alle anzeigen" icon="pi pi-arrow-right" class="p-button-text p-button-sm" />
+            </NuxtLink>
+          </div>
+        </div>
+      </template>
+      <template #content>
+        <div v-if="recentTrainings.length > 0" class="trainings-list">
+          <div v-for="training in recentTrainings" :key="training.documentId" class="training-item">
+            <div class="training-item-header">
+              <div class="training-info">
+                <h4 class="training-name">{{ training.Name }}</h4>
+                <div class="training-date">{{ formatDate(training.Date) }}</div>
+              </div>
+              <Tag :value="getStatusLabel(training.training_status)" :severity="getStatusSeverity(training.training_status)" />
+            </div>
+            
+            <div v-if="training.Description" class="training-description" v-html="training.Description"></div>
+            
+            <div class="training-meta">
+              <div v-if="training.exercises?.length" class="meta-item">
+                <i class="pi pi-list"></i>
+                <span>{{ training.exercises.length }} Übungen</span>
+              </div>
+              <div v-if="training.players?.length" class="meta-item">
+                <i class="pi pi-users"></i>
+                <span>{{ training.players.length }} Teilnehmer</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div v-else class="no-trainings">
+          <i class="pi pi-calendar no-trainings-icon"></i>
+          <h3>Keine Trainings</h3>
+          <p>Du hast noch an keinen Trainings teilgenommen.</p>
+        </div>
+      </template>
+    </Card>
+
+    <!-- Material -->
+    <Card class="material-card">
+      <template #header>
+        <div class="card-header">
+          <h2 class="card-title">Mein Material</h2>
+          <span class="material-count">{{ materialCount }} Schläger</span>
+        </div>
+      </template>
+      <template #content>
+        <div v-if="playerData.Material?.length > 0" class="material-grid">
+          <div v-for="(material, index) in playerData.Material" :key="index" class="material-item">
+            <div class="material-header">
+              <i class="pi pi-circle material-icon"></i>
+              <h4 class="material-title">Schläger {{ index + 1 }}</h4>
+            </div>
+            
+            <div class="material-details">
+              <div v-if="material.Racket" class="material-detail">
+                <span class="detail-label">Holz:</span>
+                <span class="detail-value">{{ material.Racket }}</span>
+              </div>
+              <div v-if="material.Rubberfront" class="material-detail">
+                <span class="detail-label">Belag Vorhand:</span>
+                <span class="detail-value">{{ material.Rubberfront }}</span>
+              </div>
+              <div v-if="material.Rubberback" class="material-detail">
+                <span class="detail-label">Belag Rückhand:</span>
+                <span class="detail-value">{{ material.Rubberback }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div v-else class="no-material">
+          <i class="pi pi-info-circle no-material-icon"></i>
+          <h3>Kein Material erfasst</h3>
+          <p>Du hast noch keine Schläger-Informationen hinterlegt.</p>
+        </div>
+      </template>
+    </Card>
+
     <!-- Exercise Detail Modal -->
     <Dialog v-model:visible="showExerciseModal" modal :style="{ width: '90vw', maxWidth: '800px' }" :header="selectedExercise?.Name">
       <div v-if="selectedExercise" class="exercise-detail">
@@ -173,13 +264,26 @@ const exerciseCount = computed(() => {
   return playerData.value?.individualExercises?.length || 0;
 });
 
+const trainingCount = computed(() => {
+  return playerData.value?.trainings?.length || 0;
+});
+
+const recentTrainings = computed(() => {
+  return playerData.value?.trainings?.slice(0, 3) || [];
+});
+
+const materialCount = computed(() => {
+  return playerData.value?.Material?.length || 0;
+});
+
 const loadPlayerData = async () => {
   try {
     if (!authStore.user?.player?.documentId) {
       throw new Error("No player profile linked to user");
     }
 
-    const response = await api.get(`/players/${authStore.user.player.documentId}?populate=*`);
+    // Get player data with populated trainings and material
+    const response = await api.get(`/players/${authStore.user.player.documentId}?populate[trainings][populate][exercises][populate][categories]=true&populate[trainings][populate][exercises][populate][focusareas]=true&populate[trainings][populate][exercises][populate][Steps]=true&populate[trainings][populate][clubs]=true&populate[trainings][populate][players]=true&populate[trainings][sort][0]=Date:desc&populate[Material]=true&populate[playerlevel]=true&populate[teams]=true&populate[traininggroups]=true&populate[individualExercises][populate][categories]=true&populate[individualExercises][populate][focusareas]=true`);
 
     if (response?.data) {
       playerData.value = response.data;
@@ -211,6 +315,24 @@ const formatDate = (date) => {
 const viewExercise = (exercise) => {
   selectedExercise.value = exercise;
   showExerciseModal.value = true;
+};
+
+const getStatusLabel = (status) => {
+  const statusMap = {
+    draft: "Geplant",
+    in_progress: "Läuft",
+    completed: "Abgeschlossen"
+  };
+  return statusMap[status] || status;
+};
+
+const getStatusSeverity = (status) => {
+  const severityMap = {
+    draft: "info",
+    in_progress: "warning", 
+    completed: "success"
+  };
+  return severityMap[status] || "info";
 };
 
 const handleLogout = () => {
@@ -296,7 +418,9 @@ onMounted(() => {
 }
 
 .profile-card,
-.exercises-card {
+.exercises-card,
+.trainings-card,
+.material-card {
   background: var(--surface-card);
   border-radius: var(--border-radius);
   box-shadow: var(--card-shadow);
@@ -436,6 +560,207 @@ onMounted(() => {
   font-size: 1rem;
 }
 
+/* Trainings Section */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.training-count {
+  color: var(--text-color-secondary);
+  font-size: 0.875rem;
+}
+
+.trainings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.training-item {
+  background: var(--surface-ground);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  padding: 1rem;
+  transition: all 0.2s ease;
+}
+
+.training-item:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.training-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.training-info {
+  flex: 1;
+}
+
+.training-name {
+  margin: 0 0 0.25rem 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.training-date {
+  font-size: 0.875rem;
+  color: var(--text-color-secondary);
+}
+
+.training-description {
+  color: var(--text-color-secondary);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  margin: 0.5rem 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.training-meta {
+  display: flex;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-color-secondary);
+  font-size: 0.875rem;
+}
+
+.meta-item i {
+  color: var(--primary-color);
+}
+
+.no-trainings {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--text-color-secondary);
+}
+
+.no-trainings-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  color: var(--text-color-secondary);
+}
+
+.no-trainings h3 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.25rem;
+}
+
+.no-trainings p {
+  margin: 0;
+  font-size: 1rem;
+}
+
+/* Material Section */
+.material-count {
+  color: var(--text-color-secondary);
+  font-size: 0.875rem;
+}
+
+.material-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.material-item {
+  background: var(--surface-ground);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  padding: 1.25rem;
+  transition: all 0.2s ease;
+}
+
+.material-item:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.material-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.material-icon {
+  color: var(--primary-color);
+  font-size: 1.25rem;
+}
+
+.material-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.material-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.material-detail {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.material-detail:last-child {
+  border-bottom: none;
+}
+
+.detail-label {
+  font-weight: 600;
+  color: var(--text-color-secondary);
+  font-size: 0.9rem;
+}
+
+.detail-value {
+  color: var(--text-color);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.no-material {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--text-color-secondary);
+}
+
+.no-material-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  color: var(--text-color-secondary);
+}
+
+.no-material h3 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.25rem;
+}
+
+.no-material p {
+  margin: 0;
+  font-size: 1rem;
+}
+
 .exercise-detail {
   display: flex;
   flex-direction: column;
@@ -557,6 +882,32 @@ onMounted(() => {
   .exercise-meta {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .header-actions {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .training-item-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .training-meta {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .material-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .material-detail {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
   }
 }
 </style>
