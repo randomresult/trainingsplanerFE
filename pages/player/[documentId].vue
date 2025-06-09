@@ -154,29 +154,39 @@
         <template #header>
           <div class="flex justify-between items-center p-md">
             <h3 class="text-lg font-semibold m-0">Trainingsübersicht</h3>
+            <span v-if="playerTrainings.length > 0" class="text-sm text-secondary">
+              {{ playerTrainings.length }} Training{{ playerTrainings.length !== 1 ? 's' : '' }}
+            </span>
           </div>
         </template>
         <template #content>
-          <div v-if="playerTrainings.length > 0">
-            <Accordion :multiple="true">
-              <AccordionTab v-for="training in sortedTrainings"
-                           :key="training.id"
-                           :header="formatTrainingHeader(training)">
-                <div class="flex flex-col gap-md">
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-sm">
-                    <div class="flex items-center gap-sm">
-                      <strong>Datum:</strong>
-                      <span>{{ formatDate(training.date) }}</span>
-                    </div>
-                    <div class="flex items-center gap-sm">
-                      <strong>Status:</strong>
-                      <Tag :value="getStatusText(training.status)"
-                           :severity="getStatusSeverity(training.status)" />
-                    </div>
-                  </div>
+          <div v-if="playerTrainings.length > 0" class="training-list">
+            <div v-for="training in sortedTrainings.slice(0, 10)"
+                 :key="training.id"
+                 class="training-item"
+                 @click="navigateToTraining(training.documentId)">
+              <div class="training-main">
+                <div class="training-header-info">
+                  <h4 class="training-name">{{ training.Name || 'Unbenanntes Training' }}</h4>
+                  <span class="training-date">{{ formatDate(training.Date) }}</span>
                 </div>
-              </AccordionTab>
-            </Accordion>
+                <div class="training-meta">
+                  <Tag :value="getStatusText(training.training_status)"
+                       :severity="getStatusSeverity(training.training_status)"
+                       class="training-status" />
+                  <span v-if="training.exercises?.length" class="exercise-count">
+                    <i class="pi pi-list"></i>
+                    {{ training.exercises.length }} Übung{{ training.exercises.length !== 1 ? 'en' : '' }}
+                  </span>
+                </div>
+              </div>
+              <div class="training-action">
+                <i class="pi pi-arrow-right"></i>
+              </div>
+            </div>
+            <div v-if="playerTrainings.length > 10" class="show-more">
+              <span class="text-secondary">{{ playerTrainings.length - 10 }} weitere Trainings...</span>
+            </div>
           </div>
           <div v-else class="flex flex-col items-center gap-md p-xl text-secondary">
             <i class="pi pi-info-circle text-xl"></i>
@@ -271,19 +281,19 @@ const loadPlayer = async (documentId) => {
       return
     }
 
-    // Wenn Zugriff erlaubt, lade die Spielerdetails
+    // Wenn Zugriff erlaubt, lade die Spielerdetails mit erweiterten Trainingsdaten
     try {
-      // Versuche zuerst mit populate=*
-      const response = await api.get(`/players/${documentId}?populate=*`)
+      // Lade Spieler mit vollständigen Trainingsdaten
+      const response = await api.get(`/players/${documentId}?populate[0]=playerlevel&populate[1]=teams&populate[2]=traininggroups&populate[3]=Material&populate[4]=individualExercises&populate[5]=trainings&populate[6]=trainings.exercises`)
       
       if (response?.data) {
         player.value = response.data
         playerTrainings.value = response.data.trainings || []
-        console.log('Loaded player data with individualExercises:', player.value)
+        console.log('Loaded player data with training details:', player.value)
         return
       }
     } catch (error) {
-      console.warn('Failed to load with individualExercises, trying without:', error)
+      console.warn('Failed to load with extended populate, trying with basic:', error)
       
       // Fallback mit minimaler Population
       const response = await api.get(`/players/${documentId}?populate=playerlevel,teams,traininggroups,Material,trainings`)
@@ -348,6 +358,10 @@ const getStatusSeverity = (status) => {
     default:
       return 'secondary'
   }
+}
+
+const navigateToTraining = (trainingDocumentId) => {
+  router.push(`/trainings/details/${trainingDocumentId}`)
 }
 
 const navigateToExercise = (exerciseDocumentId) => {
@@ -455,6 +469,109 @@ onMounted(() => {
 
 .cursor-pointer:hover {
   background-color: var(--surface-hover);
+}
+
+/* Training List Styles */
+.training-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.training-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  background: var(--surface-ground);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.training-item:hover {
+  background: var(--surface-hover);
+  border-color: var(--primary-color);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.training-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.training-header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+@media (min-width: 640px) {
+  .training-header-info {
+    flex-direction: row;
+    align-items: center;
+    gap: 1rem;
+  }
+}
+
+.training-name {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+  color: var(--text-color);
+}
+
+.training-date {
+  font-size: 0.875rem;
+  color: var(--text-color-secondary);
+}
+
+.training-meta {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.training-status {
+  font-size: 0.75rem;
+}
+
+.exercise-count {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-color-secondary);
+}
+
+.exercise-count i {
+  color: var(--primary-color);
+}
+
+.training-action {
+  display: flex;
+  align-items: center;
+  padding: 0.5rem;
+  color: var(--primary-color);
+  opacity: 0.6;
+  transition: opacity 0.2s ease;
+}
+
+.training-item:hover .training-action {
+  opacity: 1;
+}
+
+.show-more {
+  text-align: center;
+  padding: 0.75rem;
+  background: var(--surface-100);
+  border-radius: var(--border-radius);
+  font-size: 0.875rem;
 }
 </style>
 
