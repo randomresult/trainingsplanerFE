@@ -17,41 +17,34 @@
     <!-- Mobile Menu Overlay -->
     <Sidebar v-model:visible="isMenuOpen" position="right" class="mobile-menu-sidebar">
       <div class="mobile-menu-content">
-        <div class="mobile-menu-header">
-          <h3 class="mobile-menu-title">Menü</h3>
-          <Button icon="pi pi-times" @click="isMenuOpen = false" class="p-button-rounded p-button-text mobile-menu-close" aria-label="Close menu" />
+        <!-- Login Buttons für Gäste (oben) -->
+        <div v-if="!authStore.isAuthenticated" class="login-buttons-top">
+          <NuxtLink to="/player-login" class="w-full login-button-item">
+            <Button icon="pi pi-user" label="Spieler Login" severity="info" class="w-full" @click="isMenuOpen = false" />
+          </NuxtLink>
+          <NuxtLink to="/login" class="w-full login-button-item">
+            <Button icon="pi pi-cog" label="Trainer Login" severity="success" class="w-full" @click="isMenuOpen = false" />
+          </NuxtLink>
         </div>
 
         <!-- Navigation Links -->
         <div class="nav-links">
-          <div class="sidebar-section">
-            <h3 class="sidebar-section-title">Navigation</h3>
-            <div class="nav-menu">
+          <div class="nav-menu">
               <NuxtLink v-for="item in menuItems" :key="item.to" :to="item.to" @click="isMenuOpen = false" class="nav-menu-link" :class="{ active: isActivePath(item.to) }">
                 <i :class="item.icon"></i>
                 <span>{{ item.label || "Dashboard" }}</span>
               </NuxtLink>
-            </div>
           </div>
         </div>
 
-        <!-- Auth Buttons -->
-        <div class="auth-buttons">
+        <!-- Auth Buttons für eingeloggte Benutzer (unten) -->
+        <div v-if="authStore.isAuthenticated" class="auth-buttons">
           <!-- Club Switcher (only for trainers/admins) -->
-          <div v-if="authStore.isAuthenticated && !authStore.user?.player" class="sidebar-section mb-lg">
-            <h3 class="sidebar-section-title">Verein</h3>
-            <Dropdown v-model="selectedClub" :options="authStore.userClubs" optionLabel="Name" placeholder="Verein auswählen" class="club-dropdown w-full mb-lg" />
+          <div v-if="!authStore.user?.player" class="club-section">
+            <Dropdown v-model="selectedClub" :options="authStore.userClubs" optionLabel="Name" placeholder="Verein auswählen" class="club-dropdown w-full" />
           </div>
 
-          <Button v-if="authStore.isAuthenticated" icon="pi pi-power-off" label="Abmelden" severity="danger" @click="handleLogout" class="w-full mb-md" />
-          <template v-else>
-            <NuxtLink to="/player-login" class="w-full" style="margin-bottom: 0.5rem">
-              <Button icon="pi pi-user" label="Spieler Login" severity="info" class="w-full" />
-            </NuxtLink>
-            <NuxtLink to="/login" class="w-full">
-              <Button icon="pi pi-cog" label="Trainer Login" severity="success" class="w-full" />
-            </NuxtLink>
-          </template>
+          <Button icon="pi pi-power-off" label="Abmelden" severity="danger" @click="handleLogout" class="w-full mb-md" />
         </div>
       </div>
     </Sidebar>
@@ -401,37 +394,16 @@ nav {
   padding: 1rem;
 }
 
-.mobile-menu-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
-}
-
-.mobile-menu-title {
-  margin: 0;
-  color: var(--text-color);
-  font-size: 1.25rem;
-}
-
-.mobile-menu-close {
-  color: var(--text-color);
-}
 
 /* Sidebar Sections */
 .sidebar-section {
   margin-bottom: 2rem;
 }
 
-.sidebar-section-title {
-  color: var(--text-color-secondary);
-  font-size: 0.875rem;
-  font-weight: 600;
-  margin-top: 0;
-  margin-bottom: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+.club-section {
+  margin-bottom: 1rem;
 }
+
 
 /* Navigation Menu */
 .nav-menu {
@@ -466,6 +438,18 @@ nav {
   font-size: 1.25rem;
   width: 24px;
   text-align: center;
+}
+
+/* Login Buttons Top */
+.login-buttons-top {
+  padding-bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.login-button-item {
+  display: block;
 }
 
 /* Auth Buttons */
