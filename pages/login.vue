@@ -14,6 +14,7 @@ import LoginForm from '~/components/auth/LoginForm.vue'
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--surface-ground);
+  background: linear-gradient(135deg, var(--primary-50) 0%, var(--primary-100) 100%);
+  padding: 1rem;
 }
 </style> 

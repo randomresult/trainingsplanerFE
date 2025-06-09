@@ -3,7 +3,8 @@
     <Card class="login-form-card">
       <template #header>
         <div class="form-header">
-          <h2 class="form-title">Login</h2>
+          <h2 class="form-title">Trainer Login</h2>
+          <p class="form-subtitle">Melde dich an um deine Trainings zu verwalten</p>
         </div>
       </template>
 
@@ -11,7 +12,14 @@
         <form @submit.prevent="handleSubmit" class="login-form">
           <div class="form-field">
             <label for="email" class="field-label required">E-Mail</label>
-            <InputText id="email" v-model="email" type="email" :class="{ 'p-invalid': errors.email }" aria-describedby="email-error" />
+            <InputText 
+              id="email" 
+              v-model="email" 
+              type="email" 
+              :class="{ 'p-invalid': errors.email }" 
+              aria-describedby="email-error" 
+              placeholder="deine@email.de"
+            />
             <small v-if="errors.email" id="email-error" class="error-text">
               {{ errors.email }}
             </small>
@@ -19,7 +27,15 @@
 
           <div class="form-field">
             <label for="password" class="field-label required">Passwort</label>
-            <Password id="password" v-model="password" :feedback="false" :toggleMask="true" :class="{ 'p-invalid': errors.password }" aria-describedby="password-error" />
+            <Password 
+              id="password" 
+              v-model="password" 
+              :feedback="false" 
+              :toggleMask="true" 
+              :class="{ 'p-invalid': errors.password }" 
+              aria-describedby="password-error"
+              placeholder="Dein Passwort"
+            />
             <small v-if="errors.password" id="password-error" class="error-text">
               {{ errors.password }}
             </small>
@@ -29,7 +45,20 @@
 
       <template #footer>
         <div class="form-actions">
-          <Button type="submit" label="Anmelden" icon="pi pi-sign-in" :loading="loading" @click="handleSubmit" />
+          <Button 
+            type="submit" 
+            label="Als Trainer anmelden" 
+            icon="pi pi-cog" 
+            :loading="loading" 
+            @click="handleSubmit" 
+            class="w-full"
+          />
+          <div class="login-links">
+            <NuxtLink to="/player-login" class="player-login-link">
+              <i class="pi pi-user"></i>
+              Spieler Login
+            </NuxtLink>
+          </div>
         </div>
       </template>
     </Card>
@@ -121,32 +150,40 @@ const handleSubmit = async () => {
 
 <style scoped>
 .login-form-container {
-  max-width: 400px;
-  margin: 2rem auto;
-  padding: 1rem;
+  max-width: 450px;
+  width: 100%;
 }
 
 .login-form-card {
   background: var(--surface-card);
   border-radius: var(--border-radius);
+  box-shadow: var(--card-shadow);
 }
 
 .form-header {
-  padding: 1rem;
-  background: var(--surface-800);
+  padding: 2rem 1.5rem 1rem;
+  text-align: center;
+  background: var(--primary-color);
+  color: white;
 }
 
 .form-title {
-  color: var(--surface-0);
+  margin: 0 0 0.5rem 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.form-subtitle {
   margin: 0;
-  text-align: center;
+  opacity: 0.9;
+  font-size: 0.9rem;
 }
 
 .login-form {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-  padding: 1.5rem;
+  padding: 2rem 1.5rem;
 }
 
 .form-field {
@@ -157,6 +194,7 @@ const handleSubmit = async () => {
 
 .field-label {
   font-weight: 600;
+  color: var(--text-color);
 }
 
 .field-label.required::after {
@@ -172,9 +210,29 @@ const handleSubmit = async () => {
 
 .form-actions {
   display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+  background: var(--surface-ground);
+}
+
+.login-links {
+  display: flex;
   justify-content: center;
-  padding: 1rem;
-  background: var(--surface-800);
+}
+
+.player-login-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-color-secondary);
+  text-decoration: none;
+  font-size: 0.875rem;
+  transition: color 0.2s;
+}
+
+.player-login-link:hover {
+  color: var(--primary-color);
 }
 
 :deep(.p-password) {
@@ -182,6 +240,10 @@ const handleSubmit = async () => {
 }
 
 :deep(.p-inputtext) {
+  width: 100%;
+}
+
+.w-full {
   width: 100%;
 }
 </style>
