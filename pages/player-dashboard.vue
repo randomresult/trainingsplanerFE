@@ -810,11 +810,13 @@ onMounted(() => {
 }
 
 .hint-content {
-  background: var(--yellow-50);
-  border: 1px solid var(--yellow-200);
+  background: #fff3cd;
+  border: 1px solid #ffeaa7;
   border-radius: var(--border-radius);
   padding: 1rem;
   line-height: 1.5;
+  color: #856404;
+  font-weight: 500;
 }
 
 .exercise-meta-detail {

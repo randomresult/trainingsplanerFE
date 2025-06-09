@@ -21,6 +21,11 @@ export default defineNuxtRouteMiddleware(async (to) => {
           return navigateTo('/')
         }
       }
+      
+      // Wenn Spieler auf die Startseite geht, zum Dashboard weiterleiten
+      if (authStore.isPlayerOnly && to.path === '/') {
+        return navigateTo('/player-dashboard')
+      }
     }
 
     // Wenn nicht authentifiziert und nicht auf einer öffentlichen Seite

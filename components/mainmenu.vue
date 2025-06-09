@@ -426,7 +426,8 @@ nav {
 }
 
 .nav-menu-link:hover {
-  background: var(--surface-800);
+  background: var(--surface-700);
+  color: var(--surface-50);
 }
 
 .nav-menu-link.active {

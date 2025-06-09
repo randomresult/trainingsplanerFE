@@ -555,13 +555,15 @@ const printExercise = () => {
   display: flex;
   gap: 1rem;
   padding: 1rem;
-  background: var(--yellow-100);
+  background: #fff3cd;
+  border: 1px solid #ffeaa7;
   border-radius: var(--border-radius);
-  color: var(--yellow-900);
+  color: #856404;
+  font-weight: 500;
 }
 
 .exercise-hint i {
-  color: var(--yellow-500);
+  color: #856404;
   font-size: 1.25rem;
 }
 

@@ -22,13 +22,18 @@
     <div v-if="trainings.length > 0" class="trainings-list">
       <Card v-for="training in trainings" :key="training.documentId" class="training-card">
         <template #header>
-          <div class="training-card-header">
+          <div class="training-card-header" @click="toggleTrainingDetails(training.documentId)">
             <div class="training-info">
               <h3 class="training-title">{{ training.Name }}</h3>
               <div class="training-date">{{ formatDate(training.Date) }}</div>
             </div>
-            <div class="training-status">
+            <div class="header-right">
               <Tag :value="getStatusLabel(training.training_status)" :severity="getStatusSeverity(training.training_status)" />
+              <Button 
+                :icon="isTrainingExpanded(training.documentId) ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" 
+                class="p-button-text p-button-sm expand-button" 
+                @click.stop="toggleTrainingDetails(training.documentId)"
+              />
             </div>
           </div>
         </template>
@@ -54,65 +59,68 @@
               </div>
             </div>
 
-            <!-- Exercises Section -->
-            <div v-if="training.exercises?.length" class="exercises-section">
-              <h4 class="section-title">
-                <i class="pi pi-list"></i>
-                Übungen ({{ training.exercises.length }})
-              </h4>
-              <div class="exercises-list">
-                <div v-for="exercise in training.exercises" :key="exercise.documentId" class="exercise-item">
-                  <div class="exercise-header">
-                    <h5 class="exercise-name">{{ exercise.Name }}</h5>
-                    <div class="exercise-meta">
-                      <span v-if="exercise.Minutes" class="duration-badge">
-                        <i class="pi pi-clock"></i>
-                        {{ exercise.Minutes }} Min
-                      </span>
+            <!-- Expandable Details -->
+            <div v-if="isTrainingExpanded(training.documentId)" class="training-details">
+              <!-- Exercises Section -->
+              <div v-if="training.exercises?.length" class="exercises-section">
+                <h4 class="section-title">
+                  <i class="pi pi-list"></i>
+                  Übungen ({{ training.exercises.length }})
+                </h4>
+                <div class="exercises-list">
+                  <div v-for="exercise in training.exercises" :key="exercise.documentId" class="exercise-item">
+                    <div class="exercise-header">
+                      <h5 class="exercise-name">{{ exercise.Name }}</h5>
+                      <div class="exercise-meta">
+                        <span v-if="exercise.Minutes" class="duration-badge">
+                          <i class="pi pi-clock"></i>
+                          {{ exercise.Minutes }} Min
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                  
-                  <div v-if="exercise.Description" class="exercise-description" v-html="exercise.Description"></div>
-                  
-                  <!-- Exercise Steps -->
-                  <div v-if="exercise.Steps?.length" class="exercise-steps">
-                    <h6 class="steps-title">Durchführung:</h6>
-                    <div class="steps-list">
-                      <div v-for="(step, index) in exercise.Steps" :key="index" class="step-item">
-                        <div class="step-number">{{ index + 1 }}</div>
-                        <div class="step-content">
-                          <div v-if="step.Description" class="step-description" v-html="step.Description"></div>
+                    
+                    <div v-if="exercise.Description" class="exercise-description" v-html="exercise.Description"></div>
+                    
+                    <!-- Exercise Steps -->
+                    <div v-if="exercise.Steps?.length" class="exercise-steps">
+                      <h6 class="steps-title">Durchführung:</h6>
+                      <div class="steps-list">
+                        <div v-for="(step, index) in exercise.Steps" :key="index" class="step-item">
+                          <div class="step-number">{{ index + 1 }}</div>
+                          <div class="step-content">
+                            <div v-if="step.Description" class="step-description" v-html="step.Description"></div>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
 
-                  <!-- Exercise Hint -->
-                  <div v-if="exercise.Hint" class="exercise-hint">
-                    <i class="pi pi-info-circle"></i>
-                    <div class="hint-content" v-html="exercise.Hint"></div>
-                  </div>
+                    <!-- Exercise Hint -->
+                    <div v-if="exercise.Hint" class="exercise-hint">
+                      <i class="pi pi-info-circle"></i>
+                      <div class="hint-content" v-html="exercise.Hint"></div>
+                    </div>
 
-                  <!-- Exercise Tags -->
-                  <div v-if="exercise.categories?.length || exercise.focusareas?.length" class="exercise-tags">
-                    <Tag v-for="category in exercise.categories" :key="category.documentId" :value="category.Name" severity="info" class="tag" />
-                    <Tag v-for="focusarea in exercise.focusareas" :key="focusarea.documentId" :value="focusarea.Name" severity="secondary" class="tag" />
+                    <!-- Exercise Tags -->
+                    <div v-if="exercise.categories?.length || exercise.focusareas?.length" class="exercise-tags">
+                      <Tag v-for="category in exercise.categories" :key="category.documentId" :value="category.Name" severity="info" class="tag" />
+                      <Tag v-for="focusarea in exercise.focusareas" :key="focusarea.documentId" :value="focusarea.Name" severity="secondary" class="tag" />
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <!-- Participants Section -->
-            <div v-if="training.players?.length" class="participants-section">
-              <h4 class="section-title">
-                <i class="pi pi-users"></i>
-                Teilnehmer ({{ training.players.length }})
-              </h4>
-              <div class="participants-list">
-                <div v-for="player in training.players" :key="player.documentId" class="participant-item">
-                  <i class="pi pi-user"></i>
-                  <span class="participant-name">{{ player.firstname }} {{ player.Name }}</span>
-                  <span v-if="player.QTTR" class="participant-qttr">TTR: {{ player.QTTR }}</span>
+              <!-- Participants Section -->
+              <div v-if="training.players?.length" class="participants-section">
+                <h4 class="section-title">
+                  <i class="pi pi-users"></i>
+                  Teilnehmer ({{ training.players.length }})
+                </h4>
+                <div class="participants-list">
+                  <div v-for="player in training.players" :key="player.documentId" class="participant-item">
+                    <i class="pi pi-user"></i>
+                    <span class="participant-name">{{ player.firstname }} {{ player.Name }}</span>
+                    <span v-if="player.QTTR" class="participant-qttr">TTR: {{ player.QTTR }}</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -159,6 +167,7 @@ const authStore = useAuthStore();
 const isLoading = ref(true);
 const playerData = ref(null);
 const trainings = ref([]);
+const expandedTrainings = ref(new Set());
 const loadPlayerTrainings = async () => {
   try {
     if (!authStore.user?.player?.documentId) {
@@ -214,6 +223,20 @@ const getStatusSeverity = (status) => {
     completed: "success"
   };
   return severityMap[status] || "info";
+};
+
+const toggleTrainingDetails = (trainingId) => {
+  const expanded = expandedTrainings.value;
+  if (expanded.has(trainingId)) {
+    expanded.delete(trainingId);
+  } else {
+    expanded.add(trainingId);
+  }
+  expandedTrainings.value = new Set(expanded);
+};
+
+const isTrainingExpanded = (trainingId) => {
+  return expandedTrainings.value.has(trainingId);
 };
 
 onMounted(() => {
@@ -297,6 +320,22 @@ onMounted(() => {
   padding: 1.5rem;
   background: var(--surface-ground);
   border-bottom: 1px solid var(--surface-border);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.training-card-header:hover {
+  background: var(--surface-hover);
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.expand-button {
+  color: var(--primary-color) !important;
 }
 
 .training-info {
@@ -345,6 +384,24 @@ onMounted(() => {
 
 .meta-item i {
   color: var(--primary-color);
+}
+
+.training-details {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--surface-border);
+  animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    max-height: 0;
+  }
+  to {
+    opacity: 1;
+    max-height: 1000px;
+  }
 }
 
 .section-title {
@@ -468,8 +525,8 @@ onMounted(() => {
 }
 
 .exercise-hint {
-  background: var(--yellow-50);
-  border: 1px solid var(--yellow-200);
+  background: #fff3cd;
+  border: 1px solid #ffeaa7;
   border-radius: var(--border-radius);
   padding: 1rem;
   margin: 1rem 0;
@@ -479,7 +536,7 @@ onMounted(() => {
 }
 
 .exercise-hint i {
-  color: var(--yellow-600);
+  color: #856404;
   margin-top: 0.125rem;
   flex-shrink: 0;
 }
@@ -488,6 +545,8 @@ onMounted(() => {
   flex: 1;
   line-height: 1.4;
   font-size: 0.9rem;
+  color: #856404;
+  font-weight: 500;
 }
 
 .exercise-tags {
@@ -600,6 +659,11 @@ onMounted(() => {
     align-items: flex-start;
   }
 
+  .header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
   .training-meta {
     flex-direction: column;
     gap: 0.5rem;
@@ -613,6 +677,11 @@ onMounted(() => {
 
   .participants-list {
     grid-template-columns: 1fr;
+  }
+
+  .training-details {
+    margin-top: 1rem;
+    padding-top: 1rem;
   }
 }
 </style>

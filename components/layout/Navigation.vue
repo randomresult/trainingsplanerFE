@@ -15,7 +15,7 @@
         <NuxtLink to="/" class="nav-item">
           <i class="pi pi-home"></i>
         </NuxtLink>
-        <NuxtLink to="/training" class="nav-item">Training</NuxtLink>
+        <NuxtLink to="/trainings" class="nav-item">Trainings</NuxtLink>
         <NuxtLink to="/player" class="nav-item">Spieler</NuxtLink>
         <NuxtLink to="/opponents" class="nav-item">Gegner</NuxtLink>
         <NuxtLink to="/mur" class="nav-item">MÜR</NuxtLink>
@@ -147,7 +147,18 @@ const logout = () => {
 }
 
 .nav-item:hover {
-  background-color: var(--surface-100);
+  background-color: var(--surface-200);
+  color: var(--text-color);
+}
+
+.nav-item.router-link-active {
+  background-color: var(--primary-color);
+  color: white;
+}
+
+.nav-item.router-link-active:hover {
+  background-color: var(--primary-600);
+  color: white;
 }
 
 .club-switcher {
