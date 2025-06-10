@@ -132,45 +132,26 @@ export const useAuthStore = defineStore("auth", {
           },
         });
 
-        // Step 2: Create user registration request with additional data
+        // Step 2: Update user with additional fields and set confirmed to false
         if (response.user) {
           try {
-            await $fetch("https://trainingsplaner-strapi.onrender.com/api/user-registration-requests", {
-              method: "POST",
+            console.log("Updating user with additional fields and setting confirmed=false");
+            await $fetch(`https://trainingsplaner-strapi.onrender.com/api/users/${response.user.id}`, {
+              method: "PUT",
               body: JSON.stringify({
-                data: {
-                  user: response.user.id,
-                  requestedClub: clubDocumentId,
-                  firstName: firstName,
-                  lastName: lastName,
-                  email: email,
-                  username: username,
-                  status: 'pending',
-                  publishedAt: new Date().toISOString()
-                }
+                requestedClub: clubDocumentId,
+                firstName: firstName,
+                lastName: lastName,
+                confirmed: false
               }),
               headers: {
                 Authorization: `Bearer ${response.jwt}`,
                 "Content-Type": "application/json",
               },
             });
+            console.log("User updated successfully");
           } catch (updateError) {
-            console.error("Error creating registration request:", updateError);
-            // Fallback: Store data in user fields if possible
-            try {
-              await $fetch(`https://trainingsplaner-strapi.onrender.com/api/users/${response.user.id}`, {
-                method: "PUT",
-                body: JSON.stringify({
-                  confirmed: false
-                }),
-                headers: {
-                  Authorization: `Bearer ${response.jwt}`,
-                  "Content-Type": "application/json",
-                },
-              });
-            } catch (confirmError) {
-              console.error("Error setting user as unconfirmed:", confirmError);
-            }
+            console.error("Error updating user with additional fields:", updateError);
           }
         }
 

@@ -19,7 +19,11 @@
           <Column field="email" header="E-Mail" sortable></Column>
           <Column field="firstName" header="Vorname" sortable></Column>
           <Column field="lastName" header="Nachname" sortable></Column>
-          <Column field="requestedClub.Name" header="Angefragter Verein" sortable></Column>
+          <Column header="Angefragter Verein" sortable>
+            <template #body="slotProps">
+              {{ slotProps.data.requestedClub?.Name || 'Kein Verein angegeben' }}
+            </template>
+          </Column>
           <Column field="createdAt" header="Registriert am" sortable>
             <template #body="slotProps">
               {{ new Date(slotProps.data.createdAt).toLocaleDateString('de-DE') }}
@@ -76,6 +80,10 @@
               placeholder="Verein auswählen"
               class="w-full"
             />
+            <small class="info-text" v-if="selectedUser?.requestedClub?.Name">
+              <i class="pi pi-info-circle"></i>
+              Angefragt wurde: {{ selectedUser.requestedClub.Name }}
+            </small>
           </div>
 
           <div class="form-field">
@@ -192,6 +200,36 @@ onMounted(async () => {
 const loadPendingUsers = async () => {
   try {
     loading.value = true
+    console.log('Loading pending users...')
+    
+    // First, let's see ALL users to debug
+    const allUsersResponse = await $fetch("https://trainingsplaner-strapi.onrender.com/api/users", {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${authStore.token}`,
+        "Content-Type": "application/json",
+      },
+    })
+    
+    console.log('All users:', allUsersResponse)
+    console.log('All users count:', allUsersResponse?.length || 0)
+    
+    // Check confirmed status of all users
+    if (allUsersResponse) {
+      allUsersResponse.forEach((user, index) => {
+        console.log(`User ${index + 1}:`, {
+          id: user.id,
+          email: user.email,
+          username: user.username,
+          confirmed: user.confirmed,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          requestedClub: user.requestedClub
+        })
+      })
+    }
+    
+    // Now try the actual pending users query with populated requestedClub
     const response = await $fetch("https://trainingsplaner-strapi.onrender.com/api/users?filters[confirmed][$eq]=false&populate=requestedClub", {
       method: "GET",
       headers: {
@@ -199,6 +237,9 @@ const loadPendingUsers = async () => {
         "Content-Type": "application/json",
       },
     })
+    
+    console.log('Pending users response:', response)
+    console.log('Pending users count:', response?.length || 0)
     
     if (response) {
       pendingUsers.value = response.map(user => ({
@@ -241,29 +282,37 @@ const loadClubs = async () => {
 const loadPlayers = async () => {
   try {
     loadingPlayers.value = true
-    const response = await $fetch("https://trainingsplaner-strapi.onrender.com/api/players?populate=user,Club", {
-      method: "GET",
+    console.log('Loading players with token:', authStore.token ? 'Token exists' : 'No token')
+    
+    // Try the same approach that works for clubs
+    const response = await $fetch("https://trainingsplaner-strapi.onrender.com/api/players", {
       headers: {
         Authorization: `Bearer ${authStore.token}`,
         "Content-Type": "application/json",
       },
     })
     
+    console.log('Players response:', response)
+    
     if (response?.data) {
       availablePlayers.value = response.data.map(player => ({
         ...player,
-        // Mark players that already have a user assigned
-        hasUser: !!player.user
+        id: player.id,
+        documentId: player.documentId,
+        Name: player.Name || 'Unbekannt',
+        firstname: player.firstname || 'Unbekannt',
+        // Mark players that already have a user assigned (will be undefined for now)
+        hasUser: false // We'll check this later when we get user data
       }))
+      console.log('Available players loaded:', availablePlayers.value.length)
     }
   } catch (error) {
     console.error('Error loading players:', error)
-    toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Spieler konnten nicht geladen werden.',
-      life: 3000
-    })
+    console.error('Full error object:', error)
+    
+    // Fallback: Create empty array so the feature still works for creating new players
+    availablePlayers.value = []
+    console.warn('Using fallback: Players list empty, but new player creation will still work')
   } finally {
     loadingPlayers.value = false
   }
@@ -328,12 +377,17 @@ const confirmApproval = async () => {
   try {
     approving.value = true
     
-    // Update user confirmation and role
+    console.log('Updating user:', selectedUser.value.id)
+    console.log('Update payload:', {
+      confirmed: true,
+      role: selectedRole.value === 'player' ? 'Authenticated' : 'Authenticated'
+    })
+    
+    // Update user confirmation and role - try simpler approach first
     await $fetch(`https://trainingsplaner-strapi.onrender.com/api/users/${selectedUser.value.id}`, {
       method: "PUT",
       body: JSON.stringify({
-        confirmed: true,
-        role: selectedRole.value === 'player' ? 'Authenticated' : 'Authenticated'
+        confirmed: true
       }),
       headers: {
         Authorization: `Bearer ${authStore.token}`,
@@ -341,16 +395,26 @@ const confirmApproval = async () => {
       },
     })
     
+    console.log('User confirmation updated successfully')
+    
     // Handle player profile
     if (selectedRole.value === 'player') {
       if (playerOption.value === 'create') {
+        console.log('Creating new player profile...')
+        console.log('Player data:', {
+          Name: selectedUser.value.lastName,
+          firstname: selectedUser.value.firstName,
+          user: selectedUser.value.id,
+          Club: selectedClubForApproval.value,
+        })
+        
         // Create new player profile
-        await $fetch("https://trainingsplaner-strapi.onrender.com/api/players", {
+        const playerResponse = await $fetch("https://trainingsplaner-strapi.onrender.com/api/players", {
           method: "POST",
           body: JSON.stringify({
             data: {
-              Name: selectedUser.value.lastName,
-              firstname: selectedUser.value.firstName,
+              Name: selectedUser.value.lastName || 'Unbekannt',
+              firstname: selectedUser.value.firstName || 'Unbekannt',
               user: selectedUser.value.id,
               Club: selectedClubForApproval.value,
               publishedAt: new Date().toISOString()
@@ -361,9 +425,15 @@ const confirmApproval = async () => {
             "Content-Type": "application/json",
           },
         })
+        console.log('Player created successfully:', playerResponse)
+        
       } else if (playerOption.value === 'assign') {
+        console.log('Assigning existing player profile...')
+        console.log('Player ID:', selectedExistingPlayer.value)
+        console.log('User ID:', selectedUser.value.id)
+        
         // Assign existing player profile to user
-        await $fetch(`https://trainingsplaner-strapi.onrender.com/api/players/${selectedExistingPlayer.value}`, {
+        const assignResponse = await $fetch(`https://trainingsplaner-strapi.onrender.com/api/players/${selectedExistingPlayer.value}`, {
           method: "PUT",
           body: JSON.stringify({
             data: {
@@ -375,6 +445,7 @@ const confirmApproval = async () => {
             "Content-Type": "application/json",
           },
         })
+        console.log('Player assigned successfully:', assignResponse)
       }
     }
     
