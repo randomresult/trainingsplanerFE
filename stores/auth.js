@@ -36,6 +36,9 @@ export const useAuthStore = defineStore("auth", {
   actions: {
     async login(email, password) {
       try {
+        console.log("Login attempt to:", "https://trainingsplaner-strapi.onrender.com/api/auth/local");
+        console.log("Login payload:", { identifier: email, password: "***" });
+        
         const response = await $fetch("https://trainingsplaner-strapi.onrender.com/api/auth/local", {
           method: "POST",
           body: JSON.stringify({
@@ -46,8 +49,22 @@ export const useAuthStore = defineStore("auth", {
             "Content-Type": "application/json",
           },
         });
+        
+        console.log("Login response received:", response);
+        console.log("User confirmed status:", response.user?.confirmed);
+        console.log("User confirmed type:", typeof response.user?.confirmed);
+        console.log("Full user object:", response.user);
 
         if (response.jwt && response.user) {
+          // Check if user is confirmed
+          if (!response.user.confirmed) {
+            console.log("Blocking login because user not confirmed:", {
+              confirmed: response.user.confirmed,
+              email: response.user.email
+            });
+            throw new Error("Dein Account wartet noch auf Bestätigung durch den Trainer. Bitte wende dich an deinen Verein.");
+          }
+
           this.token = response.jwt;
           this.user = response.user;
 
@@ -73,12 +90,100 @@ export const useAuthStore = defineStore("auth", {
         return response;
       } catch (error) {
         console.error("Login error:", error);
+        console.error("Error details:", {
+          message: error.message,
+          status: error.status,
+          statusText: error.statusText,
+          data: error.data
+        });
+        
+        // Enhanced error message for user
+        let userMessage = "Anmeldung fehlgeschlagen.";
+        
+        if (error.message?.includes("Failed to fetch")) {
+          userMessage = "Server nicht erreichbar. Bitte überprüfe deine Internetverbindung oder versuche es später erneut.";
+        } else if (error.status === 400) {
+          userMessage = "Ungültige Anmeldedaten. Bitte überprüfe E-Mail und Passwort.";
+        } else if (error.status === 429) {
+          userMessage = "Zu viele Anmeldeversuche. Bitte warte einen Moment und versuche es erneut.";
+        } else if (error.data?.error?.message) {
+          userMessage = error.data.error.message;
+        }
+        
+        // Create enhanced error for UI
+        const enhancedError = new Error(userMessage);
+        enhancedError.originalError = error;
+        throw enhancedError;
+      }
+    },
+
+    async register(email, password, username, clubDocumentId, firstName, lastName) {
+      try {
+        // Step 1: Create user with basic Strapi registration
+        const response = await $fetch("https://trainingsplaner-strapi.onrender.com/api/auth/local/register", {
+          method: "POST",
+          body: JSON.stringify({
+            username: username,
+            email: email,
+            password: password,
+          }),
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+
+        // Step 2: Create user registration request with additional data
+        if (response.user) {
+          try {
+            await $fetch("https://trainingsplaner-strapi.onrender.com/api/user-registration-requests", {
+              method: "POST",
+              body: JSON.stringify({
+                data: {
+                  user: response.user.id,
+                  requestedClub: clubDocumentId,
+                  firstName: firstName,
+                  lastName: lastName,
+                  email: email,
+                  username: username,
+                  status: 'pending',
+                  publishedAt: new Date().toISOString()
+                }
+              }),
+              headers: {
+                Authorization: `Bearer ${response.jwt}`,
+                "Content-Type": "application/json",
+              },
+            });
+          } catch (updateError) {
+            console.error("Error creating registration request:", updateError);
+            // Fallback: Store data in user fields if possible
+            try {
+              await $fetch(`https://trainingsplaner-strapi.onrender.com/api/users/${response.user.id}`, {
+                method: "PUT",
+                body: JSON.stringify({
+                  confirmed: false
+                }),
+                headers: {
+                  Authorization: `Bearer ${response.jwt}`,
+                  "Content-Type": "application/json",
+                },
+              });
+            } catch (confirmError) {
+              console.error("Error setting user as unconfirmed:", confirmError);
+            }
+          }
+        }
+
+        // For pending users, we don't store auth data yet
+        // They need to be approved first
+        return response;
+      } catch (error) {
+        console.error("Registration error:", error);
         throw error;
       }
     },
 
     logout() {
-      const wasPlayer = this.isPlayerOnly;
       this.token = null;
       this.user = null;
       this.role = null;
@@ -90,7 +195,6 @@ export const useAuthStore = defineStore("auth", {
         localStorage.removeItem("auth_role");
         localStorage.removeItem("activeClubDocumentId");
       }
-      // Keine Weiterleitung mehr hier!
     },
 
     async initializeFromStorage() {
@@ -186,9 +290,28 @@ export const useAuthStore = defineStore("auth", {
 
         console.log("Processed clubs:", clubs);
 
-        // Alle Clubs dem Benutzer zuweisen, ohne komplizierte Filterung
-        this.userClubs = clubs;
-        console.log("All clubs assigned to user:", this.userClubs);
+        // Role-based club assignment: Admin -> all, Player -> their club, Trainer -> managed clubs
+        if (this.isAdmin) {
+          this.userClubs = clubs;
+          console.log("Admin user - all clubs assigned:", this.userClubs);
+        } else if (this.isPlayer) {
+          // Player: Get clubs through their player profile
+          this.userClubs = clubs.filter(club => {
+            const playerClub = this.user.player?.Club;
+            const playerTeamClub = this.user.player?.team?.Club;
+            return (playerClub && (playerClub.documentId === club.documentId || playerClub.id === club.id)) ||
+                   (playerTeamClub && (playerTeamClub.documentId === club.documentId || playerTeamClub.id === club.id));
+          });
+          console.log("Player user - clubs from player profile:", this.userClubs);
+        } else {
+          // Trainer: Only clubs where they are managers
+          this.userClubs = clubs.filter(club => 
+            club.Managers && club.Managers.some(manager => 
+              manager.id === this.user.id || manager.documentId === this.user.documentId
+            )
+          );
+          console.log("Trainer user - managed clubs:", this.userClubs);
+        }
 
         // Lade gespeicherten Club aus localStorage
         const savedClubId = localStorage.getItem("activeClubDocumentId");
@@ -288,13 +411,6 @@ export const useAuthStore = defineStore("auth", {
             console.log("Trying search by stringified ID");
           }
 
-          // TEMPORARY: If still not found and username contains "leo", use Leonard Frör
-          if (!myPlayer && this.user.username && this.user.username.toLowerCase().includes("leo")) {
-            myPlayer = response.data.find((player) => player.firstname && player.firstname.toLowerCase().includes("leo"));
-            if (myPlayer) {
-              console.log("TEMPORARY: Using Leo based on username match");
-            }
-          }
 
           if (myPlayer) {
             this.user.player = myPlayer;
@@ -303,6 +419,9 @@ export const useAuthStore = defineStore("auth", {
             console.log("No player found that belongs to this user");
             console.log("Available user IDs in players:", response.data.map((p) => p.user?.id).filter(Boolean));
             console.log("Available user documentIds in players:", response.data.map((p) => p.user?.documentId).filter(Boolean));
+            
+            // For new users without player profile, this is normal
+            // They can be trainers or need to have a player profile created by an admin
           }
         } else {
           console.log("No players found in system");

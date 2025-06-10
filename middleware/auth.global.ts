@@ -25,12 +25,12 @@ export default defineNuxtRouteMiddleware(async (to) => {
     }
 
     // Öffentliche Routen für alle
-    const publicRoutes = ['/', '/login', '/player-login']
+    const publicRoutes = ['/', '/login', '/player-login', '/register']
     const isPublicRoute = publicRoutes.includes(to.path)
 
-    // Wenn authentifiziert und auf Login-Seite, weiterleiten
+    // Wenn authentifiziert und auf Login/Register-Seite, weiterleiten
     if (authStore.isAuthenticated) {
-      if (to.path === '/login' || to.path === '/player-login') {
+      if (to.path === '/login' || to.path === '/player-login' || to.path === '/register') {
         if (authStore.isPlayerOnly) {
           return navigateTo('/player-dashboard')
         } else {

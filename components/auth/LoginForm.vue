@@ -58,6 +58,10 @@
               <i class="pi pi-user"></i>
               Spieler Login
             </NuxtLink>
+            <NuxtLink to="/register" class="register-link">
+              <i class="pi pi-user-plus"></i>
+              Neuen Account erstellen
+            </NuxtLink>
           </div>
         </div>
       </template>
@@ -218,10 +222,13 @@ const handleSubmit = async () => {
 
 .login-links {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: center;
 }
 
-.player-login-link {
+.player-login-link,
+.register-link {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -231,7 +238,8 @@ const handleSubmit = async () => {
   transition: color 0.2s;
 }
 
-.player-login-link:hover {
+.player-login-link:hover,
+.register-link:hover {
   color: var(--primary-color);
 }
 

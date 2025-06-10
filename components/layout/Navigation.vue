@@ -21,6 +21,15 @@
         <NuxtLink to="/opponents" class="nav-item">Gegner</NuxtLink>
         <NuxtLink to="/mur" class="nav-item">MÜR</NuxtLink>
         <NuxtLink to="/exercises" class="nav-item">Übungen</NuxtLink>
+        
+        <!-- Admin/Trainer only links -->
+        <div v-if="authStore.isAdmin || authStore.isTrainer" class="admin-section">
+          <NuxtLink to="/admin/pending-users" class="nav-item admin-nav-item">
+            <i class="pi pi-users"></i>
+            <span class="nav-text">Benutzer bestätigen</span>
+            <Badge v-if="pendingUsersCount > 0" :value="pendingUsersCount" severity="warning" class="pending-badge"></Badge>
+          </NuxtLink>
+        </div>
       </div>
 
       <!-- GUEST Navigation -->
@@ -70,9 +79,11 @@ import { ref, computed, onMounted, watch } from "vue";
 import { useAuthStore } from "~/stores/auth";
 import Dropdown from "primevue/dropdown";
 import Button from "primevue/button";
+import Badge from "primevue/badge";
 
 const authStore = useAuthStore();
 const selectedClub = ref(null);
+const pendingUsersCount = ref(0);
 
 // Simple computed to check if user is a player
 const isPlayerUser = computed(() => {
@@ -86,6 +97,11 @@ onMounted(async () => {
     console.log("Navigation: User clubs loaded:", authStore.userClubs);
     selectedClub.value = authStore.activeClub;
     console.log("Navigation: Selected club set to:", selectedClub.value);
+    
+    // Load pending users count for trainers/admins
+    if (authStore.isAdmin || authStore.isTrainer) {
+      await loadPendingUsersCount();
+    }
   }
 
   // Debug navigation state
@@ -96,6 +112,24 @@ onMounted(async () => {
   console.log("isPlayerUser:", isPlayerUser.value);
   console.log("========================");
 });
+
+const loadPendingUsersCount = async () => {
+  try {
+    const response = await $fetch("https://trainingsplaner-strapi.onrender.com/api/users?filters[confirmed][$eq]=false", {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${authStore.token}`,
+        "Content-Type": "application/json",
+      },
+    });
+    
+    if (response) {
+      pendingUsersCount.value = response.length;
+    }
+  } catch (error) {
+    console.error('Error loading pending users count:', error);
+  }
+};
 
 // Watch für Club-Änderungen
 watch(
@@ -226,5 +260,44 @@ const logout = () => {
 .user-menu {
   display: flex;
   align-items: center;
+}
+
+.admin-section {
+  display: flex;
+  align-items: center;
+  margin-left: 1rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--surface-border);
+}
+
+.admin-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  position: relative;
+  background: var(--surface-100) !important;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  font-weight: 500;
+}
+
+.admin-nav-item:hover {
+  background: var(--surface-200) !important;
+}
+
+.admin-nav-item.router-link-active {
+  background: var(--primary-color) !important;
+  border-color: var(--primary-color);
+}
+
+.nav-text {
+  font-size: 0.9rem;
+}
+
+.pending-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 1;
 }
 </style>
