@@ -191,6 +191,15 @@ const menuItems = computed(() => {
         to: "/exercises",
       });
 
+      // Admin/Trainer specific items
+      if (authStore.role === "Admin" || authStore.role === "admin" || authStore.role === "Authenticated") {
+        items.push({
+          label: "Benutzer bestätigen",
+          icon: "pi pi-user-check",
+          to: "/admin/pending-users",
+        });
+      }
+
       // API Tester nur für Admin/Entwickler
       items.push({
         label: "API-Test",
