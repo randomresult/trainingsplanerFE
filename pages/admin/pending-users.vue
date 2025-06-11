@@ -383,11 +383,13 @@ const confirmApproval = async () => {
       role: selectedRole.value === 'player' ? 'Authenticated' : 'Authenticated'
     })
     
-    // Update user confirmation and role - try simpler approach first
+    // Update user confirmation and role
+    const roleId = selectedRole.value === 'player' ? 'hs84t9libivm1pftu4ixv4oo' : 'g67vcqddmxkfk5c6wrapsley'
     await $fetch(`https://trainingsplaner-strapi.onrender.com/api/users/${selectedUser.value.id}`, {
       method: "PUT",
       body: JSON.stringify({
-        confirmed: true
+        confirmed: true,
+        role: roleId
       }),
       headers: {
         Authorization: `Bearer ${authStore.token}`,

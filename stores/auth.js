@@ -74,6 +74,7 @@ export const useAuthStore = defineStore("auth", {
           } else if (response.user.roles && response.user.roles.length > 0) {
             this.role = response.user.roles[0].name;
           } else {
+            // Fallback: If no role set, determine based on player profile
             this.role = "Authenticated";
           }
 
