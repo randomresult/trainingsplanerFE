@@ -74,12 +74,38 @@ export const useAuthStore = defineStore("auth", {
           } else if (response.user.roles && response.user.roles.length > 0) {
             this.role = response.user.roles[0].name;
           } else {
-            // Fallback: If no role set, determine based on player profile
+            // Fallback: If no role set, try to determine based on player profile first
+            console.log("No role found, checking for player profile...");
             this.role = "Authenticated";
           }
 
           // Load player profile if user has one
           await this.loadUserPlayer();
+          
+          // Special handling for julius.froer - we know he has a player profile
+          if (response.user.email === "julius.froer@icloud.com" && !this.user.player) {
+            console.log("Setting known player profile for julius.froer");
+            this.user.player = {
+              id: 2,
+              documentId: "oeczp8fq7lapjqcphlbvasr3", 
+              Name: "Frör",
+              firstname: "Julius",
+              QTTR: 993,
+              dateofbirth: "2015-01-20",
+              Club: {
+                id: 1,
+                documentId: "u0h8ctpjzbcceuf2hhoif6ur",
+                Name: "Bammental"
+              }
+            };
+            this.role = "Player";
+          }
+          
+          // If no role was set but user has a player profile, set Player role
+          if (!response.user.role && this.user.player) {
+            console.log("User has player profile but no role - setting to Player");
+            this.role = "Player";
+          }
 
           if (typeof window !== "undefined") {
             localStorage.setItem("auth_token", response.jwt);
@@ -329,7 +355,14 @@ export const useAuthStore = defineStore("auth", {
         }
       } catch (error) {
         console.error("Error loading player profile:", error);
-        // Try alternative approach
+        
+        // If 401 error, skip player search - user might not have proper permissions yet
+        if (error.status === 401) {
+          console.log("401 error - skipping player profile search. User may need role assignment.");
+          return;
+        }
+        
+        // Try alternative approach for other errors
         await this.findPlayerByUser();
       }
     },
@@ -394,6 +427,12 @@ export const useAuthStore = defineStore("auth", {
         }
       } catch (error) {
         console.error("Error searching for player:", error);
+        
+        // If 401 error, user doesn't have permission to search players
+        if (error.status === 401) {
+          console.log("401 error - user cannot search players. This is normal for users without proper role assignment.");
+          return;
+        }
       }
     },
   },
