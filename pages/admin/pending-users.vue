@@ -377,15 +377,15 @@ const confirmApproval = async () => {
   try {
     approving.value = true
     
-    console.log('Updating user:', selectedUser.value.id)
+    console.log('Updating user:', selectedUser.value.documentId)
     console.log('Update payload:', {
       confirmed: true,
-      role: selectedRole.value === 'player' ? 'Authenticated' : 'Authenticated'
+      role: selectedRole.value === 'player' ? 'hs84t9libivm1pftu4ixv4oo' : 'g67vcqddmxkfk5c6wrapsley'
     })
     
     // Update user confirmation and role
     const roleId = selectedRole.value === 'player' ? 'hs84t9libivm1pftu4ixv4oo' : 'g67vcqddmxkfk5c6wrapsley'
-    await $fetch(`https://trainingsplaner-strapi.onrender.com/api/users/${selectedUser.value.id}`, {
+    await $fetch(`https://trainingsplaner-strapi.onrender.com/api/users/${selectedUser.value.documentId}`, {
       method: "PUT",
       body: JSON.stringify({
         confirmed: true,
@@ -406,7 +406,7 @@ const confirmApproval = async () => {
         console.log('Player data:', {
           Name: selectedUser.value.lastName,
           firstname: selectedUser.value.firstName,
-          user: selectedUser.value.id,
+          user: selectedUser.value.documentId,
           Club: selectedClubForApproval.value,
         })
         
@@ -417,7 +417,7 @@ const confirmApproval = async () => {
             data: {
               Name: selectedUser.value.lastName || 'Unbekannt',
               firstname: selectedUser.value.firstName || 'Unbekannt',
-              user: selectedUser.value.id,
+              user: selectedUser.value.documentId,
               Club: selectedClubForApproval.value,
               publishedAt: new Date().toISOString()
             }
@@ -432,14 +432,14 @@ const confirmApproval = async () => {
       } else if (playerOption.value === 'assign') {
         console.log('Assigning existing player profile...')
         console.log('Player ID:', selectedExistingPlayer.value)
-        console.log('User ID:', selectedUser.value.id)
+        console.log('User ID:', selectedUser.value.documentId)
         
         // Assign existing player profile to user
         const assignResponse = await $fetch(`https://trainingsplaner-strapi.onrender.com/api/players/${selectedExistingPlayer.value}`, {
           method: "PUT",
           body: JSON.stringify({
             data: {
-              user: selectedUser.value.id
+              user: selectedUser.value.documentId
             }
           }),
           headers: {
