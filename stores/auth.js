@@ -119,41 +119,23 @@ export const useAuthStore = defineStore("auth", {
 
     async register(email, password, username, clubDocumentId, firstName, lastName) {
       try {
-        // Step 1: Create user with basic Strapi registration
-        const response = await $fetch("https://trainingsplaner-strapi.onrender.com/api/auth/local/register", {
+        // Use custom registration endpoint that handles all fields at once
+        const response = await $fetch("https://trainingsplaner-strapi.onrender.com/api/custom-register", {
           method: "POST",
           body: JSON.stringify({
             username: username,
             email: email,
             password: password,
+            clubDocumentId: clubDocumentId,
+            firstName: firstName,
+            lastName: lastName,
           }),
           headers: {
             "Content-Type": "application/json",
           },
         });
 
-        // Step 2: Update user with additional fields and set confirmed to false
-        if (response.user) {
-          try {
-            console.log("Updating user with additional fields and setting confirmed=false");
-            await $fetch(`https://trainingsplaner-strapi.onrender.com/api/users/${response.user.id}`, {
-              method: "PUT",
-              body: JSON.stringify({
-                requestedClub: clubDocumentId,
-                firstName: firstName,
-                lastName: lastName,
-                confirmed: false
-              }),
-              headers: {
-                Authorization: `Bearer ${response.jwt}`,
-                "Content-Type": "application/json",
-              },
-            });
-            console.log("User updated successfully");
-          } catch (updateError) {
-            console.error("Error updating user with additional fields:", updateError);
-          }
-        }
+        console.log("Custom registration response:", response);
 
         // For pending users, we don't store auth data yet
         // They need to be approved first
@@ -325,6 +307,7 @@ export const useAuthStore = defineStore("auth", {
         console.log("Loading player profile for user ID:", this.user.id);
 
         // Use /users/me endpoint which is accessible by the authenticated user
+        console.log("Making request with token:", this.token ? "exists" : "missing");
         const response = await $fetch("https://trainingsplaner-strapi.onrender.com/api/users/me?populate=player", {
           method: "GET",
           headers: {
@@ -357,6 +340,7 @@ export const useAuthStore = defineStore("auth", {
         console.log("Searching for player with user ID:", this.user.id);
 
         // Get all players and find the one with matching user.id
+        console.log("Making players request with token:", this.token ? "exists" : "missing");
         const response = await $fetch("https://trainingsplaner-strapi.onrender.com/api/players?populate=user", {
           method: "GET",
           headers: {
