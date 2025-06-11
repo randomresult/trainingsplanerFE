@@ -383,72 +383,51 @@ const confirmApproval = async () => {
       role: selectedRole.value === 'player' ? 'hs84t9libivm1pftu4ixv4oo' : 'g67vcqddmxkfk5c6wrapsley'
     })
     
-    // Update user confirmation and role
+    // Update user confirmation and role using custom endpoint
     const roleId = selectedRole.value === 'player' ? 'hs84t9libivm1pftu4ixv4oo' : 'g67vcqddmxkfk5c6wrapsley'
-    await $fetch(`https://trainingsplaner-strapi.onrender.com/api/users/${selectedUser.value.documentId}`, {
+    
+    const approvalData = {
+      confirmed: true,
+      role: roleId,
+      createPlayer: selectedRole.value === 'player' && playerOption.value === 'create',
+      playerData: selectedRole.value === 'player' && playerOption.value === 'create' ? {
+        Name: selectedUser.value.lastName || 'Unbekannt',
+        firstname: selectedUser.value.firstName || 'Unbekannt',
+        Club: selectedClubForApproval.value
+      } : null
+    }
+    
+    await $fetch(`https://trainingsplaner-strapi.onrender.com/api/approve-user/${selectedUser.value.documentId}`, {
       method: "PUT",
-      body: JSON.stringify({
-        confirmed: true,
-        role: roleId
-      }),
+      body: JSON.stringify(approvalData),
       headers: {
         Authorization: `Bearer ${authStore.token}`,
         "Content-Type": "application/json",
       },
     })
     
-    console.log('User confirmation updated successfully')
+    console.log('User approval completed successfully')
     
-    // Handle player profile
-    if (selectedRole.value === 'player') {
-      if (playerOption.value === 'create') {
-        console.log('Creating new player profile...')
-        console.log('Player data:', {
-          Name: selectedUser.value.lastName,
-          firstname: selectedUser.value.firstName,
-          user: selectedUser.value.documentId,
-          Club: selectedClubForApproval.value,
-        })
-        
-        // Create new player profile
-        const playerResponse = await $fetch("https://trainingsplaner-strapi.onrender.com/api/players", {
-          method: "POST",
-          body: JSON.stringify({
-            data: {
-              Name: selectedUser.value.lastName || 'Unbekannt',
-              firstname: selectedUser.value.firstName || 'Unbekannt',
-              user: selectedUser.value.documentId,
-              Club: selectedClubForApproval.value,
-              publishedAt: new Date().toISOString()
-            }
-          }),
-          headers: {
-            Authorization: `Bearer ${authStore.token}`,
-            "Content-Type": "application/json",
-          },
-        })
-        console.log('Player created successfully:', playerResponse)
-        
-      } else if (playerOption.value === 'assign') {
-        console.log('Assigning existing player profile...')
-        console.log('Player ID:', selectedExistingPlayer.value)
-        console.log('User ID:', selectedUser.value.documentId)
-        
-        // Assign existing player profile to user
-        const assignResponse = await $fetch(`https://trainingsplaner-strapi.onrender.com/api/players/${selectedExistingPlayer.value}`, {
-          method: "PUT",
-          body: JSON.stringify({
-            data: {
-              user: selectedUser.value.documentId
-            }
-          }),
-          headers: {
-            Authorization: `Bearer ${authStore.token}`,
-            "Content-Type": "application/json",
-          },
-        })
-        console.log('Player assigned successfully:', assignResponse)
-      }
+    // Handle player assignment (existing player only - creation is handled by custom endpoint)
+    if (selectedRole.value === 'player' && playerOption.value === 'assign') {
+      console.log('Assigning existing player profile...')
+      console.log('Player ID:', selectedExistingPlayer.value)
+      console.log('User ID:', selectedUser.value.documentId)
+      
+      // Assign existing player profile to user
+      const assignResponse = await $fetch(`https://trainingsplaner-strapi.onrender.com/api/players/${selectedExistingPlayer.value}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          data: {
+            user: selectedUser.value.documentId
+          }
+        }),
+        headers: {
+          Authorization: `Bearer ${authStore.token}`,
+          "Content-Type": "application/json",
+        },
+      })
+      console.log('Player assigned successfully:', assignResponse)
     }
     
     toast.add({
