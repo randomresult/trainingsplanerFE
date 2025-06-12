@@ -212,7 +212,7 @@ const loadData = async () => {
     // Parallel laden von Player und Exercises
     const [playerResponse, exercisesResponse] = await Promise.all([
       api.get(`/players/${props.playerDocumentId}?populate=individualExercises`),
-      api.get('/exercises?filters[groupOnly][$ne]=true&pagination[pageSize]=100')
+      api.get('/exercises?filters[$or][0][groupOnly][$ne]=true&filters[$or][1][groupOnly][$null]=true&pagination[pageSize]=100')
     ])
     
     // All exercises
