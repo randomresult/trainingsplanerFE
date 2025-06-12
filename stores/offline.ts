@@ -18,9 +18,17 @@ export const useOfflineStore = defineStore('offline', () => {
 
   // Network status detection
   const updateOnlineStatus = () => {
+    const wasOffline = !isOnline.value
     isOnline.value = navigator.onLine
-    if (isOnline.value && syncQueue.value.length > 0) {
-      syncData()
+    
+    console.log('🌐 Network status changed:', isOnline.value ? 'ONLINE' : 'OFFLINE')
+    
+    if (isOnline.value && wasOffline && syncQueue.value.length > 0) {
+      console.log('📱 Back online with', syncQueue.value.length, 'items to sync')
+      // Small delay to ensure connection is stable
+      setTimeout(() => {
+        syncData()
+      }, 1000)
     }
   }
 
@@ -75,38 +83,36 @@ export const useOfflineStore = defineStore('offline', () => {
       return
     }
 
+    console.log('🔄 Starting sync of', syncQueue.value.length, 'items')
     isSyncing.value = true
     
     try {
-      const { $api } = useNuxtApp()
+      // Import api inside the function to avoid circular dependencies
+      const { api } = await import('~/services/api')
       
-      for (const item of syncQueue.value) {
+      const itemsToSync = [...syncQueue.value] // Create copy to avoid modification during iteration
+      
+      for (const item of itemsToSync) {
         try {
+          console.log(`🔄 Syncing ${item.type} to ${item.endpoint}`)
           let response
           switch (item.type) {
             case 'create':
-              response = await $api(item.endpoint, {
-                method: 'POST',
-                body: item.data
-              })
+              response = await api.post(item.endpoint, item.data)
               break
             case 'update':
-              response = await $api(item.endpoint, {
-                method: 'PUT',
-                body: item.data
-              })
+              response = await api.put(item.endpoint, item.data)
               break
             case 'delete':
-              response = await $api(item.endpoint, {
-                method: 'DELETE'
-              })
+              response = await api.delete(item.endpoint)
               break
           }
           
+          console.log(`✅ Successfully synced item ${item.id}`)
           // Remove successfully synced item
           syncQueue.value = syncQueue.value.filter(queueItem => queueItem.id !== item.id)
         } catch (error) {
-          console.error(`Error syncing item ${item.id}:`, error)
+          console.error(`❌ Error syncing item ${item.id}:`, error)
           // Keep failed items in queue for retry
         }
       }
@@ -114,6 +120,8 @@ export const useOfflineStore = defineStore('offline', () => {
       await saveSyncQueue()
       lastSyncTime.value = new Date()
       await $offlineStorage.metadata.setItem('lastSync', lastSyncTime.value)
+      
+      console.log('✅ Sync completed. Remaining items:', syncQueue.value.length)
       
     } catch (error) {
       console.error('Sync error:', error)
@@ -180,6 +188,14 @@ export const useOfflineStore = defineStore('offline', () => {
     }
   }
 
+  // Force sync (can be called manually)
+  const forceSyncIfOnline = async () => {
+    if (isOnline.value && syncQueue.value.length > 0) {
+      console.log('🔄 Force sync requested')
+      await syncData()
+    }
+  }
+
   return {
     isOnline: readonly(isOnline),
     isSyncing: readonly(isSyncing),
@@ -187,6 +203,7 @@ export const useOfflineStore = defineStore('offline', () => {
     syncQueue: readonly(syncQueue),
     addToSyncQueue,
     syncData,
+    forceSyncIfOnline,
     cacheData,
     getCachedData,
     clearCache,

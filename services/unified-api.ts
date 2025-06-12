@@ -25,6 +25,11 @@ class UnifiedAPI {
     const store = await this.getOfflineStore()
     const isOnline = navigator?.onLine ?? true
 
+    // Try to sync pending items when we make a request
+    if (isOnline) {
+      store.forceSyncIfOnline()
+    }
+
     try {
       if (isOnline) {
         // Try online first

@@ -3,9 +3,16 @@
     <div class="status-content">
       <i :class="statusIcon" class="status-icon"></i>
       <span class="status-text">{{ statusText }}</span>
-      <div v-if="syncQueue.length > 0" class="sync-count">
+      <div v-if="syncQueue.length > 0" class="sync-count" @click="forceSyncNow">
         {{ syncQueue.length }}
       </div>
+      <Button 
+        v-if="isOnline && syncQueue.length > 0 && !isSyncing" 
+        icon="pi pi-refresh" 
+        class="p-button-sm p-button-text sync-button"
+        @click="forceSyncNow"
+        title="Jetzt synchronisieren"
+      />
     </div>
     
     <transition name="fade">
@@ -26,6 +33,13 @@ const { isOnline, isSyncing, syncQueue } = storeToRefs(offlineStore)
 
 const showSyncMessage = ref(false)
 const syncMessageTimer = ref(null)
+
+const forceSyncNow = async () => {
+  if (isOnline.value && syncQueue.value.length > 0) {
+    console.log('🔄 Manual sync requested from UI')
+    await offlineStore.forceSyncIfOnline()
+  }
+}
 
 const statusIcon = computed(() => {
   if (!isOnline.value) return 'pi pi-wifi-slash'
