@@ -19,7 +19,8 @@ export const offlineApi = {
         if (endpoint.includes('/exercises')) {
           await offlineStore.cacheData('exercises', data.data || data)
         } else if (endpoint.includes('/players')) {
-          await offlineStore.cacheData('players', data.data || data)
+          const playerData = data.data || data
+          await offlineStore.cacheData('players', playerData)
         } else if (endpoint.includes('/trainings')) {
           await offlineStore.cacheData('trainings', data.data || data)
         }
@@ -36,7 +37,13 @@ export const offlineApi = {
       if (endpoint.includes('/exercises')) {
         cachedData = await offlineStore.getCachedData('exercises')
       } else if (endpoint.includes('/players')) {
-        cachedData = await offlineStore.getCachedData('players')
+        // For player endpoints, try to get specific player or all players
+        if (endpoint.match(/\/players\/[^?]+/)) {
+          const playerId = endpoint.split('/')[2].split('?')[0]
+          cachedData = await offlineStore.getCachedData('players', playerId)
+        } else {
+          cachedData = await offlineStore.getCachedData('players')
+        }
       } else if (endpoint.includes('/trainings')) {
         cachedData = await offlineStore.getCachedData('trainings')
       }
@@ -134,21 +141,39 @@ export const offlineApi = {
       data
     })
     
-    // Update cache with pending flag
-    const updatedItem = {
-      ...data,
-      __pending: true
+    // For player updates, update the player in cache with new data
+    if (endpoint.includes('/players')) {
+      // Get current player data and merge with update
+      const playerId = endpoint.split('/')[2]
+      const cachedPlayer = await offlineStore.getCachedData('players', playerId)
+      
+      if (cachedPlayer) {
+        // Merge the update data with cached player data
+        const updatedPlayer = {
+          ...cachedPlayer,
+          ...data.data, // Merge the new data
+          __pending: true
+        }
+        await offlineStore.cacheData('players', updatedPlayer)
+        return { data: updatedPlayer }
+      }
+    } else {
+      // Update cache with pending flag for other types
+      const updatedItem = {
+        ...data,
+        __pending: true
+      }
+      
+      if (endpoint.includes('/exercises')) {
+        await offlineStore.cacheData('exercises', updatedItem)
+      } else if (endpoint.includes('/trainings')) {
+        await offlineStore.cacheData('trainings', updatedItem)
+      }
+      
+      return { data: updatedItem }
     }
     
-    if (endpoint.includes('/exercises')) {
-      await offlineStore.cacheData('exercises', updatedItem)
-    } else if (endpoint.includes('/players')) {
-      await offlineStore.cacheData('players', updatedItem)
-    } else if (endpoint.includes('/trainings')) {
-      await offlineStore.cacheData('trainings', updatedItem)
-    }
-    
-    return { data: updatedItem }
+    return { data: data }
   },
 
   async delete(endpoint: string, options: OfflineApiOptions = {}) {

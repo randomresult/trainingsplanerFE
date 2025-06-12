@@ -371,8 +371,9 @@ const loadPlayerData = async () => {
       throw new Error("No player profile linked to user");
     }
 
-    // Get player data with populated trainings and material
-    const response = await api.get(`/players/${authStore.user.player.documentId}?populate[trainings][populate][exercises][populate][categories]=true&populate[trainings][populate][exercises][populate][focusareas]=true&populate[trainings][populate][exercises][populate][Steps]=true&populate[trainings][populate][clubs]=true&populate[trainings][populate][players]=true&populate[trainings][sort][0]=Date:desc&populate[Material]=true&populate[playerlevel]=true&populate[teams]=true&populate[traininggroups]=true&populate[individualExercises][populate][categories]=true&populate[individualExercises][populate][focusareas]=true`);
+    // Use unified API
+    const { unifiedApi } = await import('~/services/unified-api')
+    const response = await unifiedApi.get(`/players/${authStore.user.player.documentId}?populate[trainings][populate][exercises][populate][categories]=true&populate[trainings][populate][exercises][populate][focusareas]=true&populate[trainings][populate][exercises][populate][Steps]=true&populate[trainings][populate][clubs]=true&populate[trainings][populate][players]=true&populate[trainings][sort][0]=Date:desc&populate[Material]=true&populate[playerlevel]=true&populate[teams]=true&populate[traininggroups]=true&populate[individualExercises][populate][categories]=true&populate[individualExercises][populate][focusareas]=true`);
 
     if (response?.data) {
       playerData.value = response.data;
@@ -381,11 +382,14 @@ const loadPlayerData = async () => {
     }
   } catch (error) {
     console.error("Error loading player data:", error);
+    
+    // Show different error messages for offline vs online
+    const isOnline = navigator?.onLine ?? true;
     toast.add({
-      severity: "error",
-      summary: "Fehler",
-      detail: "Fehler beim Laden deiner Daten",
-      life: 3000,
+      severity: isOnline ? "error" : "warn",
+      summary: isOnline ? "Fehler" : "Offline",
+      detail: isOnline ? "Fehler beim Laden deiner Daten" : "Keine lokalen Daten verfügbar. Verbinde dich mit dem Internet um Daten zu synchronisieren.",
+      life: 5000,
     });
   } finally {
     isLoading.value = false;

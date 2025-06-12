@@ -88,6 +88,11 @@ export const useAuthStore = defineStore("auth", {
             this.role = "Player";
           }
 
+          // Cache full player data after successful login
+          if (this.user.player) {
+            await this.cachePlayerData();
+          }
+
           if (typeof window !== "undefined") {
             localStorage.setItem("auth_token", response.jwt);
             localStorage.setItem("auth_user", JSON.stringify(this.user));
@@ -197,6 +202,21 @@ export const useAuthStore = defineStore("auth", {
     async loadUserClubs() {
       try {
         console.log("loadUserClubs: Starting with token:", this.token ? "Token exists" : "No token");
+
+        // Check if offline first
+        const isOnline = navigator?.onLine ?? true;
+        
+        if (!isOnline) {
+          console.log("Offline - loading clubs from cache");
+          const cachedClubs = localStorage.getItem("cached_clubs");
+          if (cachedClubs) {
+            this.userClubs = JSON.parse(cachedClubs);
+            return;
+          } else {
+            console.log("No cached clubs available");
+            return;
+          }
+        }
 
         // Korrekter Plural-Endpunkt: 'clubs' statt 'Club'
         const response = await $fetch("https://trainingsplaner-strapi.onrender.com/api/clubs?populate=Managers", {

@@ -209,14 +209,18 @@ const clearAllExercises = () => {
 const loadData = async () => {
   loading.value = true
   try {
+    // Use unified API
+    const { unifiedApi } = await import('~/services/unified-api')
+    
     // Parallel laden von Player und Exercises
     const [playerResponse, exercisesResponse] = await Promise.all([
-      api.get(`/players/${props.playerDocumentId}?populate=individualExercises`),
-      api.get('/exercises?filters[$or][0][groupOnly][$ne]=true&filters[$or][1][groupOnly][$null]=true&pagination[pageSize]=100')
+      unifiedApi.get(`/players/${props.playerDocumentId}?populate=individualExercises`),
+      unifiedApi.get('/exercises?filters[$or][0][groupOnly][$ne]=true&filters[$or][1][groupOnly][$null]=true&pagination[pageSize]=100')
     ])
     
     // All exercises
-    allExercises.value = exercisesResponse.data.map(exercise => ({
+    const exercisesData = exercisesResponse.data
+    allExercises.value = (Array.isArray(exercisesData) ? exercisesData : []).map(exercise => ({
       id: exercise.id,
       Name: exercise.Name,
       documentId: exercise.documentId,
@@ -225,7 +229,7 @@ const loadData = async () => {
     }))
     
     // Bereits ausgewählte Exercises
-    const playerExercises = playerResponse.data.individualExercises || []
+    const playerExercises = playerResponse.data?.individualExercises || []
     selectedExercises.value = playerExercises.map(exercise => ({
       id: exercise.id,
       Name: exercise.Name,
@@ -238,11 +242,14 @@ const loadData = async () => {
     
   } catch (error) {
     console.error('Error loading data:', error)
+    
+    // Show different error messages for offline vs online
+    const isOnline = navigator?.onLine ?? true
     toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Fehler beim Laden der Daten',
-      life: 3000
+      severity: isOnline ? 'error' : 'warn',
+      summary: isOnline ? 'Fehler' : 'Offline',
+      detail: isOnline ? 'Fehler beim Laden der Daten' : 'Keine lokalen Daten verfügbar. Verbinde dich mit dem Internet um Daten zu synchronisieren.',
+      life: 5000
     })
   } finally {
     loading.value = false
@@ -252,32 +259,39 @@ const loadData = async () => {
 const saveExercises = async () => {
   saving.value = true
   try {
+    // Use unified API
+    const { unifiedApi } = await import('~/services/unified-api')
+    
     const payload = {
       data: {
         individualExercises: selectedExercises.value.map(exercise => exercise.id)
       }
     }
     
-    await api.put(`/players/${props.playerDocumentId}`, payload)
+    const response = await unifiedApi.put(`/players/${props.playerDocumentId}`, payload)
     
     // Update original selection
     originalSelectedIds.value = selectedExercises.value.map(ex => ex.id)
     
+    const isOffline = response?.__offline
     toast.add({
       severity: 'success',
-      summary: 'Gespeichert!',
-      detail: `${selectedExercises.value.length} Übungen wurden gespeichert`,
-      life: 3000
+      summary: isOffline ? 'Gespeichert (Offline)' : 'Gespeichert!',
+      detail: isOffline 
+        ? `${selectedExercises.value.length} Übungen wurden offline gespeichert und werden synchronisiert wenn Internet verfügbar ist`
+        : `${selectedExercises.value.length} Übungen wurden gespeichert`,
+      life: isOffline ? 5000 : 3000
     })
     
     emit('saved')
     
   } catch (error) {
     console.error('Error saving exercises:', error)
+    const isOnline = navigator?.onLine ?? true
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Fehler beim Speichern der Übungen',
+      detail: isOnline ? 'Fehler beim Speichern der Übungen' : 'Offline-Speicherung fehlgeschlagen',
       life: 3000
     })
   } finally {

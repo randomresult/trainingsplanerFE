@@ -222,8 +222,9 @@ const loadExercises = async () => {
     if (authStore.isPlayer && authStore.user?.player) {
       console.log("Loading exercises for player:", authStore.user.player.documentId);
       
-      // Get player's individual exercises
-      const playerResponse = await api.get(`/players/${authStore.user.player.documentId}?populate[individualExercises][populate][Videos]=*&populate[individualExercises][populate][categories]=*&populate[individualExercises][populate][focusareas]=*`);
+      // Use unified API
+      const { unifiedApi } = await import('~/services/unified-api')
+      const playerResponse = await unifiedApi.get(`/players/${authStore.user.player.documentId}?populate[individualExercises][populate][Videos]=*&populate[individualExercises][populate][categories]=*&populate[individualExercises][populate][focusareas]=*`);
       
       if (playerResponse?.data?.individualExercises) {
         const mappedExercises = playerResponse.data.individualExercises.map((exercise) => ({
@@ -242,7 +243,8 @@ const loadExercises = async () => {
     } else {
       // Load all exercises for trainers/admins
       console.log("Loading all exercises for trainer/admin...");
-      const response = await api.get("/exercises?populate[Videos]=*&populate[categories]=*&populate[focusareas]=*&pagination[pageSize]=100");
+      const { unifiedApi } = await import('~/services/unified-api')
+      const response = await unifiedApi.get("/exercises?populate[Videos]=*&populate[categories]=*&populate[focusareas]=*&pagination[pageSize]=100");
       console.log("API Antwort erhalten. Anzahl Übungen:", response.data.length);
 
       const mappedExercises = response.data.map((exercise) => ({
@@ -262,11 +264,14 @@ const loadExercises = async () => {
   } catch (error) {
     console.error("Error loading exercises:", error);
     error.value = error.message;
+    
+    // Show different error messages for offline vs online
+    const isOnline = navigator?.onLine ?? true
     toast.add({
-      severity: "error",
-      summary: "Fehler",
-      detail: "Fehler beim Laden der Übungen",
-      life: 3000,
+      severity: isOnline ? "error" : "warn",
+      summary: isOnline ? "Fehler" : "Offline",
+      detail: isOnline ? "Fehler beim Laden der Übungen" : "Keine lokalen Übungen verfügbar. Verbinde dich mit dem Internet um Daten zu synchronisieren.",
+      life: 5000,
     });
   } finally {
     loading.value = false;
@@ -393,6 +398,14 @@ const showVideo = (exercise) => {
 
 onMounted(() => {
   loadExercises();
+  
+  // Listen for data refresh events
+  if (typeof window !== 'undefined') {
+    window.addEventListener('dataRefresh', () => {
+      console.log('🔄 Received data refresh event - reloading exercises')
+      loadExercises()
+    })
+  }
 });
 </script>
 

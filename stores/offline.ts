@@ -45,7 +45,15 @@ export const useOfflineStore = defineStore('offline', () => {
   // Save sync queue to storage
   const saveSyncQueue = async () => {
     try {
-      await $offlineStorage.syncQueue.setItem('queue', syncQueue.value)
+      // Convert sync queue to plain objects to avoid DataClone errors
+      const serializedQueue = syncQueue.value.map(item => ({
+        id: item.id,
+        type: item.type,
+        endpoint: item.endpoint,
+        data: JSON.parse(JSON.stringify(item.data)), // Deep clone to plain object
+        timestamp: item.timestamp
+      }))
+      await $offlineStorage.syncQueue.setItem('queue', serializedQueue)
     } catch (error) {
       console.error('Error saving sync queue:', error)
     }
@@ -121,11 +129,15 @@ export const useOfflineStore = defineStore('offline', () => {
       if (Array.isArray(data)) {
         // Cache multiple items
         for (const item of data) {
-          await store.setItem(item.id.toString(), item)
+          if (item && (item.id || item.documentId)) {
+            const key = (item.id || item.documentId).toString()
+            await store.setItem(key, item)
+          }
         }
-      } else {
+      } else if (data && (data.id || data.documentId)) {
         // Cache single item
-        await store.setItem(data.id.toString(), data)
+        const key = (data.id || data.documentId).toString()
+        await store.setItem(key, data)
       }
     } catch (error) {
       console.error(`Error caching ${type}:`, error)
