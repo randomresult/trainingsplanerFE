@@ -4,6 +4,7 @@
       <div>
         <Toast />
         <MainMenu />
+        <OfflineIndicator />
       </div>
     </ClientOnly>
     <NuxtPage />
@@ -12,17 +13,22 @@
 
 <script setup>
 import { useAuthStore } from '~/stores/auth'
+import { useOfflineStore } from '~/stores/offline'
 import { useRoute } from 'vue-router'
 import { computed, onMounted, ref } from 'vue'
 import MainMenu from '~/components/mainmenu.vue'
+import OfflineIndicator from '~/components/common/OfflineIndicator.vue'
 
 const route = useRoute()
 const authStore = useAuthStore()
+const offlineStore = useOfflineStore()
 
 // Initialisiere Auth-Status beim Laden
 onMounted(() => {
   if (process.client) {
     authStore.initializeFromStorage()
+    // Initialize offline functionality
+    offlineStore.updateOnlineStatus()
   }
 })
 </script>

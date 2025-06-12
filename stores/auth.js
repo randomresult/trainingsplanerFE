@@ -168,38 +168,6 @@ export const useAuthStore = defineStore("auth", {
       }
     },
 
-    async initializeFromStorage() {
-      if (typeof window !== "undefined") {
-        const token = localStorage.getItem("auth_token");
-        const user = localStorage.getItem("auth_user");
-        const role = localStorage.getItem("auth_role");
-        const clubId = localStorage.getItem("activeClubDocumentId");
-
-        if (token && user) {
-          this.token = token;
-          this.user = JSON.parse(user);
-          this.role = role;
-
-          // Lade zuerst die Clubs
-          await this.loadUserClubs();
-
-          // Setze den aktiven Club
-          if (clubId && this.userClubs.some((club) => club.documentId === clubId)) {
-            this.activeClubDocumentId = clubId;
-          } else if (this.userClubs.length > 0) {
-            // Wenn kein Club gespeichert ist oder der gespeicherte nicht gefunden wurde,
-            // setze den ersten verfügbaren Club
-            this.setActiveClub(this.userClubs[0].documentId);
-          }
-
-          console.log("Auth Store initialisiert:", {
-            activeClubDocumentId: this.activeClubDocumentId,
-            activeClub: this.activeClub,
-            userClubs: this.userClubs,
-          });
-        }
-      }
-    },
 
     async setActiveClub(clubDocumentId) {
       // Wenn der gleiche Club gewählt wird, nichts tun
@@ -301,6 +269,11 @@ export const useAuthStore = defineStore("auth", {
         }
 
         console.log("Active club set to:", this.activeClubDocumentId, "Active club object:", this.activeClub);
+        
+        // Cache clubs for offline use
+        if (typeof window !== "undefined" && this.userClubs.length > 0) {
+          localStorage.setItem("cached_clubs", JSON.stringify(this.userClubs));
+        }
       } catch (error) {
         console.error("Fehler beim Laden der Vereine:", error);
         console.error("Stack:", error.stack);
@@ -313,6 +286,15 @@ export const useAuthStore = defineStore("auth", {
         if (!this.user?.id || !this.token) return;
 
         console.log("Loading player profile for user ID:", this.user.id);
+
+        // Check if we're offline first
+        const isOnline = navigator?.onLine ?? true;
+        
+        if (!isOnline) {
+          console.log("Offline - loading player from local storage if available");
+          await this.loadPlayerFromCache();
+          return;
+        }
 
         // Use /users/me endpoint which is accessible by the authenticated user
         console.log("Making request with token:", this.token ? "exists" : "missing");
@@ -329,6 +311,9 @@ export const useAuthStore = defineStore("auth", {
         if (response?.player) {
           this.user.player = response.player;
           console.log("Player profile loaded:", this.user.player);
+          
+          // Cache player data for offline use
+          await this.cachePlayerData();
         } else {
           console.log("No player profile found for this user");
           // Try to find player by searching all players that have this user
@@ -336,6 +321,13 @@ export const useAuthStore = defineStore("auth", {
         }
       } catch (error) {
         console.error("Error loading player profile:", error);
+        
+        // If network error or offline, try to load from cache
+        if (error.message?.includes("Failed to fetch") || !navigator.onLine) {
+          console.log("Network error - falling back to cached player data");
+          await this.loadPlayerFromCache();
+          return;
+        }
         
         // If 401 error, skip player search - user might not have proper permissions yet
         if (error.status === 401) {
@@ -413,6 +405,81 @@ export const useAuthStore = defineStore("auth", {
         if (error.status === 401) {
           console.log("401 error - user cannot search players. This is normal for users without proper role assignment.");
           return;
+        }
+      }
+    },
+
+    async cachePlayerData() {
+      try {
+        if (typeof window !== "undefined" && this.user?.player) {
+          localStorage.setItem("cached_player", JSON.stringify(this.user.player));
+          console.log("Player data cached for offline use");
+        }
+      } catch (error) {
+        console.error("Error caching player data:", error);
+      }
+    },
+
+    async loadPlayerFromCache() {
+      try {
+        if (typeof window !== "undefined") {
+          const cachedPlayer = localStorage.getItem("cached_player");
+          if (cachedPlayer) {
+            this.user.player = JSON.parse(cachedPlayer);
+            console.log("Player data loaded from cache:", this.user.player);
+            return true;
+          }
+        }
+        return false;
+      } catch (error) {
+        console.error("Error loading player from cache:", error);
+        return false;
+      }
+    },
+
+    async initializeFromStorage() {
+      if (typeof window !== "undefined") {
+        const token = localStorage.getItem("auth_token");
+        const user = localStorage.getItem("auth_user");
+        const role = localStorage.getItem("auth_role");
+        const clubId = localStorage.getItem("activeClubDocumentId");
+
+        if (token && user) {
+          this.token = token;
+          this.user = JSON.parse(user);
+          this.role = role;
+
+          // Check if offline and load cached player data first
+          if (!navigator.onLine) {
+            await this.loadPlayerFromCache();
+          }
+
+          // Lade zuerst die Clubs (nur wenn online)
+          if (navigator.onLine) {
+            await this.loadUserClubs();
+          } else {
+            // Load clubs from cache if offline
+            const cachedClubs = localStorage.getItem("cached_clubs");
+            if (cachedClubs) {
+              this.userClubs = JSON.parse(cachedClubs);
+            }
+          }
+
+          // Setze den aktiven Club
+          if (clubId && this.userClubs.some((club) => club.documentId === clubId)) {
+            this.activeClubDocumentId = clubId;
+          } else if (this.userClubs.length > 0) {
+            // Wenn kein Club gespeichert ist oder der gespeicherte nicht gefunden wurde,
+            // setze den ersten verfügbaren Club
+            this.setActiveClub(this.userClubs[0].documentId);
+          }
+
+          console.log("Auth Store initialisiert:", {
+            activeClubDocumentId: this.activeClubDocumentId,
+            activeClub: this.activeClub,
+            userClubs: this.userClubs,
+            offline: !navigator.onLine
+          });
         }
       }
     },
