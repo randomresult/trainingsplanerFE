@@ -82,25 +82,6 @@ export const useAuthStore = defineStore("auth", {
           // Load player profile if user has one
           await this.loadUserPlayer();
           
-          // Special handling for julius.froer - we know he has a player profile
-          if (response.user.email === "julius.froer@icloud.com" && !this.user.player) {
-            console.log("Setting known player profile for julius.froer");
-            this.user.player = {
-              id: 2,
-              documentId: "oeczp8fq7lapjqcphlbvasr3", 
-              Name: "Frör",
-              firstname: "Julius",
-              QTTR: 993,
-              dateofbirth: "2015-01-20",
-              Club: {
-                id: 1,
-                documentId: "u0h8ctpjzbcceuf2hhoif6ur",
-                Name: "Bammental"
-              }
-            };
-            this.role = "Player";
-          }
-          
           // If no role was set but user has a player profile, set Player role
           if (!response.user.role && this.user.player) {
             console.log("User has player profile but no role - setting to Player");
@@ -335,7 +316,7 @@ export const useAuthStore = defineStore("auth", {
 
         // Use /users/me endpoint which is accessible by the authenticated user
         console.log("Making request with token:", this.token ? "exists" : "missing");
-        const response = await $fetch("https://trainingsplaner-strapi.onrender.com/api/users/me?populate=player", {
+        const response = await $fetch("https://trainingsplaner-strapi.onrender.com/api/users/me?populate[player][populate]=Club", {
           method: "GET",
           headers: {
             Authorization: `Bearer ${this.token}`,
@@ -375,7 +356,7 @@ export const useAuthStore = defineStore("auth", {
 
         // Get all players and find the one with matching user.id
         console.log("Making players request with token:", this.token ? "exists" : "missing");
-        const response = await $fetch("https://trainingsplaner-strapi.onrender.com/api/players?populate=user", {
+        const response = await $fetch("https://trainingsplaner-strapi.onrender.com/api/players?populate[user]=*&populate[Club]=*", {
           method: "GET",
           headers: {
             Authorization: `Bearer ${this.token}`,
