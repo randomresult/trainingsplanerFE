@@ -1,13 +1,19 @@
 import { api } from './api'
 import { offlineStorage } from './offline-storage'
 import { useAuthStore } from '~/stores/auth'
+import { useDataSyncStore } from '~/stores/dataSync'
 
 // Clean PWA API that handles online/offline seamlessly
 class PWAApi {
   
-  async getPlayer(playerId: string, populate?: string) {
+  async getPlayer(playerId: string, populate?: string, trackProgress = false) {
     const isOnline = navigator?.onLine ?? true
     const endpoint = `/players/${playerId}${populate ? `?${populate}` : ''}`
+    
+    if (trackProgress) {
+      const dataSyncStore = useDataSyncStore()
+      dataSyncStore.updateProgress('player')
+    }
     
     try {
       if (isOnline) {
@@ -18,6 +24,11 @@ class PWAApi {
           // Store in IndexedDB for offline use
           await offlineStorage.storePlayer(response.data)
           console.log('💾 Player data cached for offline use')
+          
+          if (trackProgress) {
+            const dataSyncStore = useDataSyncStore()
+            dataSyncStore.updateProgress('playerExercises')
+          }
         }
         
         return response
@@ -26,19 +37,40 @@ class PWAApi {
       }
     } catch (error) {
       console.log('📱 Loading player from offline storage:', playerId)
-      const cachedPlayer = await offlineStorage.getPlayer(playerId)
-      
-      if (cachedPlayer) {
-        return { data: cachedPlayer }
+      try {
+        const cachedPlayer = await offlineStorage.getPlayer(playerId)
+        
+        if (cachedPlayer) {
+          console.log('✅ Found cached player data')
+          return { data: cachedPlayer }
+        }
+      } catch (dbError) {
+        console.error('Error accessing offline storage:', dbError)
       }
       
-      throw new Error('No player data available offline')
+      // Return empty player structure if no cache available
+      console.log('⚠️ No cached player data, returning empty structure')
+      return { 
+        data: {
+          id: playerId,
+          individualExercises: [],
+          trainings: [],
+          Material: [],
+          _offline: true,
+          _noCache: true
+        }
+      }
     }
   }
 
-  async getExercises(filters?: string) {
+  async getExercises(filters?: string, trackProgress = false) {
     const isOnline = navigator?.onLine ?? true
     const endpoint = `/exercises${filters ? `?${filters}` : ''}`
+    
+    if (trackProgress) {
+      const dataSyncStore = useDataSyncStore()
+      dataSyncStore.updateProgress('exercises')
+    }
     
     try {
       if (isOnline) {
@@ -50,6 +82,11 @@ class PWAApi {
           const exercises = Array.isArray(response.data) ? response.data : [response.data]
           await offlineStorage.storeExercises(exercises)
           console.log('💾 Exercises cached for offline use')
+          
+          if (trackProgress) {
+            const dataSyncStore = useDataSyncStore()
+            dataSyncStore.updateProgress('trainings')
+          }
         }
         
         return response
@@ -58,9 +95,24 @@ class PWAApi {
       }
     } catch (error) {
       console.log('📱 Loading exercises from offline storage')
-      const cachedExercises = await offlineStorage.getExercises()
+      try {
+        const cachedExercises = await offlineStorage.getExercises()
+        
+        if (cachedExercises && cachedExercises.length > 0) {
+          console.log('✅ Found', cachedExercises.length, 'cached exercises')
+          return { data: cachedExercises }
+        }
+      } catch (dbError) {
+        console.error('Error accessing cached exercises:', dbError)
+      }
       
-      return { data: cachedExercises }
+      // Return empty array if no cache available
+      console.log('⚠️ No cached exercises, returning empty array')
+      return { 
+        data: [],
+        _offline: true,
+        _noCache: true
+      }
     }
   }
 
@@ -146,6 +198,236 @@ class PWAApi {
     const { $trainingsApp } = useNuxtApp()
     if ($trainingsApp?.syncNow) {
       $trainingsApp.syncNow()
+    }
+  }
+
+  async getTrainings(filters?: string, trackProgress = false) {
+    const isOnline = navigator?.onLine ?? true
+    const endpoint = `/trainings${filters ? `?${filters}` : ''}`
+    
+    if (trackProgress) {
+      const dataSyncStore = useDataSyncStore()
+      dataSyncStore.updateProgress('trainings')
+    }
+    
+    try {
+      if (isOnline) {
+        console.log('🌐 Fetching trainings online')
+        const response = await api.get(endpoint)
+        
+        if (response.data) {
+          const trainings = Array.isArray(response.data) ? response.data : [response.data]
+          await offlineStorage.storeTrainings(trainings)
+          console.log('💾 Trainings cached for offline use')
+        }
+        
+        return response
+      } else {
+        throw new Error('Offline mode')
+      }
+    } catch (error) {
+      console.log('📱 Loading trainings from offline storage')
+      try {
+        const cachedTrainings = await offlineStorage.getTrainings()
+        
+        if (cachedTrainings && cachedTrainings.length > 0) {
+          console.log('✅ Found', cachedTrainings.length, 'cached trainings')
+          return { data: cachedTrainings }
+        }
+      } catch (dbError) {
+        console.error('Error accessing cached trainings:', dbError)
+      }
+      
+      console.log('⚠️ No cached trainings, returning empty array')
+      return { 
+        data: [],
+        _offline: true,
+        _noCache: true
+      }
+    }
+  }
+
+  async getMethodicalSeries(filters?: string, trackProgress = false) {
+    const isOnline = navigator?.onLine ?? true
+    const endpoint = `/methodical-series${filters ? `?${filters}` : ''}`
+    
+    if (trackProgress) {
+      const dataSyncStore = useDataSyncStore()
+      dataSyncStore.updateProgress('methodicalSeries')
+    }
+    
+    try {
+      if (isOnline) {
+        console.log('🌐 Fetching methodical series online')
+        const response = await api.get(endpoint)
+        
+        if (response.data) {
+          const series = Array.isArray(response.data) ? response.data : [response.data]
+          await offlineStorage.storeMethodicalSeries(series)
+          console.log('💾 Methodical series cached for offline use')
+        }
+        
+        return response
+      } else {
+        throw new Error('Offline mode')
+      }
+    } catch (error) {
+      console.log('📱 Loading methodical series from offline storage')
+      try {
+        const cachedSeries = await offlineStorage.getMethodicalSeries()
+        
+        if (cachedSeries && cachedSeries.length > 0) {
+          console.log('✅ Found', cachedSeries.length, 'cached methodical series')
+          return { data: cachedSeries }
+        }
+      } catch (dbError) {
+        console.error('Error accessing cached methodical series:', dbError)
+      }
+      
+      console.log('⚠️ No cached methodical series, returning empty array')
+      return { 
+        data: [],
+        _offline: true,
+        _noCache: true
+      }
+    }
+  }
+
+  async getCategories(filters?: string, trackProgress = false) {
+    const isOnline = navigator?.onLine ?? true
+    const endpoint = `/categories${filters ? `?${filters}` : ''}`
+    
+    if (trackProgress) {
+      const dataSyncStore = useDataSyncStore()
+      dataSyncStore.updateProgress('categories')
+    }
+    
+    try {
+      if (isOnline) {
+        console.log('🌐 Fetching categories online')
+        const response = await api.get(endpoint)
+        
+        if (response.data) {
+          const categories = Array.isArray(response.data) ? response.data : [response.data]
+          await offlineStorage.storeCategories(categories)
+          console.log('💾 Categories cached for offline use')
+        }
+        
+        return response
+      } else {
+        throw new Error('Offline mode')
+      }
+    } catch (error) {
+      console.log('📱 Loading categories from offline storage')
+      try {
+        const cachedCategories = await offlineStorage.getCategories()
+        
+        if (cachedCategories && cachedCategories.length > 0) {
+          console.log('✅ Found', cachedCategories.length, 'cached categories')
+          return { data: cachedCategories }
+        }
+      } catch (dbError) {
+        console.error('Error accessing cached categories:', dbError)
+      }
+      
+      console.log('⚠️ No cached categories, returning empty array')
+      return { 
+        data: [],
+        _offline: true,
+        _noCache: true
+      }
+    }
+  }
+
+  async getFocusAreas(filters?: string, trackProgress = false) {
+    const isOnline = navigator?.onLine ?? true
+    const endpoint = `/focusareas${filters ? `?${filters}` : ''}`
+    
+    if (trackProgress) {
+      const dataSyncStore = useDataSyncStore()
+      dataSyncStore.updateProgress('focusAreas')
+    }
+    
+    try {
+      if (isOnline) {
+        console.log('🌐 Fetching focus areas online')
+        const response = await api.get(endpoint)
+        
+        if (response.data) {
+          const focusAreas = Array.isArray(response.data) ? response.data : [response.data]
+          await offlineStorage.storeFocusAreas(focusAreas)
+          console.log('💾 Focus areas cached for offline use')
+        }
+        
+        return response
+      } else {
+        throw new Error('Offline mode')
+      }
+    } catch (error) {
+      console.log('📱 Loading focus areas from offline storage')
+      try {
+        const cachedFocusAreas = await offlineStorage.getFocusAreas()
+        
+        if (cachedFocusAreas && cachedFocusAreas.length > 0) {
+          console.log('✅ Found', cachedFocusAreas.length, 'cached focus areas')
+          return { data: cachedFocusAreas }
+        }
+      } catch (dbError) {
+        console.error('Error accessing cached focus areas:', dbError)
+      }
+      
+      console.log('⚠️ No cached focus areas, returning empty array')
+      return { 
+        data: [],
+        _offline: true,
+        _noCache: true
+      }
+    }
+  }
+
+  // Initial data sync with progress tracking
+  async performInitialSync(playerId: string) {
+    const dataSyncStore = useDataSyncStore()
+    
+    try {
+      dataSyncStore.startSync()
+      
+      // Step 0: Validate database
+      const isValid = await offlineStorage.validateDatabase()
+      if (!isValid) {
+        console.log('🔧 Database was reset, continuing with sync')
+      }
+      
+      // Step 1: Load player data
+      await this.getPlayer(playerId, 'populate[trainings][populate][exercises][populate][categories]=true&populate[trainings][populate][exercises][populate][focusareas]=true&populate[trainings][populate][exercises][populate][Steps]=true&populate[trainings][populate][clubs]=true&populate[trainings][populate][players]=true&populate[trainings][sort][0]=Date:desc&populate[Material]=true&populate[playerlevel]=true&populate[teams]=true&populate[traininggroups]=true&populate[individualExercises][populate][categories]=true&populate[individualExercises][populate][focusareas]=true', true)
+      
+      // Step 2: Load all exercises
+      await this.getExercises('populate[Videos]=*&populate[categories]=*&populate[focusareas]=*&pagination[pageSize]=100', true)
+      
+      // Step 3: Load all trainings
+      await this.getTrainings('populate[exercises][populate][categories]=*&populate[exercises][populate][focusareas]=*&pagination[pageSize]=100', true)
+      
+      // Step 4: Load methodical series
+      await this.getMethodicalSeries('populate[exercises][populate][categories]=*&populate[exercises][populate][focusareas]=*&pagination[pageSize]=100', true)
+      
+      // Step 5: Load categories
+      await this.getCategories('pagination[pageSize]=100', true)
+      
+      // Step 6: Load focus areas  
+      await this.getFocusAreas('pagination[pageSize]=100', true)
+      
+      // Step 7: Mark materials as loaded
+      dataSyncStore.updateProgress('materials')
+      
+      // Finish sync
+      dataSyncStore.finishSync()
+      
+      console.log('✅ Initial sync completed successfully')
+      return true
+    } catch (error) {
+      console.error('❌ Initial sync failed:', error)
+      dataSyncStore.finishSync()
+      return false
     }
   }
 }

@@ -88,9 +88,17 @@ export const useAuthStore = defineStore("auth", {
             this.role = "Player";
           }
 
-          // Cache full player data after successful login
+          // Cache full player data after successful login and perform initial sync
           if (this.user.player) {
             await this.cachePlayerData();
+            
+            // Trigger initial data sync with progress tracking
+            try {
+              const { pwaApi } = await import('~/services/pwa-api')
+              await pwaApi.performInitialSync(this.user.player.documentId)
+            } catch (syncError) {
+              console.error('Initial sync failed:', syncError)
+            }
           }
 
           if (typeof window !== "undefined") {

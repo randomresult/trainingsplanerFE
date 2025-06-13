@@ -267,12 +267,22 @@ const loadExercises = async () => {
     
     // Show different error messages for offline vs online
     const isOnline = navigator?.onLine ?? true
-    toast.add({
-      severity: isOnline ? "error" : "warn",
-      summary: isOnline ? "Fehler" : "Offline",
-      detail: isOnline ? "Fehler beim Laden der Übungen" : "Keine lokalen Übungen verfügbar. Verbinde dich mit dem Internet um Daten zu synchronisieren.",
-      life: 5000,
-    });
+    
+    if (!isOnline) {
+      toast.add({
+        severity: "info",
+        summary: "Offline Modus",
+        detail: "Du befindest dich im Offline-Modus. Melde dich zuerst online an um Daten zu laden.",
+        life: 5000,
+      });
+    } else {
+      toast.add({
+        severity: "error", 
+        summary: "Fehler",
+        detail: "Fehler beim Laden der Übungen",
+        life: 3000,
+      });
+    }
   } finally {
     loading.value = false;
     pending.value = false;

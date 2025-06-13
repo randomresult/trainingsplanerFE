@@ -5,6 +5,7 @@
         <Toast />
         <MainMenu />
         <OfflineIndicator />
+        <DataSyncProgress />
       </div>
     </ClientOnly>
     <NuxtPage />
@@ -18,6 +19,7 @@ import { useRoute } from 'vue-router'
 import { computed, onMounted, ref } from 'vue'
 import MainMenu from '~/components/mainmenu.vue'
 import OfflineIndicator from '~/components/common/OfflineIndicator.vue'
+import DataSyncProgress from '~/components/common/DataSyncProgress.vue'
 
 const route = useRoute()
 const authStore = useAuthStore()
