@@ -60,9 +60,12 @@ const progressPercentage = computed(() => getProgressPercentage.value)
 const syncSteps = [
   { key: 'user', label: 'Benutzerdaten' },
   { key: 'player', label: 'Spielerprofil' },
-  { key: 'exercises', label: 'Übungen' },
   { key: 'playerExercises', label: 'Persönliche Übungen' },
+  { key: 'exercises', label: 'Alle Übungen' },
   { key: 'trainings', label: 'Trainings' },
+  { key: 'methodicalSeries', label: 'Methodische Reihen' },
+  { key: 'categories', label: 'Kategorien' },
+  { key: 'focusAreas', label: 'Schwerpunkte' },
   { key: 'materials', label: 'Material' }
 ]
 
