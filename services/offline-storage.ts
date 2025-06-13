@@ -2,52 +2,68 @@
 class OfflineStorage {
   private db: IDBDatabase | null = null
   private dbName = 'TrainingsplanerDB'
-  private version = 1
+  private version = 5 // Increased to be higher than existing version
 
   async init() {
     if (this.db) return this.db
 
     return new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open(this.dbName, this.version)
-
+      // First, check what version exists
+      const request = indexedDB.open(this.dbName)
+      
       request.onerror = () => reject(request.error)
       request.onsuccess = () => {
-        this.db = request.result
-        resolve(this.db)
-      }
-
-      request.onupgradeneeded = (event) => {
-        const db = (event.target as IDBOpenDBRequest).result
-
-        // Player data store
-        if (!db.objectStoreNames.contains('players')) {
-          const playersStore = db.createObjectStore('players', { keyPath: 'id' })
-          playersStore.createIndex('documentId', 'documentId', { unique: false })
+        const existingDb = request.result
+        const currentVersion = existingDb.version
+        existingDb.close()
+        
+        // Now open with correct version
+        const openRequest = indexedDB.open(this.dbName, Math.max(currentVersion, this.version))
+        
+        openRequest.onerror = () => reject(openRequest.error)
+        openRequest.onsuccess = () => {
+          this.db = openRequest.result
+          resolve(this.db)
         }
 
-        // Exercises store
-        if (!db.objectStoreNames.contains('exercises')) {
-          const exercisesStore = db.createObjectStore('exercises', { keyPath: 'id' })
-          exercisesStore.createIndex('documentId', 'documentId', { unique: false })
-        }
+        openRequest.onupgradeneeded = (event) => {
+          const db = (event.target as IDBOpenDBRequest).result
 
-        // Trainings store
-        if (!db.objectStoreNames.contains('trainings')) {
-          const trainingsStore = db.createObjectStore('trainings', { keyPath: 'id' })
-          trainingsStore.createIndex('documentId', 'documentId', { unique: false })
-        }
+          // Player data store
+          if (!db.objectStoreNames.contains('players')) {
+            const playersStore = db.createObjectStore('players', { keyPath: 'id' })
+            playersStore.createIndex('documentId', 'documentId', { unique: false })
+            console.log('📦 Created players store')
+          }
 
-        // Pending changes store (for offline modifications)
-        if (!db.objectStoreNames.contains('pending_changes')) {
-          db.createObjectStore('pending_changes', { keyPath: 'id' })
-        }
+          // Exercises store
+          if (!db.objectStoreNames.contains('exercises')) {
+            const exercisesStore = db.createObjectStore('exercises', { keyPath: 'id' })
+            exercisesStore.createIndex('documentId', 'documentId', { unique: false })
+            console.log('📦 Created exercises store')
+          }
 
-        // Metadata store
-        if (!db.objectStoreNames.contains('metadata')) {
-          db.createObjectStore('metadata', { keyPath: 'key' })
-        }
+          // Trainings store
+          if (!db.objectStoreNames.contains('trainings')) {
+            const trainingsStore = db.createObjectStore('trainings', { keyPath: 'id' })
+            trainingsStore.createIndex('documentId', 'documentId', { unique: false })
+            console.log('📦 Created trainings store')
+          }
 
-        console.log('📦 IndexedDB stores created')
+          // Pending changes store (for offline modifications)
+          if (!db.objectStoreNames.contains('pending_changes')) {
+            db.createObjectStore('pending_changes', { keyPath: 'id' })
+            console.log('📦 Created pending_changes store')
+          }
+
+          // Metadata store
+          if (!db.objectStoreNames.contains('metadata')) {
+            db.createObjectStore('metadata', { keyPath: 'key' })
+            console.log('📦 Created metadata store')
+          }
+
+          console.log('📦 IndexedDB upgrade completed to version', db.version)
+        }
       }
     })
   }
@@ -185,17 +201,50 @@ class OfflineStorage {
 
   // Clear all data (for logout)
   async clearAll() {
-    const db = await this.init()
-    const transaction = db.transaction(['players', 'exercises', 'trainings', 'pending_changes'], 'readwrite')
-    
-    await Promise.all([
-      transaction.objectStore('players').clear(),
-      transaction.objectStore('exercises').clear(),
-      transaction.objectStore('trainings').clear(),
-      transaction.objectStore('pending_changes').clear()
-    ])
-    
-    console.log('🗑️ Cleared all offline data')
+    try {
+      const db = await this.init()
+      const storeNames = Array.from(db.objectStoreNames)
+      
+      if (storeNames.length > 0) {
+        const transaction = db.transaction(storeNames, 'readwrite')
+        
+        const promises = storeNames.map(storeName => {
+          const store = transaction.objectStore(storeName)
+          return store.clear()
+        })
+        
+        await Promise.all(promises)
+      }
+      
+      console.log('🗑️ Cleared all offline data')
+    } catch (error) {
+      console.error('Error clearing data:', error)
+    }
+  }
+
+  // Reset database (delete and recreate)
+  async resetDatabase() {
+    try {
+      if (this.db) {
+        this.db.close()
+        this.db = null
+      }
+      
+      await new Promise<void>((resolve, reject) => {
+        const deleteRequest = indexedDB.deleteDatabase(this.dbName)
+        deleteRequest.onerror = () => reject(deleteRequest.error)
+        deleteRequest.onsuccess = () => {
+          console.log('🗑️ Database deleted successfully')
+          resolve()
+        }
+      })
+      
+      // Reinitialize
+      await this.init()
+      console.log('✅ Database reset completed')
+    } catch (error) {
+      console.error('Error resetting database:', error)
+    }
   }
 }
 
