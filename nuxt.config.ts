@@ -24,13 +24,28 @@ export default defineNuxtConfig({
 
   pwa: {
     registerType: 'autoUpdate',
+    injectRegister: 'auto',
     workbox: {
       navigateFallback: '/offline',
-      navigateFallbackDenylist: [/^\/api\//, /^\/_nuxt\//, /^\/favicon\.ico$/],
+      navigateFallbackDenylist: [/^\/api\//, /^\/_nuxt\/.*\.(?:js|css)$/, /^\/favicon\.ico$/],
+      precacheEntries: [
+        { url: '/', revision: '1' },
+        { url: '/offline', revision: '1' },
+        { url: '/player-dashboard', revision: '1' },
+        { url: '/player-exercises', revision: '1' },
+        { url: '/player-trainings', revision: '1' },
+        { url: '/player-login', revision: '1' },
+        { url: '/login', revision: '1' }
+      ],
       globPatterns: ['**/*.{js,css,html,png,svg,ico,woff,woff2}'],
+      globIgnores: ['**/node_modules/**/*'],
       skipWaiting: true,
       clientsClaim: true,
       cleanupOutdatedCaches: true,
+      additionalManifestEntries: [
+        { url: '/_nuxt/entry.css', revision: null },
+        { url: '/_nuxt/entry.js', revision: null }
+      ],
       runtimeCaching: [
         {
           urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -70,8 +85,8 @@ export default defineNuxtConfig({
           }
         },
         {
-          urlPattern: ({ request }) => request.mode === 'navigate',
-          handler: 'NetworkFirst',
+          urlPattern: ({ request }) => request.mode === 'navigate' && !request.url.includes('/api/'),
+          handler: 'CacheFirst',
           options: {
             cacheName: 'pages',
             networkTimeoutSeconds: 3,
