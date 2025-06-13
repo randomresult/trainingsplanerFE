@@ -25,11 +25,21 @@
 </template>
 
 <script setup>
-import { useOfflineStore } from '~/stores/offline'
+const isOnline = ref(navigator?.onLine ?? true)
+const isSyncing = ref(false)
+const syncQueue = ref([])
 
-const offlineStore = useOfflineStore()
+// PWA sync status
+const { pwaApi } = await import('~/services/pwa-api')
 
-const { isOnline, isSyncing, syncQueue } = storeToRefs(offlineStore)
+const updateSyncStatus = async () => {
+  try {
+    const status = await pwaApi.getSyncStatus()
+    syncQueue.value = status.changes || []
+  } catch (error) {
+    console.error('Error getting sync status:', error)
+  }
+}
 
 const showSyncMessage = ref(false)
 const syncMessageTimer = ref(null)
@@ -37,9 +47,47 @@ const syncMessageTimer = ref(null)
 const forceSyncNow = async () => {
   if (isOnline.value && syncQueue.value.length > 0) {
     console.log('🔄 Manual sync requested from UI')
-    await offlineStore.forceSyncIfOnline()
+    isSyncing.value = true
+    try {
+      await pwaApi.syncNow()
+      // Wait a bit then update status
+      setTimeout(async () => {
+        await updateSyncStatus()
+        isSyncing.value = false
+      }, 2000)
+    } catch (error) {
+      console.error('Sync failed:', error)
+      isSyncing.value = false
+    }
   }
 }
+
+// Network status detection
+const updateOnlineStatus = () => {
+  isOnline.value = navigator.onLine
+}
+
+onMounted(() => {
+  // Initial sync status
+  updateSyncStatus()
+  
+  // Listen for network changes
+  window.addEventListener('online', updateOnlineStatus)
+  window.addEventListener('offline', updateOnlineStatus)
+  
+  // Listen for data changes
+  window.addEventListener('pwa-data-refresh', updateSyncStatus)
+  
+  // Update sync status periodically
+  const interval = setInterval(updateSyncStatus, 5000)
+  
+  onUnmounted(() => {
+    window.removeEventListener('online', updateOnlineStatus)
+    window.removeEventListener('offline', updateOnlineStatus)
+    window.removeEventListener('pwa-data-refresh', updateSyncStatus)
+    clearInterval(interval)
+  })
+})
 
 const statusIcon = computed(() => {
   if (!isOnline.value) return 'pi pi-wifi-slash'

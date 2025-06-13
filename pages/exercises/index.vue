@@ -222,9 +222,9 @@ const loadExercises = async () => {
     if (authStore.isPlayer && authStore.user?.player) {
       console.log("Loading exercises for player:", authStore.user.player.documentId);
       
-      // Use unified API
-      const { unifiedApi } = await import('~/services/unified-api')
-      const playerResponse = await unifiedApi.get(`/players/${authStore.user.player.documentId}?populate[individualExercises][populate][Videos]=*&populate[individualExercises][populate][categories]=*&populate[individualExercises][populate][focusareas]=*`);
+      // Use PWA API for offline-first experience
+      const { pwaApi } = await import('~/services/pwa-api')
+      const playerResponse = await pwaApi.getPlayer(authStore.user.player.documentId, 'populate[individualExercises][populate][Videos]=*&populate[individualExercises][populate][categories]=*&populate[individualExercises][populate][focusareas]=*');
       
       if (playerResponse?.data?.individualExercises) {
         const mappedExercises = playerResponse.data.individualExercises.map((exercise) => ({
@@ -243,8 +243,8 @@ const loadExercises = async () => {
     } else {
       // Load all exercises for trainers/admins
       console.log("Loading all exercises for trainer/admin...");
-      const { unifiedApi } = await import('~/services/unified-api')
-      const response = await unifiedApi.get("/exercises?populate[Videos]=*&populate[categories]=*&populate[focusareas]=*&pagination[pageSize]=100");
+      const { pwaApi } = await import('~/services/pwa-api')
+      const response = await pwaApi.getExercises("populate[Videos]=*&populate[categories]=*&populate[focusareas]=*&pagination[pageSize]=100");
       console.log("API Antwort erhalten. Anzahl Übungen:", response.data.length);
 
       const mappedExercises = response.data.map((exercise) => ({
@@ -399,10 +399,10 @@ const showVideo = (exercise) => {
 onMounted(() => {
   loadExercises();
   
-  // Listen for data refresh events
+  // Listen for PWA data refresh events
   if (typeof window !== 'undefined') {
-    window.addEventListener('dataRefresh', () => {
-      console.log('🔄 Received data refresh event - reloading exercises')
+    window.addEventListener('pwa-data-refresh', () => {
+      console.log('🔄 PWA data refresh - reloading exercises')
       loadExercises()
     })
   }

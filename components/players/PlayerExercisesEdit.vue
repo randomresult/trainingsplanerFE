@@ -209,13 +209,13 @@ const clearAllExercises = () => {
 const loadData = async () => {
   loading.value = true
   try {
-    // Use unified API
-    const { unifiedApi } = await import('~/services/unified-api')
+    // Use PWA API for offline-first experience
+    const { pwaApi } = await import('~/services/pwa-api')
     
     // Parallel laden von Player und Exercises
     const [playerResponse, exercisesResponse] = await Promise.all([
-      unifiedApi.get(`/players/${props.playerDocumentId}?populate=individualExercises`),
-      unifiedApi.get('/exercises?filters[$or][0][groupOnly][$ne]=true&filters[$or][1][groupOnly][$null]=true&pagination[pageSize]=100')
+      pwaApi.getPlayer(props.playerDocumentId, 'populate=individualExercises'),
+      pwaApi.getExercises('filters[$or][0][groupOnly][$ne]=true&filters[$or][1][groupOnly][$null]=true&pagination[pageSize]=100')
     ])
     
     // All exercises
@@ -259,8 +259,8 @@ const loadData = async () => {
 const saveExercises = async () => {
   saving.value = true
   try {
-    // Use unified API
-    const { unifiedApi } = await import('~/services/unified-api')
+    // Use PWA API for offline-first experience
+    const { pwaApi } = await import('~/services/pwa-api')
     
     const payload = {
       data: {
@@ -268,17 +268,17 @@ const saveExercises = async () => {
       }
     }
     
-    const response = await unifiedApi.put(`/players/${props.playerDocumentId}`, payload)
+    const response = await pwaApi.updatePlayer(props.playerDocumentId, payload)
     
     // Update original selection
     originalSelectedIds.value = selectedExercises.value.map(ex => ex.id)
     
-    const isOffline = response?.__offline
+    const isOffline = response?.offline
     toast.add({
       severity: 'success',
       summary: isOffline ? 'Gespeichert (Offline)' : 'Gespeichert!',
       detail: isOffline 
-        ? `${selectedExercises.value.length} Übungen wurden offline gespeichert und werden synchronisiert wenn Internet verfügbar ist`
+        ? `${selectedExercises.value.length} Übungen wurden offline gespeichert und werden synchronisiert`
         : `${selectedExercises.value.length} Übungen wurden gespeichert`,
       life: isOffline ? 5000 : 3000
     })
