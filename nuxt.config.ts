@@ -24,10 +24,25 @@ export default defineNuxtConfig({
 
   pwa: {
     registerType: 'autoUpdate',
-    strategies: 'injectManifest',
-    injectManifest: {
-      swSrc: 'public/sw.js',
-      swDest: 'sw.js'
+    workbox: {
+      navigateFallback: '/offline',
+      globPatterns: ['**/*.{js,css,html,png,svg,ico}'],
+      runtimeCaching: [
+        {
+          urlPattern: /^https:\/\/trainingsplaner-strapi\.onrender\.com\/api\/.*/i,
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'api-cache',
+            expiration: {
+              maxEntries: 50,
+              maxAgeSeconds: 60 * 60 * 24 * 7 // 1 week
+            },
+            cacheableResponse: {
+              statuses: [0, 200]
+            }
+          }
+        }
+      ]
     },
     manifest: {
       name: 'Trainingsplaner - Tischtennis App',
@@ -59,8 +74,7 @@ export default defineNuxtConfig({
           purpose: 'any maskable'
         }
       ]
-    },
-    workbox: false // We use our custom service worker
+    }
   },
 
   // Middleware wird in Nuxt 3 automatisch aus dem middleware-Verzeichnis geladen
