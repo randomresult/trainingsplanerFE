@@ -149,6 +149,80 @@
         </template>
       </Card>
 
+      <!-- Alle Playerlog-Einträge -->
+      <Card class="card-container">
+        <template #header>
+          <div class="flex justify-between items-center p-md">
+            <h3 class="text-lg font-semibold m-0">Spieler-Logbuch</h3>
+            <Button
+              label="Trainertisch-Eintrag"
+              icon="pi pi-plus"
+              class="p-button-primary p-button-sm"
+              @click="showTrainerTableModal = true"
+            />
+          </div>
+        </template>
+        <template #content>
+          <div v-if="allPlayerlogEntries.length > 0" class="playerlog-entries-list">
+            <div v-for="entry in allPlayerlogEntries" 
+                 :key="entry.id"
+                 class="playerlog-entry"
+                 :class="getEntryTypeClass(entry.__component)">
+              <div class="entry-header">
+                <div class="entry-type-badge">
+                  <Tag :value="getEntryTypeLabel(entry.__component)" 
+                       :severity="getEntryTypeSeverity(entry.__component)" />
+                </div>
+                <span class="entry-date">{{ formatDate(entry.Date) }}</span>
+              </div>
+              
+              <!-- Trainertisch-Eintrag -->
+              <div v-if="entry.__component === 'playerlog.trainertable'">
+                <div v-if="entry.Note" class="entry-note" v-html="entry.Note"></div>
+                <div v-if="entry.workedonfocusareas?.length || entry.needfocusareas?.length" class="entry-focus-areas">
+                  <div v-if="entry.workedonfocusareas?.length" class="focus-area-section">
+                    <span class="focus-label">Gearbeitet:</span>
+                    <div class="focus-tags">
+                      <Tag v-for="area in entry.workedonfocusareas" :key="area.id" 
+                           :value="area.Name" severity="success" class="focus-tag" />
+                    </div>
+                  </div>
+                  <div v-if="entry.needfocusareas?.length" class="focus-area-section">
+                    <span class="focus-label">Zu verbessern:</span>
+                    <div class="focus-tags">
+                      <Tag v-for="area in entry.needfocusareas" :key="area.id" 
+                           :value="area.Name" severity="warning" class="focus-tag" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Trainingslager-Eintrag -->
+              <div v-else-if="entry.__component === 'playerlog.trainingscamp'">
+                <div v-if="entry.Name" class="entry-name">{{ entry.Name }}</div>
+                <div v-if="entry.Note" class="entry-note" v-html="entry.Note"></div>
+                <div v-if="entry.Days" class="entry-days">Dauer: {{ entry.Days }} Tage</div>
+              </div>
+              
+              <!-- Wettkampf-Eintrag -->
+              <div v-else-if="entry.__component === 'playerlog.competition'">
+                <div v-if="entry.Name" class="entry-name">{{ entry.Name }}</div>
+                <div v-if="entry.Note" class="entry-note" v-html="entry.Note"></div>
+              </div>
+              
+              <!-- Manuelle Notiz -->
+              <div v-else-if="entry.__component === 'playerlog.manual-note'">
+                <div v-if="entry.Note" class="entry-note" v-html="entry.Note"></div>
+              </div>
+            </div>
+          </div>
+          <div v-else class="flex flex-col items-center gap-md p-xl text-secondary">
+            <i class="pi pi-info-circle text-xl"></i>
+            <span>Keine Logbuch-Einträge vorhanden</span>
+          </div>
+        </template>
+      </Card>
+
       <!-- Trainingsübersicht -->
       <Card class="card-container">
         <template #header>
@@ -210,6 +284,13 @@
         @saved="onExercisesSaved"
       />
     </Dialog>
+
+    <!-- Trainer Table Modal -->
+    <TrainerTableModal
+      v-model="showTrainerTableModal"
+      :playerId="player?.documentId"
+      @saved="onTrainerTableSaved"
+    />
   </div>
 
   <div v-else class="flex flex-col items-center justify-center gap-md p-xl text-danger">
@@ -232,6 +313,7 @@ import { useToast } from 'primevue/usetoast'
 import { api } from '~/services/api'
 import { useAuthStore } from '~/stores/auth'
 import PlayerExercisesEdit from '~/components/players/PlayerExercisesEdit.vue'
+import TrainerTableModal from '~/components/players/TrainerTableModal.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -242,11 +324,39 @@ const isLoading = ref(true)
 const showExercisesEdit = ref(false)
 const showPlayerInfo = ref(false)
 const showMaterial = ref(false)
+const showTrainerTableModal = ref(false)
 const authStore = useAuthStore()
 
 // Computed Properties
 const sortedTrainings = computed(() => {
   return [...(playerTrainings.value || [])].sort((a, b) => new Date(b.date) - new Date(a.date))
+})
+
+const trainerTableEntries = computed(() => {
+  if (!player.value?.Playerlog) return []
+  
+  return player.value.Playerlog
+    .filter(entry => entry.__component === 'playerlog.trainertable')
+    .sort((a, b) => {
+      const dateA = a.Date ? new Date(a.Date) : new Date(0)
+      const dateB = b.Date ? new Date(b.Date) : new Date(0)
+      return dateB - dateA
+    })
+})
+
+const allPlayerlogEntries = computed(() => {
+  if (!player.value?.Playerlog) {
+    console.log('No Playerlog data found in player:', player.value)
+    return []
+  }
+  
+  console.log('Processing Playerlog entries:', player.value.Playerlog)
+  return player.value.Playerlog
+    .sort((a, b) => {
+      const dateA = a.Date ? new Date(a.Date) : new Date(0)
+      const dateB = b.Date ? new Date(b.Date) : new Date(0)
+      return dateB - dateA
+    })
 })
 
 const loadPlayer = async (documentId) => {
@@ -283,20 +393,21 @@ const loadPlayer = async (documentId) => {
 
     // Wenn Zugriff erlaubt, lade die Spielerdetails mit erweiterten Trainingsdaten
     try {
-      // Lade Spieler mit vollständigen Trainingsdaten
-      const response = await api.get(`/players/${documentId}?populate[0]=playerlevel&populate[1]=teams&populate[2]=traininggroups&populate[3]=Material&populate[4]=individualExercises&populate[5]=trainings&populate[6]=trainings.exercises`)
+      // Lade Spieler mit vollständigen Trainingsdaten und Playerlog
+      const response = await api.get(`/players/${documentId}?populate[0]=playerlevel&populate[1]=teams&populate[2]=traininggroups&populate[3]=Material&populate[4]=individualExercises&populate[5]=trainings&populate[6]=trainings.exercises&populate[7]=Playerlog&populate[8]=Playerlog.workedonfocusareas&populate[9]=Playerlog.needfocusareas`)
       
       if (response?.data) {
         player.value = response.data
         playerTrainings.value = response.data.trainings || []
         console.log('Loaded player data with training details:', player.value)
+        console.log('Playerlog data:', player.value.Playerlog)
         return
       }
     } catch (error) {
       console.warn('Failed to load with extended populate, trying with basic:', error)
       
-      // Fallback mit minimaler Population
-      const response = await api.get(`/players/${documentId}?populate=playerlevel,teams,traininggroups,Material,trainings`)
+      // Fallback mit minimaler Population inkl. Playerlog
+      const response = await api.get(`/players/${documentId}?populate=playerlevel,teams,traininggroups,Material,trainings,Playerlog`)
       
       if (response?.data) {
         player.value = response.data
@@ -371,6 +482,56 @@ const navigateToExercise = (exerciseDocumentId) => {
 const onExercisesSaved = () => {
   // Reload player data to show updated exercises
   loadPlayer(route.params.documentId)
+}
+
+const onTrainerTableSaved = () => {
+  // Reload player data to show updated trainer table entries
+  loadPlayer(route.params.documentId)
+}
+
+const getEntryTypeLabel = (component) => {
+  switch (component) {
+    case 'playerlog.trainertable':
+      return 'Trainertisch'
+    case 'playerlog.trainingscamp':
+      return 'Trainingslager'
+    case 'playerlog.competition':
+      return 'Wettkampf'
+    case 'playerlog.manual-note':
+      return 'Notiz'
+    default:
+      return 'Unbekannt'
+  }
+}
+
+const getEntryTypeSeverity = (component) => {
+  switch (component) {
+    case 'playerlog.trainertable':
+      return 'info'
+    case 'playerlog.trainingscamp':
+      return 'success'
+    case 'playerlog.competition':
+      return 'warning'
+    case 'playerlog.manual-note':
+      return 'secondary'
+    default:
+      return 'secondary'
+  }
+}
+
+const getEntryTypeClass = (component) => {
+  switch (component) {
+    case 'playerlog.trainertable':
+      return 'entry-trainertable'
+    case 'playerlog.trainingscamp':
+      return 'entry-trainingscamp'
+    case 'playerlog.competition':
+      return 'entry-competition'
+    case 'playerlog.manual-note':
+      return 'entry-manual-note'
+    default:
+      return 'entry-unknown'
+  }
 }
 
 onMounted(() => {
@@ -571,6 +732,107 @@ onMounted(() => {
   padding: 0.75rem;
   background: var(--surface-100);
   border-radius: var(--border-radius);
+  font-size: 0.875rem;
+}
+
+/* Playerlog Entries Styles */
+.playerlog-entries-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.playerlog-entry {
+  padding: 1rem;
+  background: var(--surface-ground);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  border-left: 4px solid var(--surface-border);
+}
+
+.entry-trainertable {
+  border-left-color: var(--blue-500);
+}
+
+.entry-trainingscamp {
+  border-left-color: var(--green-500);
+}
+
+.entry-competition {
+  border-left-color: var(--orange-500);
+}
+
+.entry-manual-note {
+  border-left-color: var(--gray-500);
+}
+
+.entry-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.entry-type-badge {
+  display: flex;
+  align-items: center;
+}
+
+.entry-date {
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.entry-name {
+  font-weight: 600;
+  color: var(--text-color);
+  margin-bottom: 0.5rem;
+}
+
+.entry-note {
+  color: var(--text-color-secondary);
+  line-height: 1.5;
+  margin-bottom: 0.75rem;
+}
+
+.entry-days {
+  color: var(--text-color-secondary);
+  font-style: italic;
+  font-size: 0.875rem;
+}
+
+.entry-focus-areas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.focus-area-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .focus-area-section {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.focus-label {
+  font-weight: 600;
+  color: var(--text-color);
+  min-width: 120px;
+}
+
+.focus-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.focus-tag {
   font-size: 0.875rem;
 }
 </style>

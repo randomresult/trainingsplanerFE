@@ -114,7 +114,7 @@ onMounted(async () => {
 
 const loadFocusareas = async () => {
   try {
-    const response = await api.get('/focusareas?populate=*');
+    const response = await api.get('/focusareas');
     if (response?.data) {
       availableFocusareas.value = response.data;
     } else {
@@ -134,10 +134,10 @@ const loadFocusareas = async () => {
 const saveEntry = async () => {
   isSaving.value = true;
   try {
-    const playerResponse = await api.get(`/players/${props.playerId}?populate=*`);
+    const playerResponse = await api.get(`/players/${props.playerId}?populate=Playerlog`);
     const playerData = playerResponse.data;
     
-    // Neuen Eintrag vorbereiten - nur IDs für die Focusareas
+    // Neuen Eintrag vorbereiten - IDs für Focusareas in Dynamic Zone
     const newEntry = {
       __component: 'playerlog.trainertable',
       Date: formData.value.Date.toISOString().split('T')[0],
@@ -146,19 +146,31 @@ const saveEntry = async () => {
       needfocusareas: formData.value.needfocusareas.map(area => area.id)
     };
 
-    // Bestehende Einträge beibehalten
+    // Bestehende Einträge beibehalten - nur Felder hinzufügen die existieren
     const updatedPlayerlog = [
-      ...(playerData.Playerlog || []).map(entry => ({
-        __component: entry.__component,
-        Date: entry.Date,
-        Note: entry.Note,
-        workedonfocusareas: Array.isArray(entry.workedonfocusareas) 
-          ? entry.workedonfocusareas.map(area => area.id || area)
-          : [],
-        needfocusareas: Array.isArray(entry.needfocusareas)
-          ? entry.needfocusareas.map(area => area.id || area)
-          : []
-      })),
+      ...(playerData.Playerlog || []).map(entry => {
+        const baseEntry = {
+          __component: entry.__component,
+          Date: entry.Date,
+          Note: entry.Note
+        };
+        
+        // Nur Focus Area Felder hinzufügen wenn sie in der ursprünglichen Komponente existieren
+        if (entry.__component === 'playerlog.trainertable') {
+          if (entry.hasOwnProperty('workedonfocusareas')) {
+            baseEntry.workedonfocusareas = Array.isArray(entry.workedonfocusareas) 
+              ? entry.workedonfocusareas.map(area => area.id || area)
+              : [];
+          }
+          if (entry.hasOwnProperty('needfocusareas')) {
+            baseEntry.needfocusareas = Array.isArray(entry.needfocusareas)
+              ? entry.needfocusareas.map(area => area.id || area)
+              : [];
+          }
+        }
+        
+        return baseEntry;
+      }),
       newEntry
     ];
 
