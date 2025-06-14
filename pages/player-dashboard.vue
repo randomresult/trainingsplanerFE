@@ -204,7 +204,10 @@
           <div class="steps-list">
             <div v-for="(step, index) in selectedExercise.Steps" :key="index" class="step-item">
               <div class="step-number">{{ index + 1 }}</div>
-              <div class="step-content" v-html="step.Description"></div>
+              <div class="step-content">
+                <span v-if="step.Name" class="step-name">{{ step.Name }}</span>
+                <div v-if="step.Description" class="step-description" v-html="step.Description"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -1127,6 +1130,19 @@ onUnmounted(() => {
 
 .step-content {
   flex: 1;
+  line-height: 1.5;
+}
+
+.step-name {
+  font-weight: 600;
+  color: var(--text-color);
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+  display: block;
+}
+
+.step-description {
+  color: var(--text-color-secondary);
   line-height: 1.5;
 }
 
