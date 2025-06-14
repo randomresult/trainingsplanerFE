@@ -382,7 +382,7 @@ const loadPlayerData = async () => {
 
     // Use PWA API for offline-first experience
     const { pwaApi } = await import('~/services/pwa-api')
-    const response = await pwaApi.getPlayer(authStore.user.player.documentId, 'populate[trainings][populate][exercises][populate][categories]=true&populate[trainings][populate][exercises][populate][focusareas]=true&populate[trainings][populate][exercises][populate][Steps]=true&populate[trainings][populate][clubs]=true&populate[trainings][populate][players]=true&populate[trainings][sort][0]=Date:desc&populate[Material]=true&populate[playerlevel]=true&populate[teams]=true&populate[traininggroups]=true&populate[individualExercises][populate][categories]=true&populate[individualExercises][populate][focusareas]=true');
+    const response = await pwaApi.getPlayer(authStore.user.player.documentId, 'populate[trainings][populate][exercises][populate][categories]=true&populate[trainings][populate][exercises][populate][focusareas]=true&populate[trainings][populate][exercises][populate][Steps]=true&populate[trainings][populate][clubs]=true&populate[trainings][populate][players]=true&populate[trainings][sort][0]=Date:desc&populate[Material]=true&populate[playerlevel]=true&populate[teams]=true&populate[traininggroups]=true&populate[individualExercises][populate][categories]=true&populate[individualExercises][populate][focusareas]=true&populate[individualExercises][populate][Steps]=true');
 
     console.log('📦 PWA API Response:', response)
 
