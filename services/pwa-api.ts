@@ -41,8 +41,29 @@ class PWAApi {
         const cachedPlayer = await offlineStorage.getPlayer(playerId)
         
         if (cachedPlayer) {
-          console.log('✅ Found cached player data')
+          console.log('✅ Found cached player data:', cachedPlayer)
           return { data: cachedPlayer }
+        } else {
+          console.log('❌ No cached player found for ID:', playerId)
+          
+          // Try to find any cached player data
+          const db = await offlineStorage.init()
+          const transaction = db.transaction(['players'], 'readonly')
+          const store = transaction.objectStore('players')
+          
+          const allPlayers = await new Promise<any[]>((resolve, reject) => {
+            const request = store.getAll()
+            request.onerror = () => reject(request.error)
+            request.onsuccess = () => resolve(request.result || [])
+          })
+          
+          console.log('All cached players:', allPlayers)
+          
+          if (allPlayers.length > 0) {
+            // Use the first available player if exact match not found
+            console.log('🔄 Using first available cached player')
+            return { data: allPlayers[0] }
+          }
         }
       } catch (dbError) {
         console.error('Error accessing offline storage:', dbError)

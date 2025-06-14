@@ -371,12 +371,36 @@ const loadPlayerData = async () => {
       throw new Error("No player profile linked to user");
     }
 
+    console.log('🔄 Loading player data for:', authStore.user.player.documentId)
+    console.log('📶 Online status:', navigator?.onLine ?? 'unknown')
+
     // Use PWA API for offline-first experience
     const { pwaApi } = await import('~/services/pwa-api')
     const response = await pwaApi.getPlayer(authStore.user.player.documentId, 'populate[trainings][populate][exercises][populate][categories]=true&populate[trainings][populate][exercises][populate][focusareas]=true&populate[trainings][populate][exercises][populate][Steps]=true&populate[trainings][populate][clubs]=true&populate[trainings][populate][players]=true&populate[trainings][sort][0]=Date:desc&populate[Material]=true&populate[playerlevel]=true&populate[teams]=true&populate[traininggroups]=true&populate[individualExercises][populate][categories]=true&populate[individualExercises][populate][focusareas]=true');
 
+    console.log('📦 PWA API Response:', response)
+
     if (response?.data) {
       playerData.value = response.data;
+      console.log('✅ Player data loaded:', {
+        exercises: response.data.individualExercises?.length || 0,
+        trainings: response.data.trainings?.length || 0,
+        material: response.data.Material?.length || 0,
+        offline: response.data._offline || false,
+        noCache: response.data._noCache || false
+      })
+      
+      // Show offline indicator if data comes from cache
+      if (response.data._offline || response.data._noCache) {
+        toast.add({
+          severity: response.data._noCache ? "warn" : "info",
+          summary: response.data._noCache ? "Keine Offline-Daten" : "Offline Modus",
+          detail: response.data._noCache ? 
+            "Keine gespeicherten Daten gefunden. Verbinde dich mit dem Internet um deine Daten zu laden." :
+            "Daten werden aus dem lokalen Speicher geladen.",
+          life: 5000,
+        });
+      }
     } else {
       throw new Error("Player data not found");
     }
@@ -388,7 +412,7 @@ const loadPlayerData = async () => {
     
     if (!isOnline) {
       toast.add({
-        severity: "info",
+        severity: "warn",
         summary: "Offline Modus", 
         detail: "Du befindest dich im Offline-Modus. Melde dich zuerst online an um deine Daten zu laden.",
         life: 5000,
