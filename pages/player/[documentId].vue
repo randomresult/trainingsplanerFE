@@ -338,9 +338,16 @@ const trainerTableEntries = computed(() => {
   return player.value.Playerlog
     .filter(entry => entry.__component === 'playerlog.trainertable')
     .sort((a, b) => {
+      // Primäre Sortierung nach Datum (neueste zuerst)
       const dateA = a.Date ? new Date(a.Date) : new Date(0)
       const dateB = b.Date ? new Date(b.Date) : new Date(0)
-      return dateB - dateA
+      
+      if (dateA.getTime() !== dateB.getTime()) {
+        return dateB - dateA
+      }
+      
+      // Sekundäre Sortierung nach ID (neueste zuerst) für gleiche Daten
+      return (b.id || 0) - (a.id || 0)
     })
 })
 
@@ -353,9 +360,16 @@ const allPlayerlogEntries = computed(() => {
   console.log('Processing Playerlog entries:', player.value.Playerlog)
   return player.value.Playerlog
     .sort((a, b) => {
+      // Primäre Sortierung nach Datum (neueste zuerst)
       const dateA = a.Date ? new Date(a.Date) : new Date(0)
       const dateB = b.Date ? new Date(b.Date) : new Date(0)
-      return dateB - dateA
+      
+      if (dateA.getTime() !== dateB.getTime()) {
+        return dateB - dateA
+      }
+      
+      // Sekundäre Sortierung nach ID (neueste zuerst) für gleiche Daten
+      return (b.id || 0) - (a.id || 0)
     })
 })
 
