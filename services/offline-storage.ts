@@ -104,14 +104,70 @@ class OfflineStorage {
       const transaction = db.transaction(['players'], 'readwrite')
       const store = transaction.objectStore('players')
       
+      // Clean player data to avoid DataCloneError
       const playerData = {
-        ...player,
-        id: playerId, // Set consistent id
-        _lastUpdated: Date.now()
+        id: playerId,
+        documentId: player.documentId || playerId,
+        Name: player.Name || '',
+        firstname: player.firstname || '',
+        QTTR: player.QTTR || null,
+        dateofbirth: player.dateofbirth || null,
+        playerlevel: player.playerlevel ? {
+          id: player.playerlevel.id,
+          Name: player.playerlevel.Name
+        } : null,
+        teams: Array.isArray(player.teams) ? player.teams.map(team => ({
+          id: team.id,
+          Name: team.Name,
+          documentId: team.documentId
+        })) : [],
+        traininggroups: Array.isArray(player.traininggroups) ? player.traininggroups.map(group => ({
+          id: group.id,
+          Name: group.Name,
+          documentId: group.documentId
+        })) : [],
+        individualExercises: Array.isArray(player.individualExercises) ? player.individualExercises.map(exercise => ({
+          id: exercise.id,
+          documentId: exercise.documentId,
+          Name: exercise.Name || '',
+          Description: exercise.Description || '',
+          Minutes: exercise.Minutes || null,
+          categories: Array.isArray(exercise.categories) ? exercise.categories.map(cat => ({
+            id: cat.id,
+            Name: cat.Name,
+            documentId: cat.documentId
+          })) : [],
+          focusareas: Array.isArray(exercise.focusareas) ? exercise.focusareas.map(focus => ({
+            id: focus.id,
+            Name: focus.Name,
+            documentId: focus.documentId
+          })) : [],
+          Steps: Array.isArray(exercise.Steps) ? exercise.Steps.map(step => ({
+            id: step.id,
+            Description: step.Description || ''
+          })) : []
+        })) : [],
+        trainings: Array.isArray(player.trainings) ? player.trainings.map(training => ({
+          id: training.id,
+          documentId: training.documentId,
+          Name: training.Name || '',
+          Description: training.Description || '',
+          Date: training.Date || null,
+          training_status: training.training_status || 'draft'
+        })) : [],
+        Material: Array.isArray(player.Material) ? player.Material.map(material => ({
+          __component: 'material.racket',
+          Racket: material.Racket || '',
+          Rubberfront: material.Rubberfront || '',
+          Rubberback: material.Rubberback || ''
+        })) : [],
+        _lastUpdated: Date.now(),
+        _pendingSync: player._pendingSync || false,
+        _lastModified: player._lastModified || Date.now()
       }
       
       await new Promise<void>((resolve, reject) => {
-        const request = store.put(playerData, playerId) // Explicitly provide key
+        const request = store.put(playerData) // Don't provide key - using in-line key (keyPath: 'id')
         request.onsuccess = () => resolve()
         request.onerror = () => reject(request.error)
       })
@@ -156,7 +212,7 @@ class OfflineStorage {
         }
         
         await new Promise<void>((resolve, reject) => {
-          const request = store.put(exerciseData, exerciseId) // Explicitly provide key
+          const request = store.put(exerciseData) // Don't provide key - using in-line key (keyPath: 'id')
           request.onsuccess = () => resolve()
           request.onerror = () => reject(request.error)
         })
@@ -202,7 +258,7 @@ class OfflineStorage {
         }
         
         await new Promise<void>((resolve, reject) => {
-          const request = store.put(trainingData, trainingId)
+          const request = store.put(trainingData) // Don't provide key - using in-line key (keyPath: 'id')
           request.onsuccess = () => resolve()
           request.onerror = () => reject(request.error)
         })
@@ -253,7 +309,7 @@ class OfflineStorage {
         }
         
         await new Promise<void>((resolve, reject) => {
-          const request = store.put(itemData, itemId)
+          const request = store.put(itemData) // Don't provide key - using in-line key (keyPath: 'id')
           request.onsuccess = () => resolve()
           request.onerror = () => reject(request.error)
         })
@@ -304,7 +360,7 @@ class OfflineStorage {
         }
         
         await new Promise<void>((resolve, reject) => {
-          const request = store.put(categoryData, categoryId)
+          const request = store.put(categoryData) // Don't provide key - using in-line key (keyPath: 'id')
           request.onsuccess = () => resolve()
           request.onerror = () => reject(request.error)
         })
@@ -355,7 +411,7 @@ class OfflineStorage {
         }
         
         await new Promise<void>((resolve, reject) => {
-          const request = store.put(focusAreaData, focusAreaId)
+          const request = store.put(focusAreaData) // Don't provide key - using in-line key (keyPath: 'id')
           request.onsuccess = () => resolve()
           request.onerror = () => reject(request.error)
         })

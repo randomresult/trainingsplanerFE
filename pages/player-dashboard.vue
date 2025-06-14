@@ -18,6 +18,7 @@
         <NuxtLink to="/player-exercises">
           <Button label="Übungen verwalten" icon="pi pi-cog" class="p-button-outlined" />
         </NuxtLink>
+        <Button v-if="hasPendingChanges" label="Jetzt synchronisieren" icon="pi pi-refresh" class="p-button-warning" @click="handleSync" :loading="isSyncing" />
         <Button label="Abmelden" icon="pi pi-sign-out" class="p-button-outlined p-button-secondary" @click="handleLogout" />
       </div>
     </div>
@@ -315,7 +316,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import { useToast } from "primevue/usetoast";
 import { useAuthStore } from "~/stores/auth";
@@ -348,6 +349,8 @@ const editingProfile = ref(null);
 const editingMaterial = ref([]);
 const savingProfile = ref(false);
 const savingMaterial = ref(false);
+const hasPendingChanges = ref(false);
+const isSyncing = ref(false);
 
 const exerciseCount = computed(() => {
   return playerData.value?.individualExercises?.length || 0;
@@ -466,6 +469,48 @@ const handleLogout = () => {
   authStore.logout();
 };
 
+// Check for pending changes
+const checkPendingChanges = async () => {
+  try {
+    const { pwaApi } = await import('~/services/pwa-api')
+    const syncStatus = await pwaApi.getSyncStatus()
+    hasPendingChanges.value = syncStatus.hasPendingChanges
+    console.log('📊 Sync status:', syncStatus)
+  } catch (error) {
+    console.error('Error checking sync status:', error)
+  }
+}
+
+// Manual sync handler
+const handleSync = async () => {
+  isSyncing.value = true
+  try {
+    const { pwaApi } = await import('~/services/pwa-api')
+    await pwaApi.processPendingChanges()
+    
+    // Refresh data after sync
+    await loadPlayerData()
+    await checkPendingChanges()
+    
+    toast.add({
+      severity: "success",
+      summary: "Synchronisation",
+      detail: "Daten erfolgreich synchronisiert",
+      life: 3000,
+    });
+  } catch (error) {
+    console.error('Sync error:', error)
+    toast.add({
+      severity: "error",
+      summary: "Synchronisation fehlgeschlagen",
+      detail: "Fehler beim Synchronisieren der Daten",
+      life: 3000,
+    });
+  } finally {
+    isSyncing.value = false
+  }
+};
+
 // Profile editing functions
 const showProfileEditModal_open = () => {
   showProfileEditModal.value = true;
@@ -494,7 +539,8 @@ const saveProfileChanges = async () => {
       },
     };
 
-    await api.put(`/players/${authStore.user.player.documentId}`, payload);
+    const { pwaApi } = await import('~/services/pwa-api')
+    await pwaApi.updatePlayer(authStore.user.player.documentId, payload);
     
     // Update local data
     playerData.value.Name = editingProfile.value.Name;
@@ -565,7 +611,8 @@ const saveMaterialChanges = async () => {
       },
     };
 
-    await api.put(`/players/${authStore.user.player.documentId}`, payload);
+    const { pwaApi } = await import('~/services/pwa-api')
+    await pwaApi.updatePlayer(authStore.user.player.documentId, payload);
     
     // Update local data
     playerData.value.Material = formattedMaterial;
@@ -606,6 +653,27 @@ onMounted(() => {
   }
 
   loadPlayerData();
+  
+  // Check for pending changes initially
+  checkPendingChanges();
+  
+  // Listen for data refresh events from PWA API
+  window.addEventListener('pwa-data-refresh', () => {
+    console.log('🔄 Data refresh event received, reloading player data')
+    loadPlayerData()
+    checkPendingChanges()
+  })
+  
+  // Check for pending changes periodically
+  const pendingInterval = setInterval(checkPendingChanges, 10000) // Check every 10 seconds
+  
+  onUnmounted(() => {
+    clearInterval(pendingInterval)
+  })
+});
+
+onUnmounted(() => {
+  window.removeEventListener('pwa-data-refresh', loadPlayerData)
 });
 </script>
 

@@ -214,28 +214,56 @@ const loadData = async () => {
     
     // Parallel laden von Player und Exercises
     const [playerResponse, exercisesResponse] = await Promise.all([
-      pwaApi.getPlayer(props.playerDocumentId, 'populate=individualExercises'),
-      pwaApi.getExercises('filters[$or][0][groupOnly][$ne]=true&filters[$or][1][groupOnly][$null]=true&pagination[pageSize]=100')
+      pwaApi.getPlayer(props.playerDocumentId, 'populate[individualExercises][populate][categories]=*&populate[individualExercises][populate][focusareas]=*&populate[individualExercises][populate][Steps]=*'),
+      pwaApi.getExercises('filters[$or][0][groupOnly][$ne]=true&filters[$or][1][groupOnly][$null]=true&populate[categories]=*&populate[focusareas]=*&populate[Steps]=*&pagination[pageSize]=100')
     ])
     
-    // All exercises
+    // All exercises with full data
     const exercisesData = exercisesResponse.data
     allExercises.value = (Array.isArray(exercisesData) ? exercisesData : []).map(exercise => ({
       id: exercise.id,
       Name: exercise.Name,
       documentId: exercise.documentId,
       Minutes: exercise.Minutes,
+      Description: exercise.Description || '',
+      categories: exercise.categories || [],
+      focusareas: exercise.focusareas || [],
+      Steps: exercise.Steps || [],
       deleted: exercise.deleted
     }))
     
-    // Bereits ausgewählte Exercises
+    // Bereits ausgewählte Exercises - merge with full data from allExercises
     const playerExercises = playerResponse.data?.individualExercises || []
-    selectedExercises.value = playerExercises.map(exercise => ({
-      id: exercise.id,
-      Name: exercise.Name,
-      documentId: exercise.documentId,
-      Minutes: exercise.Minutes
-    }))
+    selectedExercises.value = playerExercises.map(exercise => {
+      // Try to find full exercise data from allExercises
+      const fullExercise = allExercises.value.find(ex => ex.id === exercise.id)
+      
+      if (fullExercise) {
+        // Use full data from allExercises
+        return {
+          id: fullExercise.id,
+          Name: fullExercise.Name,
+          documentId: fullExercise.documentId,
+          Minutes: fullExercise.Minutes,
+          Description: fullExercise.Description,
+          categories: fullExercise.categories,
+          focusareas: fullExercise.focusareas,
+          Steps: fullExercise.Steps
+        }
+      } else {
+        // Fallback to player data if not found in allExercises
+        return {
+          id: exercise.id,
+          Name: exercise.Name,
+          documentId: exercise.documentId,
+          Minutes: exercise.Minutes,
+          Description: exercise.Description || '',
+          categories: exercise.categories || [],
+          focusareas: exercise.focusareas || [],
+          Steps: exercise.Steps || []
+        }
+      }
+    })
     
     // Remember original selection for change detection
     originalSelectedIds.value = selectedExercises.value.map(ex => ex.id)
@@ -272,18 +300,82 @@ const saveExercises = async () => {
     // Use PWA API for offline-first experience
     const { pwaApi } = await import('~/services/pwa-api')
     
+    console.log('💾 Saving player exercises:', {
+      selected: selectedExercises.value.length,
+      isOnline: navigator?.onLine ?? 'unknown'
+    })
+    
     const payload = {
       data: {
         individualExercises: selectedExercises.value.map(exercise => exercise.id)
       }
     }
     
-    const response = await pwaApi.updatePlayer(props.playerDocumentId, payload)
+    console.log('📦 Exercise payload:', payload)
+    
+    // Add timeout for saving operation
+    const saveTimeout = new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('Save timeout - switching to offline mode')), 5000)
+    )
+    
+    let response
+    let isTimeout = false
+    
+    try {
+      response = await Promise.race([
+        pwaApi.updatePlayer(props.playerDocumentId, payload),
+        saveTimeout
+      ])
+    } catch (timeoutError) {
+      console.log('⏰ Save timeout, forcing offline mode')
+      isTimeout = true
+      
+      try {
+        // Force offline save with full exercise objects
+        const { offlineStorage } = await import('~/services/offline-storage')
+        const { useAuthStore } = await import('~/stores/auth')
+        const authStore = useAuthStore()
+        
+        const currentPlayer = await offlineStorage.getPlayer(props.playerDocumentId)
+        if (currentPlayer) {
+          // Update with full exercise objects
+          const updatedPlayer = {
+            ...currentPlayer,
+            individualExercises: selectedExercises.value,  // Full objects with all data
+            _pendingSync: true,
+            _lastModified: Date.now()
+          }
+          
+          // Store updated player
+          await offlineStorage.storePlayer(updatedPlayer)
+          
+          // Add to pending changes for sync (with IDs for API)
+          await offlineStorage.addPendingChange({
+            url: `https://trainingsplaner-strapi.onrender.com/api/players/${props.playerDocumentId}`,
+            method: 'PUT',
+            data: payload,  // Use original payload with IDs for sync
+            headers: {
+              'Authorization': `Bearer ${authStore.token}`,
+              'Content-Type': 'application/json'
+            }
+          })
+          
+          response = { data: updatedPlayer, offline: true }
+        } else {
+          throw timeoutError
+        }
+      } catch (offlineError) {
+        console.error('Offline save also failed:', offlineError)
+        throw offlineError
+      }
+    }
+    
+    console.log('✅ Save operation completed, response:', response)
     
     // Update original selection
     originalSelectedIds.value = selectedExercises.value.map(ex => ex.id)
     
-    const isOffline = response?.offline
+    const isOffline = response?.offline || isTimeout
     toast.add({
       severity: 'success',
       summary: isOffline ? 'Gespeichert (Offline)' : 'Gespeichert!',
@@ -293,7 +385,21 @@ const saveExercises = async () => {
       life: isOffline ? 5000 : 3000
     })
     
+    // Trigger parent component to reload data
     emit('saved')
+    
+    // Don't reload data immediately in offline mode to preserve UI state
+    if (!isOffline) {
+      setTimeout(async () => {
+        try {
+          console.log('🔄 Refreshing player data after save...')
+          await loadData()
+          console.log('✅ Player data refreshed after save')
+        } catch (refreshError) {
+          console.warn('Failed to refresh data after save:', refreshError)
+        }
+      }, 500)
+    }
     
   } catch (error) {
     console.error('Error saving exercises:', error)
@@ -305,6 +411,7 @@ const saveExercises = async () => {
       life: 3000
     })
   } finally {
+    console.log('🔄 Resetting saving state to false')
     saving.value = false
   }
 }

@@ -174,24 +174,61 @@ const loadPlayerTrainings = async () => {
       throw new Error("No player profile linked to user");
     }
 
-    // Get player data with populated trainings
-    const playerResponse = await api.get(`/players/${authStore.user.player.documentId}?populate[trainings][populate][exercises][populate][categories]=true&populate[trainings][populate][exercises][populate][focusareas]=true&populate[trainings][populate][exercises][populate][Steps]=true&populate[trainings][populate][clubs]=true&populate[trainings][populate][players]=true&populate[trainings][sort][0]=Date:desc`);
+    console.log('🔄 Loading player trainings for:', authStore.user.player.documentId)
+    console.log('📶 Online status:', navigator?.onLine ?? 'unknown')
+
+    // Use PWA API for offline-first experience
+    const { pwaApi } = await import('~/services/pwa-api')
+    const playerResponse = await pwaApi.getPlayer(authStore.user.player.documentId, 'populate[trainings][populate][exercises][populate][categories]=true&populate[trainings][populate][exercises][populate][focusareas]=true&populate[trainings][populate][exercises][populate][Steps]=true&populate[trainings][populate][clubs]=true&populate[trainings][populate][players]=true&populate[trainings][sort][0]=Date:desc');
     
+    console.log('📦 PWA API Response for trainings:', playerResponse)
+
     if (playerResponse?.data) {
       playerData.value = playerResponse.data;
       trainings.value = playerResponse.data.trainings || [];
+      
+      console.log('✅ Player trainings loaded:', {
+        trainings: trainings.value.length,
+        offline: playerResponse.data._offline || false,
+        noCache: playerResponse.data._noCache || false
+      })
+      
+      // Show offline indicator if data comes from cache
+      if (playerResponse.data._offline || playerResponse.data._noCache) {
+        toast.add({
+          severity: playerResponse.data._noCache ? "warn" : "info",
+          summary: playerResponse.data._noCache ? "Keine Offline-Daten" : "Offline Modus",
+          detail: playerResponse.data._noCache ? 
+            "Keine gespeicherten Trainings gefunden. Verbinde dich mit dem Internet um deine Daten zu laden." :
+            "Trainings werden aus dem lokalen Speicher geladen.",
+          life: 5000,
+        });
+      }
     } else {
       throw new Error("Player data not found");
     }
 
   } catch (error) {
     console.error("Error loading player trainings:", error);
-    toast.add({
-      severity: "error",
-      summary: "Fehler",
-      detail: "Fehler beim Laden deiner Trainings",
-      life: 3000,
-    });
+    
+    // Show different error messages for offline vs online
+    const isOnline = navigator?.onLine ?? true;
+    
+    if (!isOnline) {
+      toast.add({
+        severity: "warn",
+        summary: "Offline Modus", 
+        detail: "Du befindest dich im Offline-Modus. Melde dich zuerst online an um deine Trainings zu laden.",
+        life: 5000,
+      });
+    } else {
+      toast.add({
+        severity: "error",
+        summary: "Fehler",
+        detail: "Fehler beim Laden der Trainings",
+        life: 3000,
+      });
+    }
   } finally {
     isLoading.value = false;
   }
