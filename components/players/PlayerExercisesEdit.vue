@@ -232,8 +232,17 @@ const loadData = async () => {
       deleted: exercise.deleted
     }))
     
+    // Debug: Log player response
+    console.log('🔍 DEBUG: Player response:', {
+      playerData: playerResponse.data,
+      individualExercises: playerResponse.data?.individualExercises,
+      individualExercisesLength: playerResponse.data?.individualExercises?.length
+    })
+    
     // Bereits ausgewählte Exercises - merge with full data from allExercises
     const playerExercises = playerResponse.data?.individualExercises || []
+    console.log('🔍 DEBUG: Player exercises:', playerExercises)
+    
     selectedExercises.value = playerExercises.map(exercise => {
       // Try to find full exercise data from allExercises
       const fullExercise = allExercises.value.find(ex => ex.id === exercise.id)
