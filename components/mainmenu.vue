@@ -195,7 +195,7 @@ const menuItems = computed(() => {
       if (authStore.role === "Admin" || authStore.role === "admin" || authStore.role === "Authenticated") {
         items.push({
           label: "Benutzer bestätigen",
-          icon: "pi pi-user-check",
+          icon: "pi pi-user-plus",
           to: "/admin/pending-users",
         });
       }
