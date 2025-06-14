@@ -214,7 +214,7 @@ const loadData = async () => {
     
     // Parallel laden von Player und Exercises
     const [playerResponse, exercisesResponse] = await Promise.all([
-      pwaApi.getPlayer(props.playerDocumentId, 'populate[individualExercises][populate][categories]=*&populate[individualExercises][populate][focusareas]=*&populate[individualExercises][populate][Steps]=*'),
+      pwaApi.getPlayer(props.playerDocumentId, 'populate[individualExercises]=*'),
       pwaApi.getExercises('filters[$or][0][groupOnly][$ne]=true&filters[$or][1][groupOnly][$null]=true&populate[categories]=*&populate[focusareas]=*&populate[Steps]=*&pagination[pageSize]=100')
     ])
     
@@ -236,7 +236,9 @@ const loadData = async () => {
     console.log('🔍 DEBUG: Player response:', {
       playerData: playerResponse.data,
       individualExercises: playerResponse.data?.individualExercises,
-      individualExercisesLength: playerResponse.data?.individualExercises?.length
+      individualExercisesLength: playerResponse.data?.individualExercises?.length,
+      allPlayerKeys: Object.keys(playerResponse.data || {}),
+      isOfflineData: playerResponse.data?._offline || false
     })
     
     // Bereits ausgewählte Exercises - merge with full data from allExercises
