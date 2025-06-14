@@ -108,23 +108,26 @@
             </div>
           </div>
 
-          <!-- Manager Fields -->
+          <!-- Trainer Fields -->
           <div class="form-section">
-            <h3 class="section-title">Manager</h3>
+            <h3 class="section-title">Trainer</h3>
             <div class="form-field">
-              <label for="manager" class="field-label">Manager auswählen</label>
-              <Dropdown
-                id="manager"
-                v-model="formData.Manager"
+              <label for="trainers" class="field-label">Trainer auswählen</label>
+              <MultiSelect
+                id="trainers"
+                v-model="formData.Trainers"
                 :options="managers"
                 optionLabel="username"
-                placeholder="Manager auswählen"
+                optionValue="documentId"
+                placeholder="Trainer auswählen"
                 :filter="true"
-                :class="{ 'p-invalid': errors.Manager }"
-                aria-describedby="manager-error"
+                :class="{ 'p-invalid': errors.Trainers }"
+                aria-describedby="trainers-error"
+                display="chip"
+                :selectionLimit="10"
               />
-              <small v-if="errors.Manager" id="manager-error" class="error-text">
-                {{ errors.Manager }}
+              <small v-if="errors.Trainers" id="trainers-error" class="error-text">
+                {{ errors.Trainers }}
               </small>
             </div>
           </div>
@@ -183,6 +186,7 @@ import Card from 'primevue/card'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Dropdown from 'primevue/dropdown'
+import MultiSelect from 'primevue/multiselect'
 import ProgressSpinner from 'primevue/progressspinner'
 import FileUpload from 'primevue/fileupload'
 
@@ -205,7 +209,7 @@ const formData = ref({
     zip: '',
     city: ''
   },
-  Manager: null,
+  Trainers: [],
   Logo: null
 })
 
@@ -237,7 +241,7 @@ const loadClub = async () => {
           zip,
           city
         },
-        Manager: club.Managers?.[0] || null,
+        Trainers: club.Managers?.map(manager => manager.documentId) || [],
         Logo: club.Logo || null
       }
     } else {
@@ -366,7 +370,7 @@ const handleSubmit = async () => {
         ClubStatus: formData.value.ClubStatus,
         Address: formattedAddress,
         Managers: {
-          connect: [formData.value.Manager?.documentId]
+          set: formData.value.Trainers?.filter(Boolean) || []
         },
         Logo: formData.value.Logo?.id || null
       }
