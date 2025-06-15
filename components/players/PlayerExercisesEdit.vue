@@ -172,6 +172,17 @@ const hasChanges = computed(() => {
 
 // Methods
 const addExercise = (exercise) => {
+  // Prevent adding group-only exercises to individual players
+  if (exercise.groupOnly) {
+    toast.add({
+      severity: 'warn',
+      summary: 'Nicht verfügbar',
+      detail: `"${exercise.Name}" ist nur für Gruppentraining geeignet`,
+      life: 3000
+    })
+    return
+  }
+  
   if (!selectedExercises.value.some(selected => selected.id === exercise.id)) {
     selectedExercises.value.push(exercise)
     toast.add({
@@ -308,17 +319,32 @@ const loadData = async () => {
 const saveExercises = async () => {
   saving.value = true
   try {
+    // Filter out any group-only exercises as final safety check
+    const validExercises = selectedExercises.value.filter(exercise => !exercise.groupOnly)
+    
+    if (validExercises.length !== selectedExercises.value.length) {
+      const blockedCount = selectedExercises.value.length - validExercises.length
+      toast.add({
+        severity: 'warn',
+        summary: 'Warnung',
+        detail: `${blockedCount} Gruppenübung(en) wurden nicht gespeichert`,
+        life: 4000
+      })
+      // Update the displayed list to remove blocked exercises
+      selectedExercises.value = validExercises
+    }
+    
     // Use PWA API for offline-first experience
     const { pwaApi } = await import('~/services/pwa-api')
     
     console.log('💾 Saving player exercises:', {
-      selected: selectedExercises.value.length,
+      selected: validExercises.length,
       isOnline: navigator?.onLine ?? 'unknown'
     })
     
     const payload = {
       data: {
-        individualExercises: selectedExercises.value.map(exercise => exercise.id)
+        individualExercises: validExercises.map(exercise => exercise.id)
       }
     }
     
